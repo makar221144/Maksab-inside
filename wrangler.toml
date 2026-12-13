@@ -1,0 +1,6 @@
+# Cloudflare Pages / Workers Builds — static Vite output.
+# With this file, `npx wrangler deploy` (the preset Deploy command)
+# publishes the Vite build in ./dist as a Pages deployment.
+name = "maksab-inside"
+pages_build_output_dir = "dist"
+compatibility_date = "2025-01-01"
