@@ -1,6 +1,13 @@
-# Cloudflare Pages / Workers Builds — static Vite output.
-# With this file, `npx wrangler deploy` (the preset Deploy command)
-# publishes the Vite build in ./dist as a Pages deployment.
+# Cloudflare Workers Builds — static Vite SPA (Workers Static Assets).
+# Builds with `npm run build` into ./dist, then:
+#   production: npx wrangler deploy   (Deploy command)
+#   preview:    npx wrangler preview  (Preview command — needs [previews])
 name = "maksab-inside"
-pages_build_output_dir = "dist"
 compatibility_date = "2025-01-01"
+
+[assets]
+directory = "./dist"
+not_found_handling = "single-page-application"
+
+[previews]
+# Intentionally empty — enables `npx wrangler preview` deployments.
