@@ -26,6 +26,7 @@ QR lookup/cards, audit logs, and offline-first sync to Supabase.
   - [2. Create team users](#2-create-team-users)
   - [3. Promote the first manager](#3-promote-the-first-manager)
   - [4. Environment variables](#4-environment-variables)
+- [Public read-only job feed → maksab-iq.com](#public-read-only-job-feed--maksab-iqcom-one-way-sync)
 - [Offline behaviour](#offline-behaviour)
 - [Data model](#data-model-internal_)
 - [Scripts](#scripts)
@@ -150,11 +151,9 @@ Copy `.env.example` to `.env.local`. The **primary** variables point to the
 VITE_SUPABASE_URL=https://bojtattdueuoysfwmwfv.supabase.co
 VITE_SUPABASE_ANON_KEY=YOUR_NEW_PROJECT_PUBLISHABLE_OR_ANON_KEY
 
-# OPTIONAL (read-only) — first public-website project, reserved for safely
-# importing/syncing public jobs INTO this system. The app must never write
-# to the first database; use a SELECT-only key + intact RLS there.
-# VITE_PUBLIC_JOBS_SUPABASE_URL=https://hqrprutdylqjjhceprxk.supabase.co
-# VITE_PUBLIC_JOBS_SUPABASE_ANON_KEY=YOUR_FIRST_PROJECT_READONLY_KEY
+# FOR THE PUBLIC SITE (maksab-iq.com) DEPLOYMENT ONLY — not used by this app:
+# VITE_INTERNAL_JOBS_SUPABASE_URL=https://bojtattdueuoysfwmwfv.supabase.co
+# VITE_INTERNAL_JOBS_SUPABASE_ANON_KEY=<same publishable key as above>
 ```
 
 
@@ -163,6 +162,71 @@ VITE_SUPABASE_ANON_KEY=YOUR_NEW_PROJECT_PUBLISHABLE_OR_ANON_KEY
   safe in the browser **only** because RLS protects the `internal_*` tables.
 
 Restart `npm run dev` — the login screen switches to real Supabase Auth.
+
+## Public read-only job feed → maksab-iq.com (one-way sync)
+
+The public website (`maksab-iq.com`, project `Abu-Ali-Agent` /
+`hqrprutdylqjjhceprxk`) **pulls** available jobs from this internal system.
+The flow is strictly one-way — this internal app has **zero dependency** on
+the public site, so if the public site goes down or is shut off,
+**Maksab inside keeps operating normally (online and offline)**.
+
+**Backend (this repo, already applied & verified on Maksab inside):**
+`supabase/internal_public_jobs_view.sql` creates `public.internal_public_jobs`:
+
+- `CREATE OR REPLACE VIEW` filtered to `status = 'متاحة'`, newest first
+- Columns only: `id, job_code, title, category, salary` (alias of
+  `salary_text`), `working_hours, requirements, area, created_at, updated_at`
+- **Never** exposed: employer name/phone, address, `location_url`,
+  latitude/longitude, call logs, forms, opportunities, audit logs
+- `GRANT SELECT` to `anon` + `authenticated` only; all write privileges
+  revoked (verified live: INSERT as `anon` → `42501 permission denied`)
+- No `internal_*` table, policy or offline-sync logic was modified
+
+**Public-site deployment env vars** (set in the *public* site's host, e.g.
+Cloudflare — not in this app):
+
+```ini
+VITE_INTERNAL_JOBS_SUPABASE_URL=https://bojtattdueuoysfwmwfv.supabase.co
+VITE_INTERNAL_JOBS_SUPABASE_ANON_KEY=<Maksab inside publishable key — same value as this app's VITE_SUPABASE_ANON_KEY>
+```
+
+**Drop-in fetch with offline cache for the public site** (fault-tolerant:
+on any network error it falls back to the last cached jobs instead of
+breaking the page):
+
+```ts
+import { createClient } from '@supabase/supabase-js';
+
+const jobsClient = createClient(
+  import.meta.env.VITE_INTERNAL_JOBS_SUPABASE_URL,
+  import.meta.env.VITE_INTERNAL_JOBS_SUPABASE_ANON_KEY,
+  { auth: { persistSession: false, autoRefreshToken: false } },
+);
+const CACHE_KEY = 'maksab.internalPublicJobs.v1';
+
+export async function fetchPublicJobs() {
+  try {
+    const { data, error } = await jobsClient
+      .from('internal_public_jobs')
+      .select('id,job_code,title,category,salary,working_hours,requirements,area,created_at,updated_at')
+      .order('created_at', { ascending: false });
+    if (error) throw error;
+    localStorage.setItem(CACHE_KEY, JSON.stringify({ at: Date.now(), jobs: data ?? [] }));
+    return data ?? [];
+  } catch {
+    try {
+      const raw = localStorage.getItem(CACHE_KEY);
+      return raw ? JSON.parse(raw).jobs : [];
+    } catch { return []; }
+  }
+}
+```
+
+Render the returned rows with the public site's existing job-card layout
+(map `salary` → its salary field). The first database
+(`hqrprutdylqjjhceprxk`) receives **no writes** from this sync — it only
+reads this view through the internal project's publishable key.
 
 ## Offline behaviour
 
@@ -206,6 +270,7 @@ npm run preview  # preview the production build
 ```
 supabase/migration_internal.sql   # isolated, idempotent SQL — run in NEW dedicated project
 supabase/cleanup_internal_from_first_db.sql  # drops ONLY internal_* from FIRST db (non-destructive)
+supabase/internal_public_jobs_view.sql       # read-only public job feed view (applied on Maksab inside)
 src/
   App.tsx                         # auth, views, QR lookup, print sheets, toasts
   lib/types.ts                    # domain types (mirror of internal_* tables)
