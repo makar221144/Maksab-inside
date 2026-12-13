@@ -1,0 +1,222 @@
+import { useMemo, useState } from 'react';
+import { CALL_OUTCOMES, type Profile } from '../lib/types';
+import { downloadCsv, fmtDate, inRange } from '../lib/utils';
+import { Badge, EmptyState, Field } from './ui';
+import type { useInternalData } from '../hooks/useInternalData';
+import type { CallTarget } from './CallModal';
+
+type Api = ReturnType<typeof useInternalData>;
+
+export function CallLogsView({ api, openCall }: { api: Api; openCall: (t: CallTarget) => void }) {
+  const { data } = api;
+  const [employee, setEmployee] = useState('');
+  const [employer, setEmployer] = useState('');
+  const [outcome, setOutcome] = useState('');
+  const [from, setFrom] = useState('');
+  const [to, setTo] = useState('');
+
+  const rows = useMemo(() => data.callLogs.filter((c) => {
+    const empProf = data.profiles.find((pr) => pr.id === employee);
+    if (employee && c.caller_id !== employee && c.caller_name !== employee && c.caller_name !== (empProf ? (empProf.full_name || empProf.email) : '')) return false;
+    if (employer && c.employer_id !== employer && c.job_id !== employer) return false;
+    if (outcome && c.outcome !== outcome) return false;
+    if (!inRange(c.contacted_at, from, to)) return false;
+    return true;
+  }), [data.callLogs, employee, employer, outcome, from, to]);
+
+  const empName = (id: string | null) => data.employers.find((e) => e.id === id)?.name ?? '—';
+  const jobLabel = (id: string | null) => {
+    const j = data.jobs.find((x) => x.id === id);
+    return j ? `${j.job_code} — ${j.title}` : 'بدون وظيفة محددة';
+  };
+
+  const exportCsv = () => downloadCsv(`calls-${new Date().toISOString().slice(0, 10)}.csv`, rows.map((c) => ({
+    'التاريخ': fmtDate(c.contacted_at), 'صاحب العمل': empName(c.employer_id), 'الوظيفة': jobLabel(c.job_id),
+    'الموظف': c.caller_name, 'النتيجة': c.outcome, 'ملاحظات': c.notes,
+  })));
+
+  return (
+    <div>
+      <div className="toolbar">
+        <h2>سجل المكالمات ({rows.length})</h2>
+        <div className="spacer" />
+        <button type="button" className="btn" onClick={exportCsv} disabled={!rows.length}>تصدير CSV</button>
+        <button type="button" className="btn btn-primary" onClick={() => openCall({})}>+ تسجيل مكالمة</button>
+      </div>
+      <div className="filters">
+        <Field label="الموظف المتصل">
+          <select value={employee} onChange={(e) => setEmployee(e.target.value)}>
+            <option value="">كل الموظفين</option>
+            {data.profiles.map((p) => <option key={p.id} value={p.id}>{p.full_name || p.email}</option>)}
+            {[...new Set(data.callLogs.map((c) => c.caller_name).filter(Boolean))]
+              .filter((n) => !data.profiles.some((p) => (p.full_name || p.email) === n))
+              .map((n) => <option key={n} value={n}>{n}</option>)}
+          </select>
+        </Field>
+        <Field label="صاحب العمل / الوظيفة">
+          <select value={employer} onChange={(e) => setEmployer(e.target.value)}>
+            <option value="">الكل</option>
+            <optgroup label="أصحاب العمل">
+              {data.employers.map((e) => <option key={e.id} value={e.id}>{e.name}</option>)}
+            </optgroup>
+            <optgroup label="الوظائف">
+              {data.jobs.map((j) => <option key={j.id} value={j.id}>{j.job_code} — {j.title}</option>)}
+            </optgroup>
+          </select>
+        </Field>
+        <Field label="نتيجة المكالمة">
+          <select value={outcome} onChange={(e) => setOutcome(e.target.value)}>
+            <option value="">كل النتائج</option>
+            {CALL_OUTCOMES.map((o) => <option key={o}>{o}</option>)}
+          </select>
+        </Field>
+        <Field label="من تاريخ"><input type="date" value={from} onChange={(e) => setFrom(e.target.value)} /></Field>
+        <Field label="إلى تاريخ"><input type="date" value={to} onChange={(e) => setTo(e.target.value)} /></Field>
+      </div>
+
+      {rows.length === 0 ? (
+        <EmptyState title="لا مكالمات مطابقة" sub="سجّل أول مكالمة من زر «تسجيل مكالمة» وستظهر هنا مع تحديث عدّاد الشهر تلقائياً." />
+      ) : (
+        <div className="table-wrap">
+          <table>
+            <thead><tr><th>التاريخ</th><th>صاحب العمل / الوظيفة</th><th>الموظف</th><th>النتيجة</th><th>الملاحظات</th></tr></thead>
+            <tbody>
+              {rows.map((c) => (
+                <tr key={c.id}>
+                  <td>{fmtDate(c.contacted_at)}</td>
+                  <td><strong>{empName(c.employer_id)}</strong><span className="sub">{jobLabel(c.job_id)}</span></td>
+                  <td>{c.caller_name || '—'}</td>
+                  <td><Badge tone={c.outcome.includes('مهتم') ? 'green' : c.outcome === 'لا رد' || c.outcome === 'رقم خاطئ' ? 'red' : 'amber'}>{c.outcome}</Badge></td>
+                  <td>{c.notes || '—'}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+    </div>
+  );
+}
+
+const ACTION_LABELS: Record<string, string> = {
+  quota_override: 'تجاوز رصيد الفرص',
+  assign_opportunity: 'إسناد فرصة',
+  update_opportunity: 'تحديث فرصة',
+  log_call: 'تسجيل مكالمة',
+  role_change: 'تغيير دور',
+  create_job: 'إنشاء وظيفة',
+  create_form: 'إنشاء استمارة',
+  create_employer: 'إنشاء صاحب عمل',
+  delete_job: 'حذف وظيفة',
+  delete_form: 'حذف استمارة',
+  delete_employer: 'حذف صاحب عمل',
+};
+
+export function AuditLogsView({ api }: { api: Api }) {
+  const { data } = api;
+  const [action, setAction] = useState('');
+  const [actor, setActor] = useState('');
+  const [from, setFrom] = useState('');
+  const [to, setTo] = useState('');
+
+  const actions = useMemo(() => [...new Set(data.auditLogs.map((a) => a.action))], [data.auditLogs]);
+  const rows = useMemo(() => data.auditLogs.filter((a) => {
+    if (action && a.action !== action) return false;
+    const actProf = data.profiles.find((pr) => pr.id === actor);
+    if (actor && a.actor_id !== actor && a.actor_name !== actor && a.actor_name !== (actProf ? (actProf.full_name || actProf.email) : '')) return false;
+    if (!inRange(a.created_at, from, to)) return false;
+    return true;
+  }), [data.auditLogs, action, actor, from, to]);
+
+  return (
+    <div>
+      <div className="toolbar"><h2>سجل التدقيق ({rows.length})</h2></div>
+      <div className="alert">🔐 هذا السجل دائم ولا يمكن تعديله من التطبيق — يُوثّق الحذف وتجاوزات الرصيد وتغييرات الأدوار وأي إسناد فرصة.</div>
+      <div className="filters">
+        <Field label="نوع الإجراء">
+          <select value={action} onChange={(e) => setAction(e.target.value)}>
+            <option value="">كل الإجراءات</option>
+            {actions.map((a) => <option key={a} value={a}>{ACTION_LABELS[a] ?? a}</option>)}
+          </select>
+        </Field>
+        <Field label="الموظف المنفّذ">
+          <select value={actor} onChange={(e) => setActor(e.target.value)}>
+            <option value="">كل المنفّذين</option>
+            {data.profiles.map((p) => <option key={p.id} value={p.id}>{p.full_name || p.email}</option>)}
+            {[...new Set(data.auditLogs.map((a) => a.actor_name).filter(Boolean))]
+              .filter((n) => !data.profiles.some((p) => (p.full_name || p.email) === n))
+              .map((n) => <option key={n} value={n}>{n}</option>)}
+          </select>
+        </Field>
+        <Field label="من تاريخ"><input type="date" value={from} onChange={(e) => setFrom(e.target.value)} /></Field>
+        <Field label="إلى تاريخ"><input type="date" value={to} onChange={(e) => setTo(e.target.value)} /></Field>
+      </div>
+      {rows.length === 0 ? (
+        <EmptyState title="لا إدخالات تدقيق مطابقة" sub="ستظهر هنا الحذفيات وتجاوزات الرصيد وتغييرات الأدوار تلقائياً." />
+      ) : (
+        <div className="table-wrap">
+          <table>
+            <thead><tr><th>التاريخ</th><th>الإجراء</th><th>العنصر</th><th>المنفّذ</th><th>السبب / التفاصيل</th></tr></thead>
+            <tbody>
+              {rows.map((a) => (
+                <tr key={a.id}>
+                  <td>{fmtDate(a.created_at)}</td>
+                  <td><Badge tone={a.action === 'quota_override' ? 'red' : a.action.startsWith('delete') ? 'red' : a.action === 'role_change' ? 'violet' : 'blue'}>{ACTION_LABELS[a.action] ?? a.action}</Badge></td>
+                  <td>{a.entity_label || a.entity_id}<span className="sub">{a.entity_type}</span></td>
+                  <td>{a.actor_name} <span className="sub">{a.actor_role}</span></td>
+                  <td>{a.reason || '—'}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+    </div>
+  );
+}
+
+export function TeamView({ api, profile, notify }: {
+  api: Api; profile: Profile; notify: (m: string, ok?: boolean) => void;
+}) {
+  const { data } = api;
+  const isManager = profile.role === 'manager';
+  return (
+    <div>
+      <div className="toolbar"><h2>الفريق والأدوار</h2></div>
+      {!isManager && <div className="alert">أنت مسجل كموظف — تغيير الأدوار متاح للمدير فقط. تظهر القائمة هنا لأغراض إسناد الاستمارات.</div>}
+      {isManager && (
+        <div className="alert alert-ok">كمدير يمكنك تغيير دور أي عضو. كل تغيير يُسجل فوراً في سجل التدقيق ولا يمكن التراجع عنه من التطبيق.</div>
+      )}
+      <div className="table-wrap">
+        <table>
+          <thead><tr><th>الاسم</th><th>البريد</th><th>الدور الحالي</th><th>الحالة</th><th>إجراء المدير</th></tr></thead>
+          <tbody>
+            {data.profiles.length === 0 && (
+              <tr><td colSpan={5}>لا أعضاء بعد. في وضع Supabase: أنشئ مستخدمين من Authentication ثم شغّل migration — سيُنشأ ملف employee تلقائياً لكل مستخدم، وترقّي المدير الأول من SQL Editor كما في README.</td></tr>
+            )}
+            {data.profiles.map((p) => (
+              <tr key={p.id}>
+                <td><strong>{p.full_name || '—'}</strong></td>
+                <td className="mono">{p.email}</td>
+                <td><Badge tone={p.role === 'manager' ? 'violet' : 'blue'}>{p.role === 'manager' ? 'مدير' : 'موظف'}</Badge></td>
+                <td>{p.is_active ? <Badge tone="green">مفعّل</Badge> : <Badge tone="red">معطّل</Badge>}</td>
+                <td>
+                  {isManager && p.id !== profile.id ? (
+                    <div className="row-actions">
+                      <button type="button" className="btn btn-sm" onClick={() => { api.changeRole(p, 'manager', profile); notify('تمت ترقية العضو إلى مدير وسُجلت في التدقيق'); }}>
+                        ترقية إلى مدير
+                      </button>
+                      <button type="button" className="btn btn-sm" onClick={() => { api.changeRole(p, 'employee', profile); notify('تم تحويل العضو إلى موظف وسُجلت في التدقيق'); }}>
+                        تحويل إلى موظف
+                      </button>
+                    </div>
+                  ) : <span className="sub">{p.id === profile.id ? 'أنت' : '—'}</span>}
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  );
+}

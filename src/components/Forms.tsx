@@ -1,0 +1,444 @@
+import { useMemo, useState } from 'react';
+import type { FormRecord, FormStatus, OpportunityStatus, Profile } from '../lib/types';
+import { downloadCsv, fmtDate, includesQ, inRange, nextFormCode, nowIso, remainingOf, uid } from '../lib/utils';
+import { Badge, Drawer, EmptyState, Field, Modal, QuotaBar, formQuotaTone } from './ui';
+import type { useInternalData } from '../hooks/useInternalData';
+import type { QrPayload } from './QrModal';
+
+type Api = ReturnType<typeof useInternalData>;
+
+const blank = (code: string, profile: Profile): FormRecord => ({
+  id: uid(), form_code: code, applicant_name: '', phone: '', phone2: '', email: '', gender: '', age: null,
+  education: '', experience: '', skills: '', address_text: '', area: '', package_type: 'فرصتان',
+  allowed_opportunities: 2, used_opportunities: 0, remaining_opportunities: 2,
+  assigned_employee_id: profile.id.startsWith('demo-') ? null : profile.id,
+  assigned_employee_name: profile.full_name || profile.email, status: 'جديدة', notes: '',
+  created_at: nowIso(), updated_at: nowIso(),
+});
+
+export function formToQr(f: FormRecord): QrPayload {
+  return {
+    kind: 'form', code: f.form_code, title: f.applicant_name,
+    subtitle: `${f.phone} · ${f.area || ''}`,
+    meta: `المتبقي: ${remainingOf(f)} من ${f.allowed_opportunities} فرص · الحالة: ${f.status}`,
+    date: f.created_at,
+  };
+}
+
+export function FormsView({ api, profile, openQr, printForm, notify }: {
+  api: Api; profile: Profile;
+  openQr: (p: QrPayload) => void;
+  printForm: (f: FormRecord) => void;
+  notify: (msg: string, ok?: boolean) => void;
+}) {
+  const { data } = api;
+  const isManager = profile.role === 'manager';
+  const [q, setQ] = useState('');
+  const [quotaFilter, setQuotaFilter] = useState<'all' | 'has' | 'exhausted'>('all');
+  const [pkg, setPkg] = useState('');
+  const [employee, setEmployee] = useState('');
+  const [status, setStatus] = useState('');
+  const [from, setFrom] = useState('');
+  const [to, setTo] = useState('');
+  const [editing, setEditing] = useState<FormRecord | null>(null);
+  const [detailId, setDetailId] = useState<string | null>(null);
+  const [assignFor, setAssignFor] = useState<FormRecord | null>(null);
+  const [confirmDelete, setConfirmDelete] = useState<FormRecord | null>(null);
+
+  const detail = detailId ? data.forms.find((f) => f.id === detailId) ?? null : null;
+
+  const rows = useMemo(() => data.forms.filter((f) => {
+    if (q && !(includesQ(f.applicant_name, q) || includesQ(f.phone, q) || includesQ(f.form_code, q) || includesQ(f.skills, q))) return false;
+    const rem = remainingOf(f);
+    if (quotaFilter === 'has' && rem <= 0) return false;
+    if (quotaFilter === 'exhausted' && rem > 0) return false;
+    if (pkg && f.package_type !== pkg) return false;
+    const empProf = data.profiles.find((pr) => pr.id === employee);
+    if (employee && f.assigned_employee_id !== employee && f.assigned_employee_name !== employee && f.assigned_employee_name !== (empProf ? (empProf.full_name || empProf.email) : '')) return false;
+    if (status && f.status !== status) return false;
+    if (!inRange(f.created_at, from, to)) return false;
+    return true;
+  }), [data.forms, q, quotaFilter, pkg, employee, status, from, to]);
+
+  const save = (ev: React.FormEvent) => {
+    ev.preventDefault();
+    if (!editing) return;
+    const isNew = !data.forms.some((f) => f.id === editing.id);
+    const normalized: FormRecord = {
+      ...editing,
+      remaining_opportunities: Math.max(0, editing.allowed_opportunities - editing.used_opportunities),
+      updated_at: nowIso(),
+    };
+    api.saveForm(normalized, profile, isNew);
+    notify(isNew ? 'تم إنشاء الاستمارة' : 'تم حفظ التعديلات');
+    setEditing(null);
+  };
+
+  const exportCsv = () => downloadCsv(`forms-${new Date().toISOString().slice(0, 10)}.csv`, rows.map((f) => ({
+    'كود الاستمارة': f.form_code, 'الاسم': f.applicant_name, 'الهاتف': f.phone, 'المنطقة': f.area,
+    'الباقة': f.package_type, 'الفرص المسموحة': f.allowed_opportunities, 'المستخدم': f.used_opportunities,
+    'المتبقي': remainingOf(f), 'الموظف المسؤول': f.assigned_employee_name, 'الحالة': f.status,
+    'التاريخ': fmtDate(f.created_at),
+  })));
+
+  const setPackage = (f: FormRecord, p: string): FormRecord => ({
+    ...f, package_type: p,
+    allowed_opportunities: p === 'فرصتان' ? 2 : p === '5 فرص' ? 5 : f.allowed_opportunities,
+  });
+
+  return (
+    <div>
+      <div className="toolbar">
+        <h2>الاستمارات ({rows.length})</h2>
+        <div className="spacer" />
+        <button type="button" className="btn" onClick={exportCsv} disabled={!rows.length}>تصدير CSV</button>
+        <button type="button" className="btn btn-primary" onClick={() => setEditing(blank(nextFormCode(data.forms), profile))}>+ استمارة جديدة</button>
+      </div>
+
+      <div className="filters">
+        <Field label="بحث (كود / اسم / هاتف)">
+          <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="FRM-2026-0001 أو اسم المتقدم..." />
+        </Field>
+        <Field label="رصيد الفرص">
+          <select value={quotaFilter} onChange={(e) => setQuotaFilter(e.target.value as typeof quotaFilter)}>
+            <option value="all">الكل</option>
+            <option value="has">لديه فرص متبقية</option>
+            <option value="exhausted">استنفد الفرص</option>
+          </select>
+        </Field>
+        <Field label="الباقة">
+          <select value={pkg} onChange={(e) => setPkg(e.target.value)}>
+            <option value="">كل الباقات</option><option>فرصتان</option><option>5 فرص</option><option>مخصصة</option>
+          </select>
+        </Field>
+        <Field label="الموظف المسؤول">
+          <select value={employee} onChange={(e) => setEmployee(e.target.value)}>
+            <option value="">كل الموظفين</option>
+            {data.profiles.map((p) => <option key={p.id} value={p.id}>{p.full_name || p.email}</option>)}
+            {[...new Set(data.forms.map((f) => f.assigned_employee_name).filter(Boolean))]
+              .filter((n) => !data.profiles.some((p) => (p.full_name || p.email) === n))
+              .map((n) => <option key={n} value={n}>{n}</option>)}
+          </select>
+        </Field>
+        <Field label="الحالة">
+          <select value={status} onChange={(e) => setStatus(e.target.value)}>
+            <option value="">كل الحالات</option>
+            <option>جديدة</option><option>قيد المتابعة</option><option>تم التوظيف</option><option>ملغاة</option><option>موقوفة</option>
+          </select>
+        </Field>
+        <Field label="من تاريخ (استرجاع استمارات شهر معين)"><input type="date" value={from} onChange={(e) => setFrom(e.target.value)} /></Field>
+        <Field label="إلى تاريخ"><input type="date" value={to} onChange={(e) => setTo(e.target.value)} /></Field>
+      </div>
+
+      {rows.length === 0 ? (
+        <EmptyState title="لا استمارات مطابقة" sub="غيّر الفلاتر أو أنشئ استمارة جديدة. جرّب فلتر نطاق التاريخ لاسترجاع استمارات الشهر الماضي فوراً." action={
+          <button type="button" className="btn btn-primary" onClick={() => setEditing(blank(nextFormCode(data.forms), profile))}>+ استمارة جديدة</button>
+        } />
+      ) : (
+        <div className="table-wrap">
+          <table>
+            <thead>
+              <tr><th>الكود / المتقدم</th><th>الهاتف</th><th>الباقة والرصيد</th><th>الموظف المسؤول</th><th>الحالة</th><th>تاريخ الإنشاء</th><th>إجراءات</th></tr>
+            </thead>
+            <tbody>
+              {rows.map((f) => (
+                <tr key={f.id} className={remainingOf(f) <= 0 ? 'row-danger' : ''}>
+                  <td><span className="mono">{f.form_code}</span><br /><strong>{f.applicant_name}</strong><span className="sub">{f.area}</span></td>
+                  <td className="mono">{f.phone}</td>
+                  <td>
+                    <Badge tone="blue">{f.package_type}</Badge>
+                    <div style={{ marginTop: 5 }}><QuotaBar used={f.used_opportunities} allowed={f.allowed_opportunities} /></div>
+                  </td>
+                  <td>{f.assigned_employee_name || '—'}</td>
+                  <td><Badge tone={formQuotaTone(remainingOf(f))}>{f.status}</Badge></td>
+                  <td>{fmtDate(f.created_at)}</td>
+                  <td>
+                    <div className="row-actions">
+                      <button type="button" className="btn btn-primary btn-sm" onClick={() => setDetailId(f.id)}>فتح الفرص ({remainingOf(f)} متبقي)</button>
+                      <button type="button" className="btn btn-sm" onClick={() => setAssignFor(f)}>+ فرصة جديدة</button>
+                      <button type="button" className="btn btn-sm" onClick={() => openQr(formToQr(f))}>QR</button>
+                      <button type="button" className="btn btn-sm" onClick={() => printForm(f)}>طباعة</button>
+                      <button type="button" className="btn btn-sm" onClick={() => setEditing(f)}>تعديل</button>
+                      {isManager && <button type="button" className="btn btn-danger btn-sm" onClick={() => setConfirmDelete(f)}>حذف</button>}
+                    </div>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+
+      {editing && (
+        <Modal title={data.forms.some((f) => f.id === editing.id) ? 'تعديل استمارة' : 'استمارة جديدة'} onClose={() => setEditing(null)} wide>
+          <form onSubmit={save}>
+            <div className="form-grid">
+              <Field label="كود الاستمارة"><input value={editing.form_code} onChange={(e) => setEditing({ ...editing, form_code: e.target.value })} dir="ltr" style={{ textAlign: 'left' }} /></Field>
+              <Field label="اسم المتقدم *"><input required value={editing.applicant_name} onChange={(e) => setEditing({ ...editing, applicant_name: e.target.value })} /></Field>
+              <Field label="الهاتف *"><input required value={editing.phone} onChange={(e) => setEditing({ ...editing, phone: e.target.value })} dir="ltr" style={{ textAlign: 'left' }} /></Field>
+              <Field label="هاتف ثانوي"><input value={editing.phone2} onChange={(e) => setEditing({ ...editing, phone2: e.target.value })} dir="ltr" style={{ textAlign: 'left' }} /></Field>
+              <Field label="البريد الإلكتروني"><input type="email" value={editing.email} onChange={(e) => setEditing({ ...editing, email: e.target.value })} dir="ltr" style={{ textAlign: 'left' }} /></Field>
+              <Field label="الجنس">
+                <select value={editing.gender} onChange={(e) => setEditing({ ...editing, gender: e.target.value })}>
+                  <option value="">—</option><option>ذكر</option><option>أنثى</option>
+                </select>
+              </Field>
+              <Field label="العمر"><input type="number" min={0} value={editing.age ?? ''} onChange={(e) => setEditing({ ...editing, age: e.target.value === '' ? null : Number(e.target.value) })} /></Field>
+              <Field label="التحصيل الدراسي"><input value={editing.education} onChange={(e) => setEditing({ ...editing, education: e.target.value })} /></Field>
+              <Field label="منطقة السكن"><input value={editing.area} onChange={(e) => setEditing({ ...editing, area: e.target.value })} /></Field>
+              <Field label="العنوان"><input value={editing.address_text} onChange={(e) => setEditing({ ...editing, address_text: e.target.value })} /></Field>
+              <Field label="باقة الفرص" hint="فرصتان = 2 · 5 فرص = 5 · مخصصة = حدّد العدد يدوياً">
+                <select value={editing.package_type} onChange={(e) => setEditing(setPackage(editing, e.target.value))}>
+                  <option>فرصتان</option><option>5 فرص</option><option>مخصصة</option>
+                </select>
+              </Field>
+              <Field label="الفرص المسموحة (allowed)">
+                <input type="number" min={0} value={editing.allowed_opportunities} onChange={(e) => setEditing({ ...editing, allowed_opportunities: Math.max(0, Number(e.target.value) || 0) })} />
+              </Field>
+              <Field label="الموظف المسؤول">
+                <select value={editing.assigned_employee_id ?? ''} onChange={(e) => {
+                  const p = data.profiles.find((x) => x.id === e.target.value);
+                  setEditing({ ...editing, assigned_employee_id: p?.id ?? null, assigned_employee_name: p ? (p.full_name || p.email) : e.target.value });
+                }}>
+                  <option value="">— بدون إسناد —</option>
+                  {data.profiles.map((p) => <option key={p.id} value={p.id}>{p.full_name || p.email}</option>)}
+                </select>
+              </Field>
+              <Field label="الحالة">
+                <select value={editing.status} onChange={(e) => setEditing({ ...editing, status: e.target.value as FormStatus })}>
+                  <option>جديدة</option><option>قيد المتابعة</option><option>تم التوظيف</option><option>ملغاة</option><option>موقوفة</option>
+                </select>
+              </Field>
+              <div className="full"><Field label="الخبرة"><textarea value={editing.experience} onChange={(e) => setEditing({ ...editing, experience: e.target.value })} /></Field></div>
+              <div className="full"><Field label="المهارات"><textarea value={editing.skills} onChange={(e) => setEditing({ ...editing, skills: e.target.value })} /></Field></div>
+              <div className="full"><Field label="ملاحظات"><textarea value={editing.notes} onChange={(e) => setEditing({ ...editing, notes: e.target.value })} /></Field></div>
+            </div>
+            <p style={{ marginTop: 10 }}>
+              الرصيد الحالي: <Badge tone={formQuotaTone(remainingOf(editing))}>
+                {remainingOf(editing) <= 0 ? `مكتملة ${editing.used_opportunities}/${editing.allowed_opportunities}` : `المتبقي: ${remainingOf(editing)} من ${editing.allowed_opportunities} فرص`}
+              </Badge>
+            </p>
+            <div className="form-actions">
+              <button className="btn btn-primary" type="submit">حفظ الاستمارة</button>
+              <button className="btn" type="button" onClick={() => setEditing(null)}>إلغاء</button>
+            </div>
+          </form>
+        </Modal>
+      )}
+
+      {detail && (
+        <FormDetail
+          api={api} profile={profile} form={detail}
+          onClose={() => setDetailId(null)}
+          onAssign={() => setAssignFor(detail)}
+          onPrint={() => printForm(detail)}
+          onQr={() => openQr(formToQr(detail))}
+          notify={notify}
+        />
+      )}
+
+      {assignFor && (
+        <AssignModal
+          api={api} profile={profile}
+          form={data.forms.find((f) => f.id === assignFor.id) ?? assignFor}
+          onClose={() => setAssignFor(null)}
+          notify={notify}
+        />
+      )}
+
+      {confirmDelete && (
+        <Modal title="تأكيد الحذف" onClose={() => setConfirmDelete(null)}>
+          <p>حذف الاستمارة <strong>{confirmDelete.form_code} — {confirmDelete.applicant_name}</strong> نهائياً؟ سيتم تسجيل الحذف في سجل التدقيق.</p>
+          <div className="form-actions">
+            <button type="button" className="btn btn-danger" onClick={() => {
+              api.deleteWithAudit('forms', confirmDelete.id, 'internal_forms', 'form', `${confirmDelete.form_code} — ${confirmDelete.applicant_name}`, profile);
+              notify('تم حذف الاستمارة وتسجيله في التدقيق');
+              setConfirmDelete(null);
+            }}>حذف نهائي</button>
+            <button type="button" className="btn" onClick={() => setConfirmDelete(null)}>إلغاء</button>
+          </div>
+        </Modal>
+      )}
+    </div>
+  );
+}
+
+function FormDetail({ api, profile, form, onClose, onAssign, onPrint, onQr, notify }: {
+  api: Api; profile: Profile; form: FormRecord;
+  onClose: () => void; onAssign: () => void; onPrint: () => void; onQr: () => void;
+  notify: (m: string, ok?: boolean) => void;
+}) {
+  const { data } = api;
+  const opps = data.opportunities.filter((o) => o.form_id === form.id);
+  const remaining = remainingOf(form);
+  const jobLabel = (id: string | null) => {
+    const j = data.jobs.find((x) => x.id === id);
+    return j ? `${j.job_code} — ${j.title} (${j.employer_name})` : id ? 'وظيفة محذوفة' : 'بدون وظيفة';
+  };
+  return (
+    <Drawer title={`${form.form_code} — ${form.applicant_name}`} onClose={onClose}>
+      <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginBottom: 12 }}>
+        <Badge tone="blue">{form.package_type}</Badge>
+        <Badge tone={formQuotaTone(remaining)}>
+          {remaining <= 0 ? `مكتملة ${form.used_opportunities}/${form.allowed_opportunities}` : `المتبقي: ${remaining} من ${form.allowed_opportunities} فرص`}
+        </Badge>
+        <Badge>{form.status}</Badge>
+      </div>
+      <QuotaBar used={form.used_opportunities} allowed={form.allowed_opportunities} />
+      <dl className="kv" style={{ marginTop: 16 }}>
+        <dt>الهاتف</dt><dd className="mono">{form.phone} {form.phone2}</dd>
+        <dt>البريد</dt><dd>{form.email || '—'}</dd>
+        <dt>العمر / الجنس</dt><dd>{form.age ?? '—'} · {form.gender || '—'}</dd>
+        <dt>التحصيل</dt><dd>{form.education || '—'}</dd>
+        <dt>السكن</dt><dd>{form.area} — {form.address_text}</dd>
+        <dt>الخبرة</dt><dd>{form.experience || '—'}</dd>
+        <dt>المهارات</dt><dd>{form.skills || '—'}</dd>
+        <dt>المسؤول</dt><dd>{form.assigned_employee_name || '—'}</dd>
+        <dt>أنشئت</dt><dd>{fmtDate(form.created_at)}</dd>
+        <dt>ملاحظات</dt><dd>{form.notes || '—'}</dd>
+      </dl>
+
+      <h4 className="section-title">الفرص المسندة ({opps.length})</h4>
+      {remaining <= 0 && (
+        <div className="alert alert-error" role="alert">
+          ⛔ استنفدت هذه الاستمارة رصيد الفرص ({form.used_opportunities}/{form.allowed_opportunities}).
+          {profile.role === 'manager'
+            ? ' كمدير يمكنك استخدام «تجاوز الرصيد» مع كتابة سبب إلزامي.'
+            : ' أي إسناد جديد ممنوع إلا بتجاوز المدير مع سبب مسجل في التدقيق.'}
+        </div>
+      )}
+      <div className="list-stack">
+        {opps.length === 0 && <p className="sub">لا فرص مسندة بعد — هذه الاستمارة لديها {remaining} فرص متبقية.</p>}
+        {opps.map((o) => (
+          <div key={o.id} className="mini-card">
+            <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8, flexWrap: 'wrap' }}>
+              <strong>{jobLabel(o.job_id)}</strong>
+              <Badge tone={o.status === 'تم التوظيف' ? 'green' : o.status === 'ملغاة' ? 'red' : 'blue'}>{o.status}</Badge>
+            </div>
+            <span className="sub">
+              {fmtDate(o.created_at)} · بواسطة {o.assigned_by_name || '—'}
+              {o.counts_toward_quota ? ' · تُحسب من الرصيد' : ' · لا تُحسب من الرصيد'}
+              {o.is_quota_override ? ' · تجاوز مدير' : ''}
+            </span>
+            {o.override_reason && <p>سبب التجاوز: {o.override_reason}</p>}
+            {o.notes && <p>{o.notes}</p>}
+            <div style={{ marginTop: 8, maxWidth: 260 }}>
+              <Field label="تحديث حالة الفرصة">
+                <select
+                  value={o.status}
+                  onChange={(e) => {
+                    api.updateOpportunity({ ...o, status: e.target.value as OpportunityStatus, updated_at: nowIso() }, profile);
+                    notify('تم تحديث حالة الفرصة وتحديث الرصيد');
+                  }}
+                >
+                  <option>مُسندة</option><option>مرفوضة من المرشح</option><option>مرفوضة من صاحب العمل</option><option>تم التوظيف</option><option>ملغاة</option>
+                </select>
+              </Field>
+            </div>
+          </div>
+        ))}
+      </div>
+
+      <div className="form-actions">
+        <button type="button" className="btn btn-primary" onClick={onAssign} disabled={remaining <= 0 && profile.role !== 'manager'}>
+          + إسناد فرصة جديدة
+        </button>
+        <button type="button" className="btn" onClick={onQr}>QR</button>
+        <button type="button" className="btn" onClick={onPrint}>طباعة الاستمارة</button>
+        <button type="button" className="btn" onClick={onClose}>إغلاق</button>
+      </div>
+    </Drawer>
+  );
+}
+
+function AssignModal({ api, profile, form, onClose, notify }: {
+  api: Api; profile: Profile; form: FormRecord;
+  onClose: () => void; notify: (m: string, ok?: boolean) => void;
+}) {
+  const { data } = api;
+  const isManager = profile.role === 'manager';
+  const remaining = remainingOf(form);
+  const blocked = remaining <= 0;
+  const [jobId, setJobId] = useState('');
+  const [notes, setNotes] = useState('');
+  const [override, setOverride] = useState(false);
+  const [reason, setReason] = useState('');
+
+  const submit = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!jobId) { notify('اختر وظيفة أولاً', false); return; }
+    if (blocked && !isManager) { notify('لا توجد فرص متبقية — ممنوع الإسناد', false); return; }
+    if (blocked && override && !reason.trim()) { notify('سبب التجاوز إلزامي للمدير ولا يمكن المتابعة بدونه', false); return; }
+    if (blocked && !override) { notify('الرصيد مستنفد: فعّل تجاوز المدير مع سبب واضح', false); return; }
+    const job = data.jobs.find((j) => j.id === jobId);
+    api.addOpportunity({
+      id: uid(), form_id: form.id, job_id: jobId, employer_id: job?.employer_id ?? null,
+      assigned_by: profile.id.startsWith('demo-') ? null : profile.id,
+      assigned_by_name: profile.full_name || profile.email,
+      status: 'مُسندة', counts_toward_quota: true,
+      is_quota_override: blocked && override,
+      override_reason: blocked && override ? reason.trim() : '',
+      notes: notes.trim(), created_at: nowIso(), updated_at: nowIso(),
+    }, profile);
+    notify(blocked && override ? 'تم الإسناد بتجاوز مدير مسجل في سجل التدقيق' : 'تم إسناد الفرصة وتحديث الرصيد تلقائياً');
+    onClose();
+  };
+
+  return (
+    <Modal title={`إسناد فرصة — ${form.form_code} (${form.applicant_name})`} onClose={onClose}>
+      <form onSubmit={submit}>
+        <p>
+          الرصيد: <Badge tone={formQuotaTone(remaining)}>
+            {remaining <= 0 ? `مكتملة ${form.used_opportunities}/${form.allowed_opportunities}` : `المتبقي: ${remaining} من ${form.allowed_opportunities} فرص`}
+          </Badge>
+        </p>
+        {blocked && (
+          <div className="alert alert-error" role="alert">
+            ⛔ الرصيد مستنفد. الإسناد العادي ممنوع نهائياً.
+            {isManager ? ' يمكنك كمدير تفعيل التجاوز مع سبب إلزامي يُحفظ في سجل التدقيق.' : ' فقط المدير يستطيع التجاوز مع سبب إلزامي.'}
+          </div>
+        )}
+        <div className="form-grid">
+          <div className="full">
+            <Field label="الوظيفة المرشحة *">
+              <select value={jobId} onChange={(e) => setJobId(e.target.value)} required>
+                <option value="">— اختر وظيفة —</option>
+                {data.jobs.map((j) => (
+                  <option key={j.id} value={j.id}>{j.job_code} — {j.title} · {j.employer_name} · {j.status}</option>
+                ))}
+              </select>
+            </Field>
+          </div>
+          <div className="full">
+            <Field label="ملاحظات الإسناد">
+              <textarea value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="موعد المقابلة، تعليمات للمرشح..." />
+            </Field>
+          </div>
+          {blocked && isManager && (
+            <>
+              <div className="full">
+                <label style={{ display: 'flex', gap: 8, alignItems: 'center', fontWeight: 700 }}>
+                  <input type="checkbox" checked={override} onChange={(e) => setOverride(e.target.checked)} style={{ width: 'auto' }} />
+                  تجاوز رصيد الفرص (مدير) — سيُسجل في التدقيق
+                </label>
+              </div>
+              {override && (
+                <div className="full">
+                  <Field label="سبب التجاوز * (إلزامي)">
+                    <textarea value={reason} onChange={(e) => setReason(e.target.value)} required={override} placeholder="مثال: صاحب العمل طلب مرشحاً احتياطياً بشكل عاجل..." />
+                  </Field>
+                </div>
+              )}
+            </>
+          )}
+        </div>
+        <div className="form-actions">
+          <button className="btn btn-primary" type="submit" disabled={blocked && !isManager}>
+            {blocked ? 'إسناد بتجاوز المدير' : 'إسناد الفرصة واستهلاك الرصيد'}
+          </button>
+          <button className="btn" type="button" onClick={onClose}>إلغاء</button>
+        </div>
+      </form>
+    </Modal>
+  );
+}

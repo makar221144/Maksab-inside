@@ -1,0 +1,127 @@
+export const uid = (): string =>
+  typeof crypto !== 'undefined' && 'randomUUID' in crypto
+    ? crypto.randomUUID()
+    : `id-${Date.now()}-${Math.random().toString(16).slice(2, 10)}`;
+
+export const nowIso = () => new Date().toISOString();
+
+export const monthKey = (d: Date | string) => {
+  const date = typeof d === 'string' ? new Date(d) : d;
+  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}`;
+};
+
+export const isThisMonth = (iso?: string | null) =>
+  Boolean(iso) && monthKey(iso as string) === monthKey(new Date());
+
+export const fmtDate = (iso?: string | null) => {
+  if (!iso) return '—';
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return '—';
+  return d.toLocaleDateString('ar-IQ', { year: 'numeric', month: '2-digit', day: '2-digit' });
+};
+
+export const fmtDateTime = (iso?: string | null) => {
+  if (!iso) return '—';
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return '—';
+  return (
+    d.toLocaleDateString('ar-IQ', { year: 'numeric', month: '2-digit', day: '2-digit' }) +
+    ' · ' +
+    d.toLocaleTimeString('ar-IQ', { hour: '2-digit', minute: '2-digit' })
+  );
+};
+
+/** Inclusive date-range check against an ISO timestamp (yyyy-mm-dd bounds). */
+export function inRange(iso: string | null | undefined, from?: string, to?: string): boolean {
+  if (!iso) return !(from || to);
+  const t = new Date(iso).getTime();
+  if (from && t < new Date(from + 'T00:00:00').getTime()) return false;
+  if (to && t > new Date(to + 'T23:59:59.999').getTime()) return false;
+  return true;
+}
+
+export const norm = (s?: string | null) => (s ?? '').toString().trim().toLowerCase();
+export const includesQ = (hay: string, q: string) => norm(hay).includes(norm(q));
+
+export function mapsUrl(job: { location_url?: string; latitude?: number | null; longitude?: number | null; address_text?: string; employer_name?: string }): string {
+  if (job.location_url && job.location_url.trim()) return job.location_url.trim();
+  if (job.latitude != null && job.longitude != null) {
+    return `https://www.google.com/maps/search/?api=1&query=${job.latitude},${job.longitude}`;
+  }
+  const q = [job.employer_name, job.address_text].filter(Boolean).join(' ');
+  return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(q)}`;
+}
+
+export const hasLocation = (j: { location_url?: string; latitude?: number | null; longitude?: number | null }) =>
+  Boolean((j.location_url && j.location_url.trim()) || (j.latitude != null && j.longitude != null));
+
+export async function copyText(text: string): Promise<boolean> {
+  try {
+    await navigator.clipboard.writeText(text);
+    return true;
+  } catch {
+    try {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      document.execCommand('copy');
+      document.body.removeChild(ta);
+      return true;
+    } catch {
+      return false;
+    }
+  }
+}
+
+export function downloadCsv(filename: string, rows: Record<string, string | number | null | undefined>[]) {
+  if (!rows.length) return;
+  const headers = Object.keys(rows[0]);
+  const esc = (v: unknown) => {
+    const s = v == null ? '' : String(v);
+    return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+  };
+  const csv = '﻿' + [headers.join(','), ...rows.map((r) => headers.map((h) => esc(r[h])).join(','))].join('\n');
+  const blob = new Blob([csv], { type: 'text/csv;charset=utf-8' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = filename;
+  a.click();
+  URL.revokeObjectURL(url);
+}
+
+export function nextFormCode(existing: { form_code: string }[]): string {
+  const year = new Date().getFullYear();
+  const prefix = `FRM-${year}-`;
+  const max = existing.reduce((acc, f) => {
+    if (!f.form_code?.startsWith(prefix)) return acc;
+    const n = parseInt(f.form_code.slice(prefix.length), 10);
+    return Number.isFinite(n) ? Math.max(acc, n) : acc;
+  }, 0);
+  return `${prefix}${String(max + 1).padStart(4, '0')}`;
+}
+
+export function nextJobCode(existing: { job_code: string }[]): string {
+  const max = existing.reduce((acc, j) => {
+    const m = /^JOB-(\d+)$/.exec(j.job_code ?? '');
+    return m ? Math.max(acc, parseInt(m[1], 10)) : acc;
+  }, 1000);
+  return `JOB-${max + 1}`;
+}
+
+/** Accurate counter: number of calls for an employer (or job) in the current calendar month. */
+export function callsThisMonthFor(
+  logs: { employer_id: string | null; job_id: string | null; contacted_at: string }[],
+  key: 'employer_id' | 'job_id',
+  id: string | null,
+): number {
+  const mk = monthKey(new Date());
+  return logs.filter((l) => l[key] === id && monthKey(l.contacted_at) === mk).length;
+}
+
+export function remainingOf(f: { allowed_opportunities: number; used_opportunities: number }) {
+  return Math.max(0, f.allowed_opportunities - f.used_opportunities);
+}
