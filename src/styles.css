@@ -581,6 +581,75 @@ body.modal-open { overflow: hidden; }
 .map-preview iframe { display: block; width: 100%; height: 250px; border: 0; }
 .map-empty { padding: 24px 16px; text-align: center; color: var(--muted); font-size: 13.5px; }
 
+/* ---------- motion: pro transitions & micro-interactions ---------- */
+@keyframes pageIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+@keyframes fadeUp { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+@keyframes rowIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+@keyframes backdropIn { from { opacity: 0; } to { opacity: 1; } }
+@keyframes drawerIn { from { transform: translateX(-34px); opacity: .35; } to { transform: none; opacity: 1; } }
+@keyframes sideIn { from { transform: translateX(28px); opacity: 0; } to { transform: none; opacity: 1; } }
+@keyframes iconPop { from { transform: scale(.55) rotate(-25deg); opacity: 0; } to { transform: none; opacity: 1; } }
+@keyframes softPop { from { transform: scale(.8); opacity: 0; } to { transform: none; opacity: 1; } }
+
+.main > div:not(.spinner) { animation: pageIn .34s cubic-bezier(.22, 1, .36, 1) both; }
+
+/* staggered entrances */
+.stats-grid > * { animation: fadeUp .5s cubic-bezier(.22, 1, .36, 1) both; }
+.stats-grid > *:nth-child(2) { animation-delay: .05s; }
+.stats-grid > *:nth-child(3) { animation-delay: .1s; }
+.stats-grid > *:nth-child(4) { animation-delay: .15s; }
+.stats-grid > *:nth-child(5) { animation-delay: .2s; }
+.stats-grid > *:nth-child(6) { animation-delay: .25s; }
+.grid-2 > * { animation: fadeUp .5s cubic-bezier(.22, 1, .36, 1) both; }
+.grid-2 > *:nth-child(2) { animation-delay: .08s; }
+.list-stack > * { animation: fadeUp .35s cubic-bezier(.22, 1, .36, 1) both; }
+.list-stack > *:nth-child(2) { animation-delay: .04s; }
+.list-stack > *:nth-child(3) { animation-delay: .08s; }
+.list-stack > *:nth-child(4) { animation-delay: .12s; }
+.list-stack > *:nth-child(5) { animation-delay: .16s; }
+tbody tr { animation: rowIn .28s ease both; }
+tbody tr:nth-child(2) { animation-delay: .03s; }
+tbody tr:nth-child(3) { animation-delay: .06s; }
+tbody tr:nth-child(4) { animation-delay: .09s; }
+tbody tr:nth-child(5) { animation-delay: .12s; }
+tbody tr:nth-child(6) { animation-delay: .15s; }
+tbody tr:nth-child(7) { animation-delay: .18s; }
+tbody tr:nth-child(8) { animation-delay: .21s; }
+tbody tr:nth-child(n+9) { animation-delay: .24s; }
+.dash-alert-card { animation: fadeUp .5s cubic-bezier(.22, 1, .36, 1) .15s both; }
+
+/* shell & overlays */
+.sidebar { animation: sideIn .35s cubic-bezier(.22, 1, .36, 1) both; }
+.modal-backdrop { animation: backdropIn .2s ease both; }
+.drawer { animation: drawerIn .3s cubic-bezier(.22, 1, .36, 1) both; }
+.login-card { animation: fadeUp .45s cubic-bezier(.22, 1, .36, 1) both; }
+.empty-icon { animation: softPop .45s cubic-bezier(.22, 1, .36, 1) both; }
+
+/* buttons & nav micro-interactions */
+.btn:hover:active { transform: scale(.97); }
+.side-link { transition: background .22s, color .22s, transform .15s, box-shadow .22s; }
+.side-link:active { transform: scale(.98); }
+.side-link svg { transition: transform .18s; }
+.side-link:hover svg { transform: scale(1.12); }
+.tab-item svg { transition: transform .18s; }
+.tab-item:active svg { transform: scale(.82); }
+.tab-item.active svg { animation: iconPop .3s cubic-bezier(.22, 1, .36, 1); }
+.icon-btn-light svg { animation: iconPop .28s cubic-bezier(.22, 1, .36, 1); }
+.icon-btn-light:active { transform: scale(.92); }
+.card { transition: border-color .2s, box-shadow .2s; }
+.card:hover { border-color: var(--line); }
+.quota-fill { transition: width .6s cubic-bezier(.22, 1, .36, 1); }
+.job-img-stage img { transition: none; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: .01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: .01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
 /* ---------- print ---------- */
 .print-area { display: none; }
 @media print {

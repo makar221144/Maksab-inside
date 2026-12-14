@@ -75,7 +75,7 @@ export function CallLogsView({ api, openCall }: { api: Api; openCall: (t: CallTa
       </div>
 
       {rows.length === 0 ? (
-        <EmptyState title="لا مكالمات مطابقة" sub="سجّل أول مكالمة من زر «تسجيل مكالمة» وستظهر هنا مع تحديث عدّاد الشهر تلقائياً." />
+        <EmptyState title="لا مكالمات مطابقة" sub="سجّل مكالمة وستظهر هنا." />
       ) : (
         <div className="table-wrap">
           <table>
@@ -131,7 +131,7 @@ export function AuditLogsView({ api }: { api: Api }) {
   return (
     <div>
       <div className="toolbar"><h2>سجل التدقيق ({rows.length})</h2></div>
-      <div className="alert">🔐 هذا السجل دائم ولا يمكن تعديله من التطبيق — يُوثّق الحذف وتجاوزات الرصيد وتغييرات الأدوار وأي إسناد فرصة.</div>
+      <div className="alert">سجل دائم لا يُعدَّل — يُوثّق الحذف والتجاوزات والأدوار.</div>
       <div className="filters">
         <Field label="نوع الإجراء">
           <select value={action} onChange={(e) => setAction(e.target.value)}>
@@ -152,7 +152,7 @@ export function AuditLogsView({ api }: { api: Api }) {
         <Field label="إلى تاريخ"><input type="date" value={to} onChange={(e) => setTo(e.target.value)} /></Field>
       </div>
       {rows.length === 0 ? (
-        <EmptyState title="لا إدخالات تدقيق مطابقة" sub="ستظهر هنا الحذفيات وتجاوزات الرصيد وتغييرات الأدوار تلقائياً." />
+        <EmptyState title="لا إدخالات تدقيق مطابقة" sub="تظهر هنا الإجراءات الموثقة تلقائياً." />
       ) : (
         <div className="table-wrap">
           <table>
@@ -183,16 +183,16 @@ export function TeamView({ api, profile, notify }: {
   return (
     <div>
       <div className="toolbar"><h2>الفريق والأدوار</h2></div>
-      {!isManager && <div className="alert">أنت مسجل كموظف — تغيير الأدوار متاح للمدير فقط. تظهر القائمة هنا لأغراض إسناد الاستمارات.</div>}
+      {!isManager && <div className="alert">أنت مسجل كموظف — تغيير الأدوار للمدير فقط.</div>}
       {isManager && (
-        <div className="alert alert-ok">كمدير يمكنك تغيير دور أي عضو. كل تغيير يُسجل فوراً في سجل التدقيق ولا يمكن التراجع عنه من التطبيق.</div>
+        <div className="alert alert-ok">كل تغيير دور يُسجَّل فوراً في سجل التدقيق.</div>
       )}
       <div className="table-wrap">
         <table>
           <thead><tr><th>الاسم</th><th>البريد</th><th>الدور الحالي</th><th>الحالة</th><th>إجراء المدير</th></tr></thead>
           <tbody>
             {data.profiles.length === 0 && (
-              <tr><td colSpan={5}>لا أعضاء بعد. في وضع Supabase: أنشئ مستخدمين من Authentication ثم شغّل migration — سيُنشأ ملف employee تلقائياً لكل مستخدم، وترقّي المدير الأول من SQL Editor كما في README.</td></tr>
+              <tr><td colSpan={5}>لا أعضاء بعد — يُنشأ ملف الموظف تلقائياً عند أول دخول.</td></tr>
             )}
             {data.profiles.map((p) => (
               <tr key={p.id}>
@@ -202,14 +202,15 @@ export function TeamView({ api, profile, notify }: {
                 <td>{p.is_active ? <Badge tone="green">مفعّل</Badge> : <Badge tone="red">معطّل</Badge>}</td>
                 <td>
                   {isManager && p.id !== profile.id ? (
-                    <div className="row-actions">
-                      <button type="button" className="btn btn-sm" onClick={() => { api.changeRole(p, 'manager', profile); notify('تمت ترقية العضو إلى مدير وسُجلت في التدقيق'); }}>
-                        ترقية إلى مدير
-                      </button>
-                      <button type="button" className="btn btn-sm" onClick={() => { api.changeRole(p, 'employee', profile); notify('تم تحويل العضو إلى موظف وسُجلت في التدقيق'); }}>
+                    p.role === 'manager' ? (
+                      <button type="button" className="btn btn-sm" onClick={() => { api.changeRole(p, 'employee', profile); notify('تم التحويل إلى موظف'); }}>
                         تحويل إلى موظف
                       </button>
-                    </div>
+                    ) : (
+                      <button type="button" className="btn btn-gold btn-sm" onClick={() => { api.changeRole(p, 'manager', profile); notify('تمت الترقية إلى مدير'); }}>
+                        ترقية إلى مدير
+                      </button>
+                    )
                   ) : <span className="sub">{p.id === profile.id ? 'أنت' : '—'}</span>}
                 </td>
               </tr>

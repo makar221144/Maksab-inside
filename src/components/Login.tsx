@@ -27,7 +27,7 @@ export function LoginScreen({ demoMode, onSupabaseLogin, onDemoLogin, busy }: {
           <span>مكسب — الإدارة الداخلية<small>نظام إدارة شركة التوظيف</small></span>
         </div>
         <p style={{ textAlign: 'center', color: 'var(--muted)', marginBottom: 18 }}>
-          سجّل الدخول للوصول إلى الوظائف والاستمارات وسجل المكالمات
+          سجّل الدخول للمتابعة
         </p>
 
         {demoMode ? (
@@ -38,14 +38,14 @@ export function LoginScreen({ demoMode, onSupabaseLogin, onDemoLogin, busy }: {
             </div>
             <div className="list-stack">
               <button type="button" className="btn btn-primary" onClick={() => onDemoLogin('manager')} disabled={busy}>
-                دخول تجريبي كمدير (صلاحيات كاملة + تجاوز رصيد)
+                دخول تجريبي كمدير
               </button>
               <button type="button" className="btn" onClick={() => onDemoLogin('employee')} disabled={busy}>
                 دخول تجريبي كموظف
               </button>
             </div>
             <p className="sub" style={{ textAlign: 'center', marginTop: 12 }}>
-              للربط الحقيقي: أضف VITE_SUPABASE_URL و VITE_SUPABASE_ANON_KEY في .env.local — راجع README.
+              للربط الحقيقي: اضبط متغيرات Supabase في .env.local
             </p>
           </div>
         ) : (
@@ -61,8 +61,7 @@ export function LoginScreen({ demoMode, onSupabaseLogin, onDemoLogin, busy }: {
               <button className="btn btn-primary" type="submit" disabled={busy}>{busy ? 'جاري الدخول...' : 'تسجيل الدخول'}</button>
             </div>
             <p className="sub" style={{ textAlign: 'center', marginTop: 12 }}>
-              يُنشئ المدير حسابات الفريق من لوحة Supabase ← Authentication ← Users.
-              أول دخول ينشئ لك ملف «موظف» تلقائياً؛ رقّي المدير الأول من SQL Editor (README).
+              تُنشأ حسابات الفريق من Supabase ← Authentication ← Users
             </p>
           </form>
         )}

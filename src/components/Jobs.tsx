@@ -5,7 +5,7 @@ import { Badge, CallMonthBadge, EmptyState, Field, Modal, jobStatusTone } from '
 import type { useInternalData } from '../hooks/useInternalData';
 import type { CallTarget } from './CallModal';
 import type { QrPayload } from './QrModal';
-import { ImageIcon, MapPinIcon, PencilIcon } from './icons';
+import { ImageIcon, MapPinIcon, PencilIcon, PhoneIcon } from './icons';
 
 type Api = ReturnType<typeof useInternalData>;
 
@@ -311,7 +311,7 @@ export function JobsView({ api, profile, openCall, openQr, notify }: {
       </div>
 
       <div className="filters">
-        <Field label="بحث (عنوان / كود / هاتف صاحب العمل)">
+        <Field label="بحث">
           <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="JOB-1001 أو اسم..." />
         </Field>
         <Field label="الحالة">
@@ -366,7 +366,7 @@ export function JobsView({ api, profile, openCall, openQr, notify }: {
                     <td><CallMonthBadge count={c} /></td>
                     <td>
                       <div className="row-actions">
-                        <button type="button" className="btn btn-primary btn-sm" onClick={() => openCall({ jobId: j.id, job: j, employerId: j.employer_id })}>📞 مكالمة</button>
+                        <button type="button" className="btn btn-primary btn-sm" onClick={() => openCall({ jobId: j.id, job: j, employerId: j.employer_id })}><PhoneIcon size={13} /> مكالمة</button>
                         <button type="button" className="btn btn-sm" onClick={() => setDetail(j)}>عرض</button>
                         <button type="button" className="btn btn-sm" onClick={() => openQr(jobToQr(j))}>QR</button>
                         <a type="button" className="btn btn-sm" href={mapsUrl(j)} target="_blank" rel="noreferrer">فتح اللوكيشن في الخرائط</a>
@@ -389,7 +389,7 @@ export function JobsView({ api, profile, openCall, openQr, notify }: {
       {editing && (
         <Modal
           title={data.jobs.some((j) => j.id === editing.id) ? `تعديل الوظيفة ${editing.job_code}` : 'إضافة وظيفة جديدة'}
-          subtitle="سيُولَّد كود مصغّر تلقائياً بصيغة HRC-####"
+          subtitle="سيُولَّد كود الوظيفة تلقائياً (JOB-####)"
           onClose={() => setEditing(null)}
           wide
           footer={(
@@ -483,7 +483,7 @@ export function JobsView({ api, profile, openCall, openQr, notify }: {
 
               <div className="full form-group-title">موقع الشركة والمقابلة</div>
               <div className="full">
-                <Field label="رابط لوكيشن جوجل ماب" hint="يظهر كزر «الموقع على الخريطة» — أو أدخل الإحداثيات بالأسفل">
+                <Field label="رابط لوكيشن جوجل ماب" hint="أو أدخل الإحداثيات بالأسفل">
                   <input value={editing.location_url} onChange={(e) => setEditing({ ...editing, location_url: e.target.value })} dir="ltr" style={{ textAlign: 'left' }} placeholder="https://maps.google.com/..." />
                 </Field>
               </div>
@@ -595,11 +595,11 @@ export function JobsView({ api, profile, openCall, openQr, notify }: {
 
       {confirmDelete && (
         <Modal title="تأكيد الحذف" onClose={() => setConfirmDelete(null)}>
-          <p>حذف الوظيفة <strong>{confirmDelete.job_code} — {confirmDelete.title}</strong> نهائياً؟ سيتم تسجيل الحذف في سجل التدقيق.</p>
+          <p>حذف الوظيفة <strong>{confirmDelete.job_code} — {confirmDelete.title}</strong> نهائياً؟</p>
           <div className="form-actions">
             <button type="button" className="btn btn-danger" onClick={() => {
               api.deleteWithAudit('jobs', confirmDelete.id, 'internal_jobs', 'job', `${confirmDelete.job_code} — ${confirmDelete.title}`, profile);
-              notify('تم حذف الوظيفة وتسجيله في التدقيق');
+              notify('تم حذف الوظيفة');
               setConfirmDelete(null);
             }}>حذف نهائي</button>
             <button type="button" className="btn" onClick={() => setConfirmDelete(null)}>إلغاء</button>
