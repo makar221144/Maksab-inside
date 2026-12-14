@@ -5,6 +5,7 @@ import { Badge, CallMonthBadge, EmptyState, Field, Modal, jobStatusTone } from '
 import type { useInternalData } from '../hooks/useInternalData';
 import type { CallTarget } from './CallModal';
 import type { QrPayload } from './QrModal';
+import { ImageIcon, MapPinIcon, PencilIcon } from './icons';
 
 type Api = ReturnType<typeof useInternalData>;
 
@@ -15,6 +16,14 @@ const blank = (code: string): Job => ({
   image_url: '', gender_required: 'لا فرق', vacancies: 1, interview_place: '',
   last_contacted_at: null, calls_this_month: 0, calls_month_key: '', created_at: nowIso(), updated_at: nowIso(),
 });
+
+export function mapEmbedFor(j: Job): string {
+  if (j.latitude != null && j.longitude != null) {
+    return `https://www.google.com/maps?q=${j.latitude},${j.longitude}&z=15&output=embed`;
+  }
+  const q = [j.area, j.address_text].filter(Boolean).join(' ');
+  return q ? `https://www.google.com/maps?q=${encodeURIComponent(q)}&z=14&output=embed` : '';
+}
 
 export function jobToQr(j: Job): QrPayload {
   return {
@@ -39,7 +48,7 @@ export function jobCopyText(j: Job): string {
 
 const JOB_CATEGORIES = ['مبيعات', 'تسويق', 'تقنية المعلومات', 'خدمة الزبائن', 'محاسبة ومالية', 'موارد بشرية', 'لوجستيات', 'ضيافة وسفر', 'صحة', 'تعليم وتدريب', 'صناعة وحرف', 'بناء وتشييد', 'أخرى'];
 const GOVERNORATES = ['بغداد', 'البصرة', 'أربيل', 'دهوك', 'السليمانية', 'حلبجة', 'الموصل', 'صلاح الدين', 'كركوك', 'ديالى', 'الأنبار', 'بابل', 'كربلاء', 'النجف', 'القادسية', 'المثنى', 'ذي قار', 'ميسان', 'واسط', 'أخرى'];
-const SHIFTS = ['صباحي', 'مسائي', 'ليلي', 'مناوبات', 'دوام كامل', 'نصف دوام', 'دوام جزئي'];
+const SHIFTS = ['صباحي', 'مسائي', 'ليلي', 'صباحي + مسائي', 'دوام كامل', 'مناوبات'];
 const GENDERS = ['لا فرق', 'ذكر', 'أنثى'];
 const NUM = /^\d+$/;
 const MIN_Z = 0.6;
@@ -129,7 +138,7 @@ function JobImageEditor({ state, setState }: { state: JobImgState | null; setSta
           <img src={state.src} alt="" draggable={false}
             style={{ transform: `translate(${state.x / 10}%, ${state.y / 10}%) scale(${state.zoom})`, width: '100%', height: '100%', objectFit: 'cover' }} />
         ) : (
-          <div className="job-img-empty">لا توجد صورة بعد — اختر صورة لتظهر المعاينة هنا</div>
+          <div className="job-img-empty"><ImageIcon size={38} /><div>لا توجد صورة بعد — اختر صورة لتظهر المعاينة هنا</div></div>
         )}
       </div>
       <input ref={fileRef} type="file" accept="image/png,image/jpeg" hidden
@@ -198,7 +207,7 @@ export function JobsView({ api, profile, openCall, openQr, notify }: {
     setVacancies(String(j.vacancies ?? 1));
     setInterviewPlace(j.interview_place || '');
     setAreaSel(GOVERNORATES.includes(j.area) ? j.area : '');
-    setShift(SHIFTS.includes(j.working_hours) ? j.working_hours : 'صباحي');
+    setShift(j.working_hours || 'صباحي');
     setCategorySel(j.category || '');
     setFormError('');
   };
@@ -365,7 +374,7 @@ export function JobsView({ api, profile, openCall, openQr, notify }: {
                           const ok = await copyText(jobCopyText(j));
                           notify(ok ? 'تم نسخ اللوكيشن والتفاصيل' : 'تعذّر النسخ', ok);
                         }}>نسخ اللوكيشن والتفاصيل</button>
-                        <button type="button" className="btn btn-sm" onClick={() => openEditJob(j)}>تعديل</button>
+                        <button type="button" className="btn btn-lapis btn-sm" onClick={() => openEditJob(j)}><PencilIcon size={13} /> تعديل</button>
                         {isManager && <button type="button" className="btn btn-danger btn-sm" onClick={() => setConfirmDelete(j)}>حذف</button>}
                       </div>
                     </td>
@@ -396,6 +405,8 @@ export function JobsView({ api, profile, openCall, openQr, notify }: {
             <div className="job-form-grid">
               <JobImageEditor state={jobImg} setState={setJobImg} />
 
+              <div className="full form-group-title">تفاصيل الوظيفة</div>
+
               <Field label="عنوان الوظيفة *">
                 <input required value={editing.title} onChange={(e) => setEditing({ ...editing, title: e.target.value })} placeholder="مثال: سائق توصيل" dir="auto" />
               </Field>
@@ -416,6 +427,7 @@ export function JobsView({ api, profile, openCall, openQr, notify }: {
 
               <Field label="الدوام">
                 <select value={shift} onChange={(e) => setShift(e.target.value)}>
+                  {shift && !SHIFTS.includes(shift) ? <option value={shift}>{shift}</option> : null}
                   {SHIFTS.map((sh) => <option key={sh} value={sh}>{sh}</option>)}
                 </select>
               </Field>
@@ -446,6 +458,7 @@ export function JobsView({ api, profile, openCall, openQr, notify }: {
                   onChange={(e) => setVacancies(e.target.value)} dir="ltr" style={{ textAlign: 'left' }} />
               </Field>
 
+              <div className="full form-group-title">الشروط والمتطلبات</div>
               <div className="full">
                 <Field label="الشروط (نقطة لكل شرط)">
                   <textarea value={editing.requirements} onChange={(e) => setEditing({ ...editing, requirements: e.target.value })}
@@ -453,6 +466,7 @@ export function JobsView({ api, profile, openCall, openQr, notify }: {
                 </Field>
               </div>
 
+              <div className="full form-group-title">صاحب العمل (داخلي)</div>
               <Field label="اسم صاحب العمل (داخلي) *">
                 <input required value={editing.employer_name} onChange={(e) => setEditing({ ...editing, employer_name: e.target.value })} dir="auto" />
               </Field>
@@ -463,13 +477,25 @@ export function JobsView({ api, profile, openCall, openQr, notify }: {
                 <input value={editing.address_text} onChange={(e) => setEditing({ ...editing, address_text: e.target.value })} dir="auto" />
               </Field>
 
-              <Field label="مكان المقابلة">
-                <input value={interviewPlace} onChange={(e) => setInterviewPlace(e.target.value)} placeholder="مثال: مقر الشركة — المنصور" dir="auto" />
-              </Field>
-
               <div className="full">
                 <p className="internal-note">الحقول الداخلية (اسم/هاتف/عنوان صاحب العمل) لا تظهر في الموقع العام</p>
               </div>
+
+              <div className="full form-group-title">موقع الشركة والمقابلة</div>
+              <div className="full">
+                <Field label="رابط لوكيشن جوجل ماب" hint="يظهر كزر «الموقع على الخريطة» — أو أدخل الإحداثيات بالأسفل">
+                  <input value={editing.location_url} onChange={(e) => setEditing({ ...editing, location_url: e.target.value })} dir="ltr" style={{ textAlign: 'left' }} placeholder="https://maps.google.com/..." />
+                </Field>
+              </div>
+              <Field label="Latitude (خط العرض)">
+                <input type="number" step="any" value={editing.latitude ?? ''} onChange={(e) => setEditing({ ...editing, latitude: e.target.value === '' ? null : Number(e.target.value) })} dir="ltr" style={{ textAlign: 'left' }} placeholder="33.3152" />
+              </Field>
+              <Field label="Longitude (خط الطول)">
+                <input type="number" step="any" value={editing.longitude ?? ''} onChange={(e) => setEditing({ ...editing, longitude: e.target.value === '' ? null : Number(e.target.value) })} dir="ltr" style={{ textAlign: 'left' }} placeholder="44.3486" />
+              </Field>
+              <Field label="مكان المقابلة">
+                <input value={interviewPlace} onChange={(e) => setInterviewPlace(e.target.value)} placeholder="مثال: مقر الشركة — المنصور" dir="auto" />
+              </Field>
               {formError ? (
                 <div className="full" role="alert" style={{ color: 'var(--danger)', fontWeight: 700, fontSize: 13.5 }}>{formError}</div>
               ) : null}
@@ -479,19 +505,75 @@ export function JobsView({ api, profile, openCall, openQr, notify }: {
       )}
 
       {detail && (
-        <Modal title={`${detail.job_code} — ${detail.title}`} onClose={() => setDetail(null)} wide>
-          <dl className="kv">
-            <dt>الحالة</dt><dd><Badge tone={jobStatusTone(detail.status)}>{detail.status}</Badge></dd>
-            <dt>التصنيف</dt><dd>{detail.category || '—'}</dd>
-            <dt>صاحب العمل</dt><dd>{detail.employer_name} <span className="mono">({detail.employer_phone})</span></dd>
-            <dt>الراتب / الساعات</dt><dd>{detail.salary_text || '—'} · {detail.working_hours || '—'}</dd>
-            <dt>العنوان</dt><dd>{detail.area} — {detail.address_text}</dd>
-            <dt>اللوكيشن</dt><dd>{hasLocation(detail) ? <a href={mapsUrl(detail)} target="_blank" rel="noreferrer">فتح في خرائط جوجل</a> : 'غير متوفر'}</dd>
-            <dt>آخر اتصال</dt><dd>{fmtDate(detail.last_contacted_at)}</dd>
-            <dt>اتصالات الشهر</dt><dd><CallMonthBadge count={callsThisMonthFor(data.callLogs, 'job_id', detail.id)} /></dd>
-            <dt>المتطلبات</dt><dd>{detail.requirements || '—'}</dd>
-            <dt>الوصف</dt><dd>{detail.description || '—'}</dd>
-          </dl>
+        <Modal title={`${detail.job_code} — ${detail.title}`} subtitle="تفاصيل الوظيفة الكاملة" onClose={() => setDetail(null)} wide>
+          {detail.image_url && <img className="job-detail-img" src={detail.image_url} alt="" />}
+
+          <div className="detail-grid">
+            <div className="detail-cell"><span className="dc-lbl">الحالة</span><span className="dc-val"><Badge tone={jobStatusTone(detail.status)}>{detail.status}</Badge></span></div>
+            <div className="detail-cell"><span className="dc-lbl">التصنيف</span><span className="dc-val">{detail.category || '—'}</span></div>
+            <div className="detail-cell"><span className="dc-lbl">المحافظة / المنطقة</span><span className="dc-val">{detail.area || '—'}</span></div>
+            <div className="detail-cell"><span className="dc-lbl">الدوام</span><span className="dc-val">{detail.working_hours || '—'}</span></div>
+            <div className="detail-cell"><span className="dc-lbl">الراتب</span><span className="dc-val">{detail.salary_text || '—'}</span></div>
+            <div className="detail-cell"><span className="dc-lbl">الجنس المطلوب</span><span className="dc-val">{detail.gender_required || 'لا فرق'}</span></div>
+            <div className="detail-cell"><span className="dc-lbl">عدد الشواغر</span><span className="dc-val">{detail.vacancies ?? 1}</span></div>
+            <div className="detail-cell"><span className="dc-lbl">آخر اتصال</span><span className="dc-val">{fmtDate(detail.last_contacted_at)}</span></div>
+            <div className="detail-cell"><span className="dc-lbl">اتصالات هذا الشهر</span><span className="dc-val"><CallMonthBadge count={callsThisMonthFor(data.callLogs, 'job_id', detail.id)} /></span></div>
+            <div className="detail-cell"><span className="dc-lbl">تاريخ الإضافة</span><span className="dc-val">{fmtDate(detail.created_at)}</span></div>
+          </div>
+
+          {detail.requirements && (
+            <>
+              <h4 className="section-title">الشروط والمتطلبات</h4>
+              <p style={{ whiteSpace: 'pre-line', margin: 0 }}>{detail.requirements}</p>
+            </>
+          )}
+          {detail.description && (
+            <>
+              <h4 className="section-title">وصف الوظيفة</h4>
+              <p style={{ whiteSpace: 'pre-line', margin: 0 }}>{detail.description}</p>
+            </>
+          )}
+
+          <h4 className="section-title">صاحب العمل (داخلي)</h4>
+          <div className="detail-grid">
+            <div className="detail-cell"><span className="dc-lbl">الاسم</span><span className="dc-val">{detail.employer_name || '—'}</span></div>
+            <div className="detail-cell"><span className="dc-lbl">الهاتف</span><span className="dc-val mono">{detail.employer_phone || '—'}</span></div>
+            <div className="detail-cell"><span className="dc-lbl">العنوان</span><span className="dc-val">{detail.address_text || '—'}</span></div>
+          </div>
+          <p className="internal-note">الحقول الداخلية (اسم/هاتف/عنوان صاحب العمل) لا تظهر في الموقع العام</p>
+
+          <h4 className="section-title">لوكيشن الشركة</h4>
+          <p className="sub" style={{ fontSize: 13.5, display: 'block' }}>
+            {[detail.area, detail.address_text].filter(Boolean).join(' — ') || 'لا يوجد عنوان مسجل لهذه الشركة بعد.'}
+          </p>
+          {mapEmbedFor(detail) ? (
+            <div className="map-preview">
+              <iframe title="موقع الشركة على الخريطة" src={mapEmbedFor(detail)} loading="lazy" referrerPolicy="no-referrer-when-downgrade" />
+            </div>
+          ) : (
+            <div className="map-preview map-empty">لا يوجد موقع محدد بعد — أضف رابط اللوكيشن أو الإحداثيات من زر «تعديل».</div>
+          )}
+          <div className="form-actions" style={{ marginTop: 10 }}>
+            <a className="btn btn-gold btn-sm" href={mapsUrl(detail)} target="_blank" rel="noreferrer"><MapPinIcon size={15} /> فتح في خرائط جوجل</a>
+            {detail.location_url && (
+              <button type="button" className="btn btn-sm" onClick={async () => {
+                const ok = await copyText(detail.location_url);
+                notify(ok ? 'تم نسخ رابط الموقع' : 'تعذّر النسخ', ok);
+              }}>نسخ رابط الموقع</button>
+            )}
+            <button type="button" className="btn btn-sm" onClick={async () => {
+              const ok = await copyText(jobCopyText(detail));
+              notify(ok ? 'تم نسخ اللوكيشن والتفاصيل' : 'تعذّر النسخ', ok);
+            }}>نسخ اللوكيشن والتفاصيل</button>
+          </div>
+
+          {detail.interview_place && (
+            <>
+              <h4 className="section-title">مكان المقابلة</h4>
+              <p style={{ margin: 0 }}>{detail.interview_place}</p>
+            </>
+          )}
+
           <h4 className="section-title">سجل مكالمات الوظيفة</h4>
           <div className="list-stack">
             {data.callLogs.filter((c) => c.job_id === detail.id).length === 0 && <p className="sub">لا مكالمات مسجلة لهذه الوظيفة.</p>}
@@ -499,11 +581,14 @@ export function JobsView({ api, profile, openCall, openQr, notify }: {
               <div key={c.id} className="mini-card"><strong>{c.outcome}</strong> <span className="sub">{fmtDate(c.contacted_at)} · {c.caller_name}</span>{c.notes && <p>{c.notes}</p>}</div>
             ))}
           </div>
+
           <div className="form-actions">
-            <a className="btn btn-primary" href={mapsUrl(detail)} target="_blank" rel="noreferrer">فتح اللوكيشن في الخرائط</a>
-            <button type="button" className="btn" onClick={async () => { notify((await copyText(jobCopyText(detail))) ? 'تم نسخ اللوكيشن والتفاصيل' : 'تعذّر النسخ'); }}>نسخ اللوكيشن والتفاصيل</button>
+            <button type="button" className="btn btn-lapis" onClick={() => { setDetail(null); openEditJob(detail); }}><PencilIcon size={15} /> تعديل الوظيفة</button>
             <button type="button" className="btn btn-primary" onClick={() => { openCall({ jobId: detail.id, job: detail, employerId: detail.employer_id }); setDetail(null); }}>تسجيل مكالمة</button>
             <button type="button" className="btn" onClick={() => openQr(jobToQr(detail))}>عرض QR</button>
+            {isManager && (
+              <button type="button" className="btn btn-danger" onClick={() => { setDetail(null); setConfirmDelete(detail); }}>حذف</button>
+            )}
           </div>
         </Modal>
       )}
