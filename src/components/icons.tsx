@@ -1,0 +1,192 @@
+import type { ReactNode } from 'react';
+
+export interface IconProps {
+  size?: number;
+  className?: string;
+}
+
+function Base({ size = 20, className, children }: IconProps & { children: ReactNode }) {
+  return (
+    <svg
+      width={size}
+      height={size}
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={1.8}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      className={className}
+      aria-hidden="true"
+      focusable="false"
+    >
+      {children}
+    </svg>
+  );
+}
+
+export function GridIcon(props: IconProps) {
+  return (
+    <Base {...props}>
+      <rect x="3" y="3" width="7" height="9" rx="1.5" />
+      <rect x="14" y="3" width="7" height="5" rx="1.5" />
+      <rect x="14" y="12" width="7" height="9" rx="1.5" />
+      <rect x="3" y="16" width="7" height="5" rx="1.5" />
+    </Base>
+  );
+}
+
+export function BriefcaseIcon(props: IconProps) {
+  return (
+    <Base {...props}>
+      <rect x="3" y="7.5" width="18" height="12.5" rx="2.5" />
+      <path d="M9 7.5V6a3 3 0 0 1 3-3v0a3 3 0 0 1 3 3v1.5" />
+      <path d="M3 13h18" />
+      <path d="M10.5 13h3v2.5h-3z" />
+    </Base>
+  );
+}
+
+export function BuildingIcon(props: IconProps) {
+  return (
+    <Base {...props}>
+      <path d="M4 21V5.5A1.5 1.5 0 0 1 5.5 4h8A1.5 1.5 0 0 1 15 5.5V21" />
+      <path d="M15 10h3.5A1.5 1.5 0 0 1 20 11.5V21" />
+      <path d="M2.5 21h19" />
+      <path d="M7.5 8h.01M7.5 12h.01M7.5 16h.01M11 8h.01M11 12h.01M11 16h.01" strokeWidth={2.6} />
+    </Base>
+  );
+}
+
+export function FileTextIcon(props: IconProps) {
+  return (
+    <Base {...props}>
+      <path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z" />
+      <path d="M14 3v5h5" />
+      <path d="M8.5 13h7M8.5 17h7" />
+    </Base>
+  );
+}
+
+export function PhoneIcon(props: IconProps) {
+  return (
+    <Base {...props}>
+      <path d="M5 4h4l1.5 4.5L8 10a12.5 12.5 0 0 0 6 6l1.5-2.5L20 15v4a1.7 1.7 0 0 1-1.9 1.7C10.6 20 4 13.4 3.3 5.9A1.7 1.7 0 0 1 5 4z" />
+    </Base>
+  );
+}
+
+export function ScrollTextIcon(props: IconProps) {
+  return (
+    <Base {...props}>
+      <path d="M6 3h11a2 2 0 0 1 2 2v13a2 2 0 0 1-2 2H6" />
+      <path d="M6 3a2 2 0 0 0-2 2v1h4" />
+      <path d="M4 8a2 2 0 0 1 2-2" />
+      <path d="M9 8h6M9 12h6M9 16h4" />
+    </Base>
+  );
+}
+
+export function UsersIcon(props: IconProps) {
+  return (
+    <Base {...props}>
+      <circle cx="9" cy="8" r="3.5" />
+      <path d="M2.8 20c.8-3.2 3.2-5 6.2-5s5.4 1.8 6.2 5" />
+      <path d="M16.5 5.2a3.5 3.5 0 0 1 0 6.2" />
+      <path d="M17.8 15.3c1.7.7 2.9 2.3 3.4 4.7" />
+    </Base>
+  );
+}
+
+export function SunIcon(props: IconProps) {
+  return (
+    <Base {...props}>
+      <circle cx="12" cy="12" r="4" />
+      <path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M4.6 4.6l1.4 1.4M18 18l1.4 1.4M19.4 4.6L18 6M6 18l-1.4 1.4" />
+    </Base>
+  );
+}
+
+export function MoonIcon(props: IconProps) {
+  return (
+    <Base {...props}>
+      <path d="M20 13.5A8.5 8.5 0 1 1 10.5 4a7 7 0 0 0 9.5 9.5z" />
+    </Base>
+  );
+}
+
+export function LogoutIcon(props: IconProps) {
+  return (
+    <Base {...props}>
+      <path d="M9 21H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h3" />
+      <path d="M16 17l5-5-5-5" />
+      <path d="M21 12H9" />
+    </Base>
+  );
+}
+
+export function RefreshIcon(props: IconProps) {
+  return (
+    <Base {...props}>
+      <path d="M20 12a8 8 0 1 1-2.3-5.6" />
+      <path d="M20 3v4h-4" />
+    </Base>
+  );
+}
+
+export function SearchIcon(props: IconProps) {
+  return (
+    <Base {...props}>
+      <circle cx="11" cy="11" r="7" />
+      <path d="M20 20l-3.2-3.2" />
+    </Base>
+  );
+}
+
+export function QrIcon(props: IconProps) {
+  return (
+    <Base {...props}>
+      <rect x="3.5" y="3.5" width="6.5" height="6.5" rx="1.5" />
+      <rect x="14" y="3.5" width="6.5" height="6.5" rx="1.5" />
+      <rect x="3.5" y="14" width="6.5" height="6.5" rx="1.5" />
+      <path d="M14 14h3v3h-3zM20.5 14v.01M14 20.5v.01M17.5 17.5h3v3h-3z" strokeWidth={2.4} />
+    </Base>
+  );
+}
+
+export function TargetIcon(props: IconProps) {
+  return (
+    <Base {...props}>
+      <circle cx="12" cy="12" r="9" />
+      <circle cx="12" cy="12" r="5.2" />
+      <circle cx="12" cy="12" r="1.4" fill="currentColor" stroke="none" />
+    </Base>
+  );
+}
+
+export function AlertIcon(props: IconProps) {
+  return (
+    <Base {...props}>
+      <path d="M12 3.5L22 20H2z" />
+      <path d="M12 10v4.5" />
+      <path d="M12 17.4h.01" strokeWidth={2.8} />
+    </Base>
+  );
+}
+
+export function InboxIcon(props: IconProps) {
+  return (
+    <Base {...props}>
+      <path d="M3.5 13.5L6 4h12l2.5 9.5a2 2 0 0 1-2 2.5H5.5a2 2 0 0 1-2-2z" />
+      <path d="M3.5 13.5H9l1.2 1.8a1.8 1.8 0 0 0 1.6 0L13 13.5h7.5" />
+    </Base>
+  );
+}
+
+export function CheckIcon(props: IconProps) {
+  return (
+    <Base {...props}>
+      <path d="M4 12.5l5 5L20 6.5" />
+    </Base>
+  );
+}

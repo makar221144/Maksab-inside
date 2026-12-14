@@ -1,4 +1,5 @@
 import { useEffect, type ReactNode } from 'react';
+import { InboxIcon } from './icons';
 
 export function Modal({
   title, subtitle, footer, onClose, children, wide,
@@ -82,7 +83,7 @@ export function Field({ label, children, hint }: { label: string; children: Reac
 export function EmptyState({ title, sub, action }: { title: string; sub?: string; action?: ReactNode }) {
   return (
     <div className="empty">
-      <div className="empty-icon" aria-hidden>◎</div>
+      <div className="empty-icon" aria-hidden><InboxIcon size={30} /></div>
       <strong>{title}</strong>
       {sub ? <p>{sub}</p> : null}
       {action}
