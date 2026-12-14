@@ -175,13 +175,21 @@ the public site, so if the public site goes down or is shut off,
 `supabase/internal_public_jobs_view.sql` creates `public.internal_public_jobs`:
 
 - `CREATE OR REPLACE VIEW` filtered to `status = 'متاحة'`, newest first
-- Columns only: `id, job_code, title, category, salary` (alias of
-  `salary_text`), `working_hours, requirements, area, created_at, updated_at`
-- **Never** exposed: employer name/phone, address, `location_url`,
-  latitude/longitude, call logs, forms, opportunities, audit logs
+- Live columns (expanded during the platform integration so public job
+  cards can render salary ranges, photo, gender, shift, interview place and
+  the company map link): `id, job_code, title, category, salary`
+  (alias of `salary_text`), `salary_min, salary_max, working_hours,
+  requirements, area, governorate, employer_name, employer_phone,
+  address_text, interview_location, location_url, latitude, longitude,
+  image_url, gender, shift, vacancies, status, created_at, updated_at`
 - `GRANT SELECT` to `anon` + `authenticated` only; all write privileges
-  revoked (verified live: INSERT as `anon` → `42501 permission denied`)
-- No `internal_*` table, policy or offline-sync logic was modified
+  revoked (verified live: INSERT as `anon` is denied)
+- **Column sync:** the internal app writes `salary_text / working_hours /
+  gender_required / interview_place`; DB triggers mirror them into the
+  platform columns (`salary_min/max` via `trg_salary_sync`,
+  `shift / gender / interview_location` via `trg_job_fill` — see
+  `supabase/job_public_sync.sql`). Verified end-to-end with a rolled-back
+  test job read back as `anon` through this view.
 
 **Public-site deployment env vars** (set in the *public* site's host, e.g.
 Cloudflare — not in this app):
@@ -209,7 +217,7 @@ export async function fetchPublicJobs() {
   try {
     const { data, error } = await jobsClient
       .from('internal_public_jobs')
-      .select('id,job_code,title,category,salary,working_hours,requirements,area,created_at,updated_at')
+      .select('id,job_code,title,category,salary,salary_min,salary_max,working_hours,requirements,area,governorate,employer_name,employer_phone,address_text,interview_location,location_url,latitude,longitude,image_url,gender,shift,vacancies,status,created_at,updated_at')
       .order('created_at', { ascending: false });
     if (error) throw error;
     localStorage.setItem(CACHE_KEY, JSON.stringify({ at: Date.now(), jobs: data ?? [] }));
@@ -271,6 +279,7 @@ npm run preview  # preview the production build
 supabase/migration_internal.sql   # isolated, idempotent SQL — run in NEW dedicated project
 supabase/cleanup_internal_from_first_db.sql  # drops ONLY internal_* from FIRST db (non-destructive)
 supabase/internal_public_jobs_view.sql       # read-only public job feed view (applied on Maksab inside)
+supabase/job_public_sync.sql               # app<->platform column mirror trigger (applied on Maksab inside)
 src/
   App.tsx                         # auth, views, QR lookup, print sheets, toasts
   lib/types.ts                    # domain types (mirror of internal_* tables)
