@@ -51,6 +51,10 @@ export interface Job {
   latitude: number | null;
   longitude: number | null;
   status: JobStatus;
+  image_url: string;
+  gender_required: string;
+  vacancies: number;
+  interview_place: string;
   last_contacted_at: string | null;
   calls_this_month: number;
   calls_month_key: string;

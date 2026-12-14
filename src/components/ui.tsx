@@ -1,21 +1,36 @@
 import { useEffect, type ReactNode } from 'react';
 
 export function Modal({
-  title, onClose, children, wide,
-}: { title: string; onClose: () => void; children: ReactNode; wide?: boolean }) {
+  title, subtitle, footer, onClose, children, wide,
+}: {
+  title: string;
+  subtitle?: string;
+  footer?: ReactNode;
+  onClose: () => void;
+  children: ReactNode;
+  wide?: boolean;
+}) {
   useEffect(() => {
     const h = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose(); };
     window.addEventListener('keydown', h);
-    return () => window.removeEventListener('keydown', h);
+    document.body.classList.add('modal-open');
+    return () => {
+      window.removeEventListener('keydown', h);
+      document.body.classList.remove('modal-open');
+    };
   }, [onClose]);
   return (
     <div className="modal-backdrop no-print" role="dialog" aria-modal="true" aria-label={title}>
       <div className={`modal ${wide ? 'modal-wide' : ''}`}>
         <div className="modal-head">
-          <h3>{title}</h3>
+          <div>
+            <h3>{title}</h3>
+            {subtitle ? <p className="modal-sub">{subtitle}</p> : null}
+          </div>
           <button type="button" className="icon-btn" onClick={onClose} aria-label="إغلاق">✕</button>
         </div>
         <div className="modal-body">{children}</div>
+        {footer ? <div className="modal-foot">{footer}</div> : null}
       </div>
     </div>
   );
