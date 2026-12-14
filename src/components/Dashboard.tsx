@@ -4,6 +4,9 @@ import { Badge, CallMonthBadge, QuotaBar } from './ui';
 import type { useInternalData } from '../hooks/useInternalData';
 import type { ViewKey } from './Header';
 import type { CallTarget } from './CallModal';
+import {
+  AlertIcon, BriefcaseIcon, BuildingIcon, FileTextIcon, PhoneIcon, TargetIcon, UsersIcon,
+} from './icons';
 
 type Api = ReturnType<typeof useInternalData>;
 
@@ -29,6 +32,19 @@ export function Dashboard({ api, profile, go, openCall, openQrJob, openQrForm }:
     .sort((a, b) => b.contacted_at.localeCompare(a.contacted_at))
     .slice(0, 6);
 
+  const todayLong = new Intl.DateTimeFormat('ar-IQ', {
+    weekday: 'long', day: 'numeric', month: 'long', year: 'numeric',
+  }).format(new Date());
+
+  const stats = [
+    { n: availableJobs.length, lbl: 'وظائف متاحة الآن', cls: 'stat-gold', Icon: BriefcaseIcon },
+    { n: data.forms.length, lbl: 'استمارة إجمالاً', cls: 'stat-blue', Icon: FileTextIcon },
+    { n: exhaustedForms.length, lbl: 'استمارات استنفدت الفرص', cls: 'stat-red', Icon: AlertIcon },
+    { n: callsThisMonth, lbl: 'اتصالات هذا الشهر', cls: 'stat-green', Icon: PhoneIcon },
+    { n: uncontactedEmployers.length, lbl: 'أصحاب عمل لم يُتصل بهم هذا الشهر', cls: 'stat-amber', Icon: UsersIcon },
+    { n: data.employers.length, lbl: 'صاحب عمل مسجل', cls: 'stat-violet', Icon: BuildingIcon },
+  ];
+
   const nameOfEmployer = (id: string | null) => data.employers.find((e) => e.id === id)?.name ?? '—';
   const titleOfJob = (id: string | null) => {
     const j = data.jobs.find((x) => x.id === id);
@@ -37,37 +53,50 @@ export function Dashboard({ api, profile, go, openCall, openQrJob, openQrForm }:
 
   return (
     <div>
-      <div className="toolbar">
-        <h2>أهلاً {profile.full_name || profile.email} 👋</h2>
-        <div className="spacer" />
-        <Badge tone={profile.role === 'manager' ? 'violet' : 'blue'}>{profile.role === 'manager' ? 'مدير' : 'موظف'}</Badge>
-      </div>
+      <section className="dash-hero">
+        <h2>أهلاً بك، {profile.full_name || profile.email}</h2>
+        <p>
+          {todayLong} · لديك <b>{availableJobs.length}</b> وظيفة متاحة الآن و<b>{callsThisMonth}</b> مكالمة
+          مسجلة هذا الشهر
+        </p>
+        <div className="dash-hero-badges">
+          <Badge tone={profile.role === 'manager' ? 'violet' : 'blue'}>
+            {profile.role === 'manager' ? 'مدير النظام' : 'موظف'}
+          </Badge>
+          {uncontactedEmployers.length > 0 && (
+            <Badge tone="amber">{uncontactedEmployers.length} صاحب عمل بانتظار أول مكالمة هذا الشهر</Badge>
+          )}
+        </div>
+      </section>
 
       <div className="stats-grid">
-        <div className="stat-card"><div className="num">{availableJobs.length}</div><div className="lbl">وظائف متاحة الآن</div></div>
-        <div className="stat-card"><div className="num">{data.forms.length}</div><div className="lbl">استمارة إجمالاً</div></div>
-        <div className={`stat-card ${exhaustedForms.length ? 'danger' : ''}`}><div className="num">{exhaustedForms.length}</div><div className="lbl">استمارات استنفدت الفرص</div></div>
-        <div className="stat-card"><div className="num">{callsThisMonth}</div><div className="lbl">اتصالات هذا الشهر</div></div>
-        <div className={`stat-card ${uncontactedEmployers.length ? 'warn' : ''}`}>
-          <div className="num">{uncontactedEmployers.length}</div>
-          <div className="lbl">أصحاب عمل لم يُتصل بهم هذا الشهر</div>
-        </div>
-        <div className="stat-card"><div className="num">{data.employers.length}</div><div className="lbl">صاحب عمل مسجل</div></div>
+        {stats.map((s) => (
+          <div key={s.lbl} className={`stat-card ${s.cls}`}>
+            <span className="stat-ico" aria-hidden><s.Icon size={24} /></span>
+            <span className="stat-txt">
+              <span className="num">{s.n}</span>
+              <span className="lbl">{s.lbl}</span>
+            </span>
+          </div>
+        ))}
       </div>
 
       <div className="grid-2">
         <section className="card">
-          <h3>🎯 أولوية اليوم — لم يُتصل بهم هذا الشهر</h3>
+          <div className="panel-head">
+            <span className="panel-ico" aria-hidden><TargetIcon size={20} /></span>
+            <h3>أولوية اليوم — لم يُتصل بهم هذا الشهر</h3>
+          </div>
           {uncontactedEmployers.length === 0 && <p className="sub">ممتاز! تم الاتصال بكل أصحاب العمل هذا الشهر.</p>}
           <div className="list-stack">
             {uncontactedEmployers.slice(0, 5).map((e) => (
-              <div key={e.id} className="mini-card" style={{ display: 'flex', justifyContent: 'space-between', gap: 8, alignItems: 'center' }}>
+              <div key={e.id} className="mini-card row-between">
                 <div>
                   <strong>{e.name}</strong>
                   <span className="sub">{e.phone} · {e.area || '—'}</span>
                   <CallMonthBadge count={0} />
                 </div>
-                <button type="button" className="btn btn-primary btn-sm" onClick={() => openCall({ employerId: e.id, employer: e })}>
+                <button type="button" className="btn btn-gold btn-sm" onClick={() => openCall({ employerId: e.id, employer: e })}>
                   تسجيل مكالمة
                 </button>
               </div>
@@ -78,7 +107,7 @@ export function Dashboard({ api, profile, go, openCall, openQrJob, openQrForm }:
               <h4 className="section-title">وظائف متاحة بانتظار أول مكالمة</h4>
               <div className="list-stack">
                 {uncontactedJobs.slice(0, 4).map((j) => (
-                  <div key={j.id} className="mini-card" style={{ display: 'flex', justifyContent: 'space-between', gap: 8, alignItems: 'center' }}>
+                  <div key={j.id} className="mini-card row-between">
                     <div>
                       <span className="mono">{j.job_code}</span> — <strong>{j.title}</strong>
                       <span className="sub">{j.employer_name} · {j.area || '—'}</span>
@@ -92,12 +121,17 @@ export function Dashboard({ api, profile, go, openCall, openQrJob, openQrForm }:
         </section>
 
         <section className="card">
-          <h3>📞 أحدث المكالمات</h3>
+          <div className="panel-head">
+            <span className="panel-ico blue" aria-hidden><PhoneIcon size={20} /></span>
+            <h3>أحدث المكالمات</h3>
+            <span className="spacer" />
+            <button type="button" className="btn btn-ghost btn-sm" onClick={() => go('calls')}>كل سجل المكالمات</button>
+          </div>
           {recentCalls.length === 0 && <p className="sub">لا مكالمات مسجلة بعد.</p>}
           <div className="list-stack">
             {recentCalls.map((c) => (
               <div key={c.id} className="mini-card">
-                <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8, flexWrap: 'wrap' }}>
+                <div className="row-between">
                   <strong>{nameOfEmployer(c.employer_id)}</strong>
                   <Badge tone={isThisMonth(c.contacted_at) ? 'green' : 'gray'}>{fmtDate(c.contacted_at)}</Badge>
                 </div>
@@ -107,7 +141,6 @@ export function Dashboard({ api, profile, go, openCall, openQrJob, openQrForm }:
             ))}
           </div>
           <div className="form-actions">
-            <button type="button" className="btn btn-sm" onClick={() => go('calls')}>كل سجل المكالمات</button>
             <button type="button" className="btn btn-sm" onClick={() => go('jobs')}>كل الوظائف</button>
             <button type="button" className="btn btn-sm" onClick={() => go('forms')}>كل الاستمارات</button>
           </div>
@@ -115,11 +148,14 @@ export function Dashboard({ api, profile, go, openCall, openQrJob, openQrForm }:
       </div>
 
       {exhaustedForms.length > 0 && (
-        <section className="card" style={{ marginTop: 14 }}>
-          <h3>⛔ استمارات مكتملة — تحتاج تدخل المدير قبل أي إسناد جديد</h3>
+        <section className="card dash-alert-card">
+          <div className="panel-head">
+            <span className="panel-ico red" aria-hidden><AlertIcon size={20} /></span>
+            <h3>استمارات مكتملة — تحتاج تدخل المدير قبل أي إسناد جديد</h3>
+          </div>
           <div className="list-stack">
             {exhaustedForms.slice(0, 5).map((f) => (
-              <div key={f.id} className="mini-card" style={{ display: 'flex', justifyContent: 'space-between', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
+              <div key={f.id} className="mini-card row-between">
                 <div>
                   <span className="mono">{f.form_code}</span> — <strong>{f.applicant_name}</strong> <span className="sub">{f.phone}</span>
                 </div>
