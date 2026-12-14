@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import type { Job, JobStatus, Profile } from '../lib/types';
 import { callsThisMonthFor, copyText, downloadCsv, fmtDate, hasLocation, includesQ, inRange, mapsUrl, nextJobCode, nowIso, uid } from '../lib/utils';
 import { Badge, CallMonthBadge, EmptyState, Field, Modal, jobStatusTone } from './ui';
@@ -12,6 +12,7 @@ const blank = (code: string): Job => ({
   id: uid(), job_code: code, title: '', category: '', description: '', requirements: '',
   salary_text: '', working_hours: '', employer_id: null, employer_name: '', employer_phone: '',
   area: '', address_text: '', location_url: '', latitude: null, longitude: null, status: 'متاحة',
+  image_url: '', gender_required: 'لا فرق', vacancies: 1, interview_place: '',
   last_contacted_at: null, calls_this_month: 0, calls_month_key: '', created_at: nowIso(), updated_at: nowIso(),
 });
 
@@ -36,6 +37,121 @@ export function jobCopyText(j: Job): string {
   ].filter(Boolean).join('\n');
 }
 
+const JOB_CATEGORIES = ['مبيعات', 'تسويق', 'تقنية المعلومات', 'خدمة الزبائن', 'محاسبة ومالية', 'موارد بشرية', 'لوجستيات', 'ضيافة وسفر', 'صحة', 'تعليم وتدريب', 'صناعة وحرف', 'بناء وتشييد', 'أخرى'];
+const GOVERNORATES = ['بغداد', 'البصرة', 'أربيل', 'دهوك', 'السليمانية', 'حلبجة', 'الموصل', 'صلاح الدين', 'كركوك', 'ديالى', 'الأنبار', 'بابل', 'كربلاء', 'النجف', 'القادسية', 'المثنى', 'ذي قار', 'ميسان', 'واسط', 'أخرى'];
+const SHIFTS = ['صباحي', 'مسائي', 'ليلي', 'مناوبات', 'دوام كامل', 'نصف دوام', 'دوام جزئي'];
+const GENDERS = ['لا فرق', 'ذكر', 'أنثى'];
+const NUM = /^\d+$/;
+const MIN_Z = 0.6;
+const MAX_Z = 2.5;
+
+interface JobImgState {
+  src: string;
+  zoom: number;
+  x: number;
+  y: number;
+}
+
+function bakeImage(img: HTMLImageElement, st: JobImgState): string {
+  const W = 1000;
+  const H = 700;
+  const c = document.createElement('canvas');
+  c.width = W;
+  c.height = H;
+  const ctx = c.getContext('2d');
+  if (!ctx) return '';
+  ctx.fillStyle = '#fff';
+  ctx.fillRect(0, 0, W, H);
+  const natW = img.naturalWidth || 1;
+  const natH = img.naturalHeight || 1;
+  const fit = Math.max(W / natW, H / natH) * st.zoom;
+  const dw = natW * fit;
+  const dh = natH * fit;
+  const dx = (W - dw) / 2 + st.x;
+  const dy = (H - dh) / 2 + st.y;
+  ctx.drawImage(img, dx, dy, dw, dh);
+  return c.toDataURL('image/jpeg', 0.82);
+}
+
+function JobImageEditor({ state, setState }: { state: JobImgState | null; setState: (s: JobImgState | null) => void }) {
+  const fileRef = useRef<HTMLInputElement>(null);
+  const stageRef = useRef<HTMLDivElement>(null);
+  const dragRef = useRef<{ px: number; py: number; sx: number; sy: number } | null>(null);
+
+  const onFile = (f: File | undefined) => {
+    if (!f) return;
+    if (!/^image\/(jpeg|png)$/.test(f.type) && !/\.(jpe?g|png)$/i.test(f.name)) {
+      alert('يرجى اختيار صورة بصيغة JPG أو PNG');
+      return;
+    }
+    if (f.size > 2 * 1024 * 1024) {
+      alert('حجم الصورة يتجاوز 2MB');
+      return;
+    }
+    const r = new FileReader();
+    r.onload = () => setState({ src: String(r.result), zoom: 1, x: 0, y: 0 });
+    r.readAsDataURL(f);
+  };
+
+  const setZoom = (z: number) => {
+    if (!state) return;
+    const zoom = Math.min(MAX_Z, Math.max(MIN_Z, Math.round(z * 50) / 50));
+    setState({ ...state, zoom });
+  };
+
+  const onPointerDown = (e: React.PointerEvent) => {
+    if (!state) return;
+    (e.target as HTMLElement).setPointerCapture?.(e.pointerId);
+    dragRef.current = { px: e.clientX, py: e.clientY, sx: state.x, sy: state.y };
+  };
+  const onPointerMove = (e: React.PointerEvent) => {
+    if (!state || !dragRef.current) return;
+    const rect = stageRef.current?.getBoundingClientRect();
+    if (!rect || !rect.width) return;
+    const k = 1000 / rect.width;
+    setState({
+      ...state,
+      x: dragRef.current.sx + (e.clientX - dragRef.current.px) * k,
+      y: dragRef.current.sy + (e.clientY - dragRef.current.py) * k,
+    });
+  };
+  const endDrag = () => { dragRef.current = null; };
+
+  const hint = state
+    ? 'اسحب الصورة لتحريكها داخل الإطار · استخدم + و− للتكبير'
+    : 'JPG/PNG حتى 2MB — ستُقصّ تلقائياً بنسبة 10:7 عند الحفظ';
+
+  return (
+    <div className="full">
+      <div className="job-img-stage" ref={stageRef}
+        onPointerDown={onPointerDown} onPointerMove={onPointerMove} onPointerUp={endDrag} onPointerCancel={endDrag}>
+        {state ? (
+          <img src={state.src} alt="" draggable={false}
+            style={{ transform: `translate(${state.x / 10}%, ${state.y / 10}%) scale(${state.zoom})`, width: '100%', height: '100%', objectFit: 'cover' }} />
+        ) : (
+          <div className="job-img-empty">لا توجد صورة بعد — اختر صورة لتظهر المعاينة هنا</div>
+        )}
+      </div>
+      <input ref={fileRef} type="file" accept="image/png,image/jpeg" hidden
+        onChange={(e) => { onFile(e.target.files?.[0]); e.target.value = ''; }} />
+      <div className="job-img-controls">
+        <button type="button" className="btn btn-sm" onClick={() => fileRef.current?.click()}>اختر صورة</button>
+        {state ? (
+          <>
+            <button type="button" className="btn btn-sm" onClick={() => setZoom(state.zoom + 0.2)} aria-label="تكبير">＋</button>
+            <button type="button" className="btn btn-sm" onClick={() => setZoom(state.zoom - 0.2)} aria-label="تصغير">－</button>
+            <input type="range" min={MIN_Z} max={MAX_Z} step={0.2} value={state.zoom}
+              onChange={(e) => setZoom(Number(e.target.value))} aria-label="التكبير" />
+            <button type="button" className="btn btn-sm" onClick={() => setState({ ...state, zoom: 1, x: 0, y: 0 })}>إعادة الضبط</button>
+            <button type="button" className="btn btn-sm btn-danger" onClick={() => setState(null)}>إزالة الصورة</button>
+          </>
+        ) : null}
+      </div>
+      <p className="job-img-hint">{hint}</p>
+    </div>
+  );
+}
+
 export function JobsView({ api, profile, openCall, openQr, notify }: {
   api: Api; profile: Profile;
   openCall: (t: CallTarget) => void;
@@ -52,6 +168,40 @@ export function JobsView({ api, profile, openCall, openQr, notify }: {
   const [from, setFrom] = useState('');
   const [to, setTo] = useState('');
   const [editing, setEditing] = useState<Job | null>(null);
+  const [jobImg, setJobImg] = useState<JobImgState | null>(null);
+  const [salaryMin, setSalaryMin] = useState('');
+  const [salaryMax, setSalaryMax] = useState('');
+  const [gender, setGender] = useState('لا فرق');
+  const [vacancies, setVacancies] = useState('1');
+  const [interviewPlace, setInterviewPlace] = useState('');
+  const [areaSel, setAreaSel] = useState('');
+  const [shift, setShift] = useState('صباحي');
+  const [categorySel, setCategorySel] = useState('');
+  const [formError, setFormError] = useState('');
+
+  const openNewJob = () => {
+    const b = blank(nextJobCode(data.jobs));
+    setEditing(b);
+    setJobImg(null);
+    setSalaryMin(''); setSalaryMax(''); setGender('لا فرق'); setVacancies('1');
+    setInterviewPlace(''); setAreaSel(''); setShift('صباحي'); setCategorySel('');
+    setFormError('');
+  };
+
+  const openEditJob = (j: Job) => {
+    setEditing(j);
+    setJobImg(j.image_url ? { src: j.image_url, zoom: 1, x: 0, y: 0 } : null);
+    const m = j.salary_text.match(/([\d,\u0660-\u0669]+)\s*(?:-|–|الى|إلى)\s*([\d,\u0660-\u0669]+)/);
+    setSalaryMin(m ? m[1].replace(/,/g, '') : (j.salary_text.match(/[\d,\u0660-\u0669]+/)?.[0].replace(/,/g, '') ?? ''));
+    setSalaryMax(m ? m[2].replace(/,/g, '') : '');
+    setGender(j.gender_required || 'لا فرق');
+    setVacancies(String(j.vacancies ?? 1));
+    setInterviewPlace(j.interview_place || '');
+    setAreaSel(GOVERNORATES.includes(j.area) ? j.area : '');
+    setShift(SHIFTS.includes(j.working_hours) ? j.working_hours : 'صباحي');
+    setCategorySel(j.category || '');
+    setFormError('');
+  };
   const [detail, setDetail] = useState<Job | null>(null);
   const [confirmDelete, setConfirmDelete] = useState<Job | null>(null);
 
@@ -85,10 +235,54 @@ export function JobsView({ api, profile, openCall, openQr, notify }: {
   const save = (ev: React.FormEvent) => {
     ev.preventDefault();
     if (!editing) return;
+    setFormError('');
+    const title = editing.title.trim();
+    if (!title) { setFormError('يرجى إدخال عنوان الوظيفة'); return; }
+    if (!editing.employer_name.trim() || !editing.employer_phone.trim()) {
+      setFormError('يرجى إدخال اسم صاحب العمل وهاتفه'); return;
+    }
+    const min = salaryMin.trim();
+    const max = salaryMax.trim();
+    if (min && !NUM.test(min.replace(/,/g, ''))) { setFormError('الأجر الأدنى يجب أن يكون رقماً'); return; }
+    if (max && !NUM.test(max.replace(/,/g, ''))) { setFormError('الأجر الأعلى يجب أن يكون رقماً'); return; }
+    if (min && max && Number(max.replace(/,/g, '')) < Number(min.replace(/,/g, ''))) {
+      setFormError('الأجر الأعلى يجب أن يكون أكبر من أو يساوي الأجر الأدنى'); return;
+    }
+    if (vacancies.trim() && !NUM.test(vacancies.trim())) { setFormError('عدد الشواغر يجب أن يكون رقماً'); return; }
+    const salary_text = min && max
+      ? `${Number(min.replace(/,/g, '')).toLocaleString('en-US')} - ${Number(max.replace(/,/g, '')).toLocaleString('en-US')} دينار`
+      : min
+        ? `${Number(min.replace(/,/g, '')).toLocaleString('en-US')} دينار`
+        : max
+          ? `${Number(max.replace(/,/g, '')).toLocaleString('en-US')} دينار`
+          : editing.salary_text;
+    let image_url = jobImg ? editing.image_url : '';
     const isNew = !data.jobs.some((j) => j.id === editing.id);
-    api.saveJob({ ...editing, updated_at: nowIso() }, profile, isNew);
-    notify(isNew ? 'تمت إضافة الوظيفة' : 'تم حفظ التعديلات');
-    setEditing(null);
+    const finish = () => {
+      api.saveJob({
+        ...editing,
+        title,
+        category: categorySel || editing.category,
+        area: areaSel || editing.area,
+        salary_text,
+        working_hours: shift,
+        gender_required: gender,
+        vacancies: vacancies.trim() ? Number(vacancies.trim()) : 1,
+        interview_place: interviewPlace.trim(),
+        image_url,
+        updated_at: nowIso(),
+      }, profile, isNew);
+      notify(isNew ? 'تمت إضافة الوظيفة' : 'تم حفظ التعديلات');
+      setEditing(null);
+    };
+    if (jobImg) {
+      const img = new Image();
+      img.onload = () => { image_url = bakeImage(img, jobImg); finish(); };
+      img.onerror = () => { setFormError('تعذّر معالجة الصورة — حاول اختيار صورة أخرى'); };
+      img.src = jobImg.src;
+    } else {
+      finish();
+    }
   };
 
   const exportCsv = () => downloadCsv(`jobs-${new Date().toISOString().slice(0, 10)}.csv`, rows.map((j) => ({
@@ -104,7 +298,7 @@ export function JobsView({ api, profile, openCall, openQr, notify }: {
         <h2>الوظائف ({rows.length})</h2>
         <div className="spacer" />
         <button type="button" className="btn" onClick={exportCsv} disabled={!rows.length}>تصدير CSV</button>
-        <button type="button" className="btn btn-primary" onClick={() => setEditing(blank(nextJobCode(data.jobs)))}>+ وظيفة جديدة</button>
+        <button type="button" className="btn btn-primary" onClick={() => openNewJob()}>+ وظيفة جديدة</button>
       </div>
 
       <div className="filters">
@@ -141,7 +335,7 @@ export function JobsView({ api, profile, openCall, openQr, notify }: {
 
       {rows.length === 0 ? (
         <EmptyState title="لا وظائف مطابقة" sub="جرّب تغيير الفلاتر أو أضف وظيفة جديدة." action={
-          <button type="button" className="btn btn-primary" onClick={() => setEditing(blank(nextJobCode(data.jobs)))}>+ وظيفة جديدة</button>
+          <button type="button" className="btn btn-primary" onClick={() => openNewJob()}>+ وظيفة جديدة</button>
         } />
       ) : (
         <div className="table-wrap">
@@ -171,7 +365,7 @@ export function JobsView({ api, profile, openCall, openQr, notify }: {
                           const ok = await copyText(jobCopyText(j));
                           notify(ok ? 'تم نسخ اللوكيشن والتفاصيل' : 'تعذّر النسخ', ok);
                         }}>نسخ اللوكيشن والتفاصيل</button>
-                        <button type="button" className="btn btn-sm" onClick={() => setEditing(j)}>تعديل</button>
+                        <button type="button" className="btn btn-sm" onClick={() => openEditJob(j)}>تعديل</button>
                         {isManager && <button type="button" className="btn btn-danger btn-sm" onClick={() => setConfirmDelete(j)}>حذف</button>}
                       </div>
                     </td>
@@ -184,40 +378,101 @@ export function JobsView({ api, profile, openCall, openQr, notify }: {
       )}
 
       {editing && (
-        <Modal title={data.jobs.some((j) => j.id === editing.id) ? 'تعديل وظيفة' : 'وظيفة جديدة'} onClose={() => setEditing(null)} wide>
-          <form onSubmit={save}>
-            <div className="form-grid">
-              <Field label="كود الوظيفة"><input value={editing.job_code} onChange={(e) => setEditing({ ...editing, job_code: e.target.value })} dir="ltr" style={{ textAlign: 'left' }} /></Field>
-              <Field label="العنوان الوظيفي *"><input required value={editing.title} onChange={(e) => setEditing({ ...editing, title: e.target.value })} /></Field>
-              <Field label="التصنيف"><input value={editing.category} onChange={(e) => setEditing({ ...editing, category: e.target.value })} placeholder="مبيعات، ضيافة، تقنية..." /></Field>
-              <Field label="الحالة">
-                <select value={editing.status} onChange={(e) => setEditing({ ...editing, status: e.target.value as JobStatus })}>
-                  <option>متاحة</option><option>مشغولة</option><option>موقوفة</option>
+        <Modal
+          title={data.jobs.some((j) => j.id === editing.id) ? `تعديل الوظيفة ${editing.job_code}` : 'إضافة وظيفة جديدة'}
+          subtitle="سيُولَّد كود مصغّر تلقائياً بصيغة HRC-####"
+          onClose={() => setEditing(null)}
+          wide
+          footer={(
+            <form id="job-form" onSubmit={save} style={{ display: 'contents' }}>
+              <button className="btn btn-outline" type="button" onClick={() => setEditing(null)}>إلغاء</button>
+              <button className="btn btn-gold" type="submit">
+                {data.jobs.some((j) => j.id === editing.id) ? 'حفظ التعديلات' : 'إضافة الوظيفة'}
+              </button>
+            </form>
+          )}
+        >
+          <form id="job-form-fields" onSubmit={save}>
+            <div className="job-form-grid">
+              <JobImageEditor state={jobImg} setState={setJobImg} />
+
+              <Field label="عنوان الوظيفة *">
+                <input required value={editing.title} onChange={(e) => setEditing({ ...editing, title: e.target.value })} placeholder="مثال: سائق توصيل" dir="auto" />
+              </Field>
+
+              <Field label="التصنيف">
+                <select value={categorySel} onChange={(e) => setCategorySel(e.target.value)}>
+                  <option value="">اختر التصنيف…</option>
+                  {JOB_CATEGORIES.map((c) => <option key={c} value={c}>{c}</option>)}
                 </select>
               </Field>
-              <Field label="صاحب العمل (اختياري)">
-                <select value={editing.employer_id ?? ''} onChange={(e) => setEditing(applyEmployer(editing, e.target.value))}>
-                  <option value="">— بدون ربط —</option>
-                  {data.employers.map((e) => <option key={e.id} value={e.id}>{e.name} — {e.phone}</option>)}
+
+              <Field label="المحافظة">
+                <select value={areaSel} onChange={(e) => setAreaSel(e.target.value)}>
+                  <option value="">اختر المحافظة…</option>
+                  {GOVERNORATES.map((g) => <option key={g} value={g}>{g}</option>)}
                 </select>
               </Field>
-              <Field label="اسم صاحب العمل"><input value={editing.employer_name} onChange={(e) => setEditing({ ...editing, employer_name: e.target.value })} /></Field>
-              <Field label="هاتف صاحب العمل"><input value={editing.employer_phone} onChange={(e) => setEditing({ ...editing, employer_phone: e.target.value })} dir="ltr" style={{ textAlign: 'left' }} /></Field>
-              <Field label="الراتب"><input value={editing.salary_text} onChange={(e) => setEditing({ ...editing, salary_text: e.target.value })} placeholder="550,000 دينار" /></Field>
-              <Field label="ساعات العمل"><input value={editing.working_hours} onChange={(e) => setEditing({ ...editing, working_hours: e.target.value })} placeholder="9ص - 9م" /></Field>
-              <Field label="المنطقة"><input value={editing.area} onChange={(e) => setEditing({ ...editing, area: e.target.value })} /></Field>
-              <div className="full"><Field label="العنوان الكامل"><input value={editing.address_text} onChange={(e) => setEditing({ ...editing, address_text: e.target.value })} /></Field></div>
-              <div className="full"><Field label="رابط لوكيشن جوجل ماب" hint="أو أدخل الإحداثيات بالأسفل">
-                <input value={editing.location_url} onChange={(e) => setEditing({ ...editing, location_url: e.target.value })} dir="ltr" style={{ textAlign: 'left' }} placeholder="https://maps.google.com/..." />
-              </Field></div>
-              <Field label="Latitude"><input type="number" step="any" value={editing.latitude ?? ''} onChange={(e) => setEditing({ ...editing, latitude: e.target.value === '' ? null : Number(e.target.value) })} dir="ltr" style={{ textAlign: 'left' }} /></Field>
-              <Field label="Longitude"><input type="number" step="any" value={editing.longitude ?? ''} onChange={(e) => setEditing({ ...editing, longitude: e.target.value === '' ? null : Number(e.target.value) })} dir="ltr" style={{ textAlign: 'left' }} /></Field>
-              <div className="full"><Field label="المتطلبات"><textarea value={editing.requirements} onChange={(e) => setEditing({ ...editing, requirements: e.target.value })} /></Field></div>
-              <div className="full"><Field label="وصف الوظيفة"><textarea value={editing.description} onChange={(e) => setEditing({ ...editing, description: e.target.value })} /></Field></div>
-            </div>
-            <div className="form-actions">
-              <button className="btn btn-primary" type="submit">حفظ الوظيفة</button>
-              <button className="btn" type="button" onClick={() => setEditing(null)}>إلغاء</button>
+
+              <Field label="الدوام">
+                <select value={shift} onChange={(e) => setShift(e.target.value)}>
+                  {SHIFTS.map((sh) => <option key={sh} value={sh}>{sh}</option>)}
+                </select>
+              </Field>
+
+              <Field label="الأجر الأدنى (د.ع)">
+                <input type="number" min="0" step="1" inputMode="numeric" value={salaryMin}
+                  onChange={(e) => setSalaryMin(e.target.value)} placeholder="مثال: 400000" dir="ltr" style={{ textAlign: 'left' }} />
+              </Field>
+              <Field label="الأجر الأعلى (د.ع)">
+                <input type="number" min="0" step="1" inputMode="numeric" value={salaryMax}
+                  onChange={(e) => setSalaryMax(e.target.value)} placeholder="مثال: 650000" dir="ltr" style={{ textAlign: 'left' }} />
+              </Field>
+
+              <div className="full">
+                <Field label="الجنس المطلوب">
+                  <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+                    {GENDERS.map((g) => (
+                      <button key={g} type="button"
+                        className={`btn btn-sm ${gender === g ? 'btn-gold' : 'btn-outline'}`}
+                        onClick={() => setGender(g)}>{g}</button>
+                    ))}
+                  </div>
+                </Field>
+              </div>
+
+              <Field label="عدد الشواغر">
+                <input type="number" min="1" step="1" inputMode="numeric" value={vacancies}
+                  onChange={(e) => setVacancies(e.target.value)} dir="ltr" style={{ textAlign: 'left' }} />
+              </Field>
+
+              <div className="full">
+                <Field label="الشروط (نقطة لكل شرط)">
+                  <textarea value={editing.requirements} onChange={(e) => setEditing({ ...editing, requirements: e.target.value })}
+                    placeholder="سطر لكل شرط…" rows={4} />
+                </Field>
+              </div>
+
+              <Field label="اسم صاحب العمل (داخلي) *">
+                <input required value={editing.employer_name} onChange={(e) => setEditing({ ...editing, employer_name: e.target.value })} dir="auto" />
+              </Field>
+              <Field label="هاتف صاحب العمل *">
+                <input required value={editing.employer_phone} onChange={(e) => setEditing({ ...editing, employer_phone: e.target.value })} dir="ltr" style={{ textAlign: 'left' }} />
+              </Field>
+              <Field label="عنوان صاحب العمل (داخلي)">
+                <input value={editing.address_text} onChange={(e) => setEditing({ ...editing, address_text: e.target.value })} dir="auto" />
+              </Field>
+
+              <Field label="مكان المقابلة">
+                <input value={interviewPlace} onChange={(e) => setInterviewPlace(e.target.value)} placeholder="مثال: مقر الشركة — المنصور" dir="auto" />
+              </Field>
+
+              <div className="full">
+                <p className="internal-note">الحقول الداخلية (اسم/هاتف/عنوان صاحب العمل) لا تظهر في الموقع العام</p>
+              </div>
+              {formError ? (
+                <div className="full" role="alert" style={{ color: 'var(--danger)', fontWeight: 700, fontSize: 13.5 }}>{formError}</div>
+              ) : null}
             </div>
           </form>
         </Modal>
