@@ -4,6 +4,7 @@ import { downloadCsv, fmtDate, includesQ, inRange, nextFormCode, nowIso, remaini
 import { Badge, Drawer, EmptyState, Field, Modal, QuotaBar, formQuotaTone } from './ui';
 import type { useInternalData } from '../hooks/useInternalData';
 import type { QrPayload } from './QrModal';
+import { PencilIcon } from './icons';
 
 type Api = ReturnType<typeof useInternalData>;
 
@@ -126,12 +127,12 @@ export function FormsView({ api, profile, openQr, printForm, notify }: {
             <option>جديدة</option><option>قيد المتابعة</option><option>تم التوظيف</option><option>ملغاة</option><option>موقوفة</option>
           </select>
         </Field>
-        <Field label="من تاريخ (استرجاع استمارات شهر معين)"><input type="date" value={from} onChange={(e) => setFrom(e.target.value)} /></Field>
+        <Field label="من تاريخ"><input type="date" value={from} onChange={(e) => setFrom(e.target.value)} /></Field>
         <Field label="إلى تاريخ"><input type="date" value={to} onChange={(e) => setTo(e.target.value)} /></Field>
       </div>
 
       {rows.length === 0 ? (
-        <EmptyState title="لا استمارات مطابقة" sub="غيّر الفلاتر أو أنشئ استمارة جديدة. جرّب فلتر نطاق التاريخ لاسترجاع استمارات الشهر الماضي فوراً." action={
+        <EmptyState title="لا استمارات مطابقة" sub="غيّر الفلاتر أو أنشئ استمارة جديدة." action={
           <button type="button" className="btn btn-primary" onClick={() => setEditing(blank(nextFormCode(data.forms), profile))}>+ استمارة جديدة</button>
         } />
       ) : (
@@ -158,7 +159,7 @@ export function FormsView({ api, profile, openQr, printForm, notify }: {
                       <button type="button" className="btn btn-sm" onClick={() => setAssignFor(f)}>+ فرصة جديدة</button>
                       <button type="button" className="btn btn-sm" onClick={() => openQr(formToQr(f))}>QR</button>
                       <button type="button" className="btn btn-sm" onClick={() => printForm(f)}>طباعة</button>
-                      <button type="button" className="btn btn-sm" onClick={() => setEditing(f)}>تعديل</button>
+                      <button type="button" className="btn btn-lapis btn-sm" onClick={() => setEditing(f)}><PencilIcon size={13} /> تعديل</button>
                       {isManager && <button type="button" className="btn btn-danger btn-sm" onClick={() => setConfirmDelete(f)}>حذف</button>}
                     </div>
                   </td>
@@ -187,12 +188,12 @@ export function FormsView({ api, profile, openQr, printForm, notify }: {
               <Field label="التحصيل الدراسي"><input value={editing.education} onChange={(e) => setEditing({ ...editing, education: e.target.value })} /></Field>
               <Field label="منطقة السكن"><input value={editing.area} onChange={(e) => setEditing({ ...editing, area: e.target.value })} /></Field>
               <Field label="العنوان"><input value={editing.address_text} onChange={(e) => setEditing({ ...editing, address_text: e.target.value })} /></Field>
-              <Field label="باقة الفرص" hint="فرصتان = 2 · 5 فرص = 5 · مخصصة = حدّد العدد يدوياً">
+              <Field label="باقة الفرص" hint="مخصصة: حدّد العدد بالحقل التالي">
                 <select value={editing.package_type} onChange={(e) => setEditing(setPackage(editing, e.target.value))}>
                   <option>فرصتان</option><option>5 فرص</option><option>مخصصة</option>
                 </select>
               </Field>
-              <Field label="الفرص المسموحة (allowed)">
+              <Field label="الفرص المسموحة">
                 <input type="number" min={0} value={editing.allowed_opportunities} onChange={(e) => setEditing({ ...editing, allowed_opportunities: Math.max(0, Number(e.target.value) || 0) })} />
               </Field>
               <Field label="الموظف المسؤول">
@@ -248,11 +249,11 @@ export function FormsView({ api, profile, openQr, printForm, notify }: {
 
       {confirmDelete && (
         <Modal title="تأكيد الحذف" onClose={() => setConfirmDelete(null)}>
-          <p>حذف الاستمارة <strong>{confirmDelete.form_code} — {confirmDelete.applicant_name}</strong> نهائياً؟ سيتم تسجيل الحذف في سجل التدقيق.</p>
+          <p>حذف الاستمارة <strong>{confirmDelete.form_code} — {confirmDelete.applicant_name}</strong> نهائياً؟</p>
           <div className="form-actions">
             <button type="button" className="btn btn-danger" onClick={() => {
               api.deleteWithAudit('forms', confirmDelete.id, 'internal_forms', 'form', `${confirmDelete.form_code} — ${confirmDelete.applicant_name}`, profile);
-              notify('تم حذف الاستمارة وتسجيله في التدقيق');
+              notify('تم حذف الاستمارة');
               setConfirmDelete(null);
             }}>حذف نهائي</button>
             <button type="button" className="btn" onClick={() => setConfirmDelete(null)}>إلغاء</button>
@@ -301,10 +302,10 @@ function FormDetail({ api, profile, form, onClose, onAssign, onPrint, onQr, noti
       <h4 className="section-title">الفرص المسندة ({opps.length})</h4>
       {remaining <= 0 && (
         <div className="alert alert-error" role="alert">
-          ⛔ استنفدت هذه الاستمارة رصيد الفرص ({form.used_opportunities}/{form.allowed_opportunities}).
+          استنفدت هذه الاستمارة رصيد الفرص ({form.used_opportunities}/{form.allowed_opportunities}).
           {profile.role === 'manager'
-            ? ' كمدير يمكنك استخدام «تجاوز الرصيد» مع كتابة سبب إلزامي.'
-            : ' أي إسناد جديد ممنوع إلا بتجاوز المدير مع سبب مسجل في التدقيق.'}
+            ? ' يمكنك التجاوز بسبب إلزامي يُسجَّل بالتدقيق.'
+            : ' الإسناد الجديد يتطلب تجاوز المدير بسبب مسجل.'}
         </div>
       )}
       <div className="list-stack">
@@ -328,7 +329,7 @@ function FormDetail({ api, profile, form, onClose, onAssign, onPrint, onQr, noti
                   value={o.status}
                   onChange={(e) => {
                     api.updateOpportunity({ ...o, status: e.target.value as OpportunityStatus, updated_at: nowIso() }, profile);
-                    notify('تم تحديث حالة الفرصة وتحديث الرصيد');
+                    notify('تم تحديث حالة الفرصة');
                   }}
                 >
                   <option>مُسندة</option><option>مرفوضة من المرشح</option><option>مرفوضة من صاحب العمل</option><option>تم التوظيف</option><option>ملغاة</option>
@@ -368,8 +369,8 @@ function AssignModal({ api, profile, form, onClose, notify }: {
     e.preventDefault();
     if (!jobId) { notify('اختر وظيفة أولاً', false); return; }
     if (blocked && !isManager) { notify('لا توجد فرص متبقية — ممنوع الإسناد', false); return; }
-    if (blocked && override && !reason.trim()) { notify('سبب التجاوز إلزامي للمدير ولا يمكن المتابعة بدونه', false); return; }
-    if (blocked && !override) { notify('الرصيد مستنفد: فعّل تجاوز المدير مع سبب واضح', false); return; }
+    if (blocked && override && !reason.trim()) { notify('سبب التجاوز مطلوب', false); return; }
+    if (blocked && !override) { notify('الرصيد مستنفد — فعّل تجاوز المدير بسبب', false); return; }
     const job = data.jobs.find((j) => j.id === jobId);
     api.addOpportunity({
       id: uid(), form_id: form.id, job_id: jobId, employer_id: job?.employer_id ?? null,
@@ -380,7 +381,7 @@ function AssignModal({ api, profile, form, onClose, notify }: {
       override_reason: blocked && override ? reason.trim() : '',
       notes: notes.trim(), created_at: nowIso(), updated_at: nowIso(),
     }, profile);
-    notify(blocked && override ? 'تم الإسناد بتجاوز مدير مسجل في سجل التدقيق' : 'تم إسناد الفرصة وتحديث الرصيد تلقائياً');
+    notify(blocked && override ? 'تم الإسناد (تجاوز مدير مسجل)' : 'تم إسناد الفرصة');
     onClose();
   };
 
@@ -394,8 +395,8 @@ function AssignModal({ api, profile, form, onClose, notify }: {
         </p>
         {blocked && (
           <div className="alert alert-error" role="alert">
-            ⛔ الرصيد مستنفد. الإسناد العادي ممنوع نهائياً.
-            {isManager ? ' يمكنك كمدير تفعيل التجاوز مع سبب إلزامي يُحفظ في سجل التدقيق.' : ' فقط المدير يستطيع التجاوز مع سبب إلزامي.'}
+            الرصيد مستنفد — الإسناد العادي ممنوع.
+            {isManager ? ' يمكنك التجاوز بسبب إلزامي يُسجَّل بالتدقيق.' : ' التجاوز للمدير فقط وبسبب إلزامي.'}
           </div>
         )}
         <div className="form-grid">

@@ -1,3 +1,4 @@
+import { useEffect, useState } from 'react';
 import type { Profile } from '../lib/types';
 import { callsThisMonthFor, fmtDate, isThisMonth, monthKey } from '../lib/utils';
 import { Badge, CallMonthBadge, QuotaBar } from './ui';
@@ -9,6 +10,24 @@ import {
 } from './icons';
 
 type Api = ReturnType<typeof useInternalData>;
+
+function CountUp({ value }: { value: number }) {
+  const [n, setN] = useState(0);
+  useEffect(() => {
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) { setN(value); return; }
+    let raf = 0;
+    const t0 = performance.now();
+    const dur = 700;
+    const tick = (t: number) => {
+      const p = Math.min(1, (t - t0) / dur);
+      setN(Math.round(value * (1 - Math.pow(1 - p, 3))));
+      if (p < 1) raf = requestAnimationFrame(tick);
+    };
+    raf = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(raf);
+  }, [value]);
+  return <>{n}</>;
+}
 
 export function Dashboard({ api, profile, go, openCall, openQrJob, openQrForm }: {
   api: Api;
@@ -74,7 +93,7 @@ export function Dashboard({ api, profile, go, openCall, openQrJob, openQrForm }:
           <div key={s.lbl} className={`stat-card ${s.cls}`}>
             <span className="stat-ico" aria-hidden><s.Icon size={24} /></span>
             <span className="stat-txt">
-              <span className="num">{s.n}</span>
+              <span className="num"><CountUp value={s.n} /></span>
               <span className="lbl">{s.lbl}</span>
             </span>
           </div>

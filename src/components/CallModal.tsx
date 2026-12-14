@@ -54,7 +54,7 @@ export function CallModal({ api, profile, target, onClose, notify }: {
       created_at: when,
       updated_at: when,
     }, profile);
-    notify(alreadyCalled ? 'تم تسجيل المكالمة رغم الاتصال المسبق هذا الشهر' : 'تم تسجيل المكالمة بنجاح');
+    notify('تم تسجيل المكالمة');
     onClose();
   };
 
@@ -63,15 +63,15 @@ export function CallModal({ api, profile, target, onClose, notify }: {
       <form onSubmit={submit}>
         {alreadyCalled && (
           <div className="alert" role="alert">
-            ⚠ تنبيه: تم الاتصال بهذا الشهر - {Math.max(employerCalls, jobCalls)} مرات
+            تم الاتصال {Math.max(employerCalls, jobCalls)} مرات هذا الشهر
             {employerCalls > 0 && jobCalls > 0 && employerCalls !== jobCalls ? ` (صاحب العمل: ${employerCalls} · الوظيفة: ${jobCalls})` : ''}
-            {' '}— تابع التسجيل فقط إذا كانت هناك حاجة فعلية لمعاودة الاتصال.
+            {' '}— تابع عند الحاجة فقط.
           </div>
         )}
         <div className="form-grid">
           <Field label="صاحب العمل">
             <select value={employerId} onChange={(ev) => setEmployerId(ev.target.value)}>
-              <option value="">— اختر صاحب عمل (اختياري إذا اخترت وظيفة) —</option>
+              <option value="">— اختر صاحب عمل —</option>
               {data.employers.map((e) => (
                 <option key={e.id} value={e.id}>{e.name} — {e.phone}</option>
               ))}
@@ -95,7 +95,7 @@ export function CallModal({ api, profile, target, onClose, notify }: {
           </Field>
           <div className="full">
             <Field label="ملاحظات المكالمة">
-              <textarea value={notes} onChange={(ev) => setNotes(ev.target.value)} placeholder="ماذا قال صاحب العمل؟ مواعيد معاودة، شروط جديدة..." />
+              <textarea value={notes} onChange={(ev) => setNotes(ev.target.value)} placeholder="ملخص المكالمة..." />
             </Field>
           </div>
         </div>

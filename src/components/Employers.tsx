@@ -4,6 +4,7 @@ import { callsThisMonthFor, copyText, downloadCsv, fmtDate, hasLocation, include
 import { Badge, CallMonthBadge, EmptyState, Field, Modal } from './ui';
 import type { useInternalData } from '../hooks/useInternalData';
 import type { CallTarget } from './CallModal';
+import { PencilIcon, PhoneIcon } from './icons';
 
 type Api = ReturnType<typeof useInternalData>;
 
@@ -84,7 +85,7 @@ export function EmployersView({ api, profile, openCall, notify }: {
       </div>
 
       {rows.length === 0 ? (
-        <EmptyState title="لا أصحاب عمل مطاابقين" sub="غيّر الفلاتر أو أضف صاحب عمل جديد." action={
+        <EmptyState title="لا أصحاب عمل مطابقين" sub="غيّر الفلاتر أو أضف صاحب عمل جديد." action={
           <button type="button" className="btn btn-primary" onClick={() => setEditing(blank())}>+ صاحب عمل جديد</button>
         } />
       ) : (
@@ -106,15 +107,15 @@ export function EmployersView({ api, profile, openCall, notify }: {
                     <td><CallMonthBadge count={c} /></td>
                     <td>
                       <div className="row-actions">
-                        <button type="button" className="btn btn-primary btn-sm" onClick={() => openCall({ employerId: e.id, employer: e })}>📞 مكالمة</button>
+                        <button type="button" className="btn btn-primary btn-sm" onClick={() => openCall({ employerId: e.id, employer: e })}><PhoneIcon size={13} /> مكالمة</button>
                         <button type="button" className="btn btn-sm" onClick={() => setDetail(e)}>عرض</button>
-                        <button type="button" className="btn btn-sm" onClick={() => setEditing(e)}>تعديل</button>
+                        <button type="button" className="btn btn-lapis btn-sm" onClick={() => setEditing(e)}><PencilIcon size={13} /> تعديل</button>
                         {hasLocation(e) && (
                           <a className="btn btn-sm" href={mapsUrl(e)} target="_blank" rel="noreferrer">الخريطة</a>
                         )}
                         <button type="button" className="btn btn-sm" onClick={async () => {
                           const ok = await copyText(`${e.name}\nالهاتف: ${e.phone}\nالعنوان: ${e.address_text}\nاللوكيشن: ${mapsUrl(e)}`);
-                          notify(ok ? 'تم نسخ بيانات صاحب العمل واللوكيشن' : 'تعذّر النسخ', ok);
+                          notify(ok ? 'تم النسخ' : 'تعذّر النسخ', ok);
                         }}>نسخ</button>
                         {isManager && (
                           <button type="button" className="btn btn-danger btn-sm" onClick={() => setConfirmDelete(e)}>حذف</button>
@@ -140,7 +141,7 @@ export function EmployersView({ api, profile, openCall, notify }: {
               <Field label="البريد الإلكتروني"><input type="email" value={editing.email} onChange={(e) => setEditing({ ...editing, email: e.target.value })} dir="ltr" style={{ textAlign: 'left' }} /></Field>
               <Field label="المنطقة"><input value={editing.area} onChange={(e) => setEditing({ ...editing, area: e.target.value })} placeholder="مثال: بغداد - المنصور" /></Field>
               <div className="full"><Field label="العنوان الكامل"><input value={editing.address_text} onChange={(e) => setEditing({ ...editing, address_text: e.target.value })} /></Field></div>
-              <div className="full"><Field label="رابط لوكيشن جوجل ماب" hint="الصق رابط Google Maps هنا، أو أدخل الإحداثيات بالأسفل">
+              <div className="full"><Field label="رابط لوكيشن جوجل ماب" hint="أو أدخل الإحداثيات بالأسفل">
                 <input value={editing.location_url} onChange={(e) => setEditing({ ...editing, location_url: e.target.value })} dir="ltr" style={{ textAlign: 'left' }} placeholder="https://maps.google.com/..." />
               </Field></div>
               <Field label="Latitude"><input type="number" step="any" value={editing.latitude ?? ''} onChange={(e) => setEditing({ ...editing, latitude: e.target.value === '' ? null : Number(e.target.value) })} dir="ltr" style={{ textAlign: 'left' }} /></Field>
@@ -179,6 +180,7 @@ export function EmployersView({ api, profile, openCall, notify }: {
           <div className="form-actions">
             {hasLocation(detail) && <a className="btn btn-primary" href={mapsUrl(detail)} target="_blank" rel="noreferrer">فتح اللوكيشن في الخرائط</a>}
             <button type="button" className="btn btn-primary" onClick={() => { openCall({ employerId: detail.id, employer: detail }); setDetail(null); }}>تسجيل مكالمة</button>
+            <button type="button" className="btn btn-lapis" onClick={() => { setDetail(null); setEditing(detail); }}><PencilIcon size={15} /> تعديل</button>
             <button type="button" className="btn" onClick={() => setDetail(null)}>إغلاق</button>
           </div>
         </Modal>
@@ -186,11 +188,11 @@ export function EmployersView({ api, profile, openCall, notify }: {
 
       {confirmDelete && (
         <Modal title="تأكيد الحذف" onClose={() => setConfirmDelete(null)}>
-          <p>حذف صاحب العمل <strong>{confirmDelete.name}</strong> نهائياً؟ سيتم تسجيل الحذف في سجل التدقيق.</p>
+          <p>حذف صاحب العمل <strong>{confirmDelete.name}</strong> نهائياً؟</p>
           <div className="form-actions">
             <button type="button" className="btn btn-danger" onClick={() => {
               api.deleteWithAudit('employers', confirmDelete.id, 'internal_employers', 'employer', confirmDelete.name, profile);
-              notify('تم حذف صاحب العمل وتسجيله في التدقيق');
+              notify('تم حذف صاحب العمل');
               setConfirmDelete(null);
             }}>حذف نهائي</button>
             <button type="button" className="btn" onClick={() => setConfirmDelete(null)}>إلغاء</button>

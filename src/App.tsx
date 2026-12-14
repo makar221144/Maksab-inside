@@ -191,13 +191,13 @@ export default function App() {
         )}
         {syncErrors.length > 0 && (
           <div className="alert alert-error no-print" role="alert">
-            فشلت مزامنة {syncErrors.length} عملية — ستتم إعادة المحاولة تلقائياً عند عودة الاتصال.{' '}
+            فشلت مزامنة {syncErrors.length} عملية.{' '}
             <button type="button" className="btn btn-sm" onClick={() => void api.syncNow()}>مزامنة الآن</button>
           </div>
         )}
         {demoMode && (
           <div className="alert no-print">
-            🧪 وضع تجريبي محلي ببيانات على هذا الجهاز فقط. للاستخدام الحقيقي اضبط Supabase ثم شغّل <span className="mono">supabase/migration_internal.sql</span>.
+            وضع تجريبي — البيانات محلية على هذا الجهاز فقط.
           </div>
         )}
 
@@ -226,7 +226,7 @@ export default function App() {
       </main>
 
       <footer className="footer no-print">
-        مكسب — نظام الإدارة الداخلية · جداول internal_* معزولة بالكامل عن موقع الشركة العام · يعمل أوفلاين ويُزامن تلقائياً
+        مكسب — الإدارة الداخلية · أوفلاين ويُزامن تلقائياً
       </footer>
 
       {callTarget && (
