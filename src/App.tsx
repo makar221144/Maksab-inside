@@ -289,6 +289,8 @@ export default function App() {
               </div>
 
               <h3 className="print-sec">بيانات الزبون</h3>
+              <div className="print-cust">
+                {f.photo_url && <img className="print-photo" src={f.photo_url} alt="" />}
               <dl className="print-kv">
                 <dt>الاسم</dt><dd>{f.applicant_name}</dd>
                 <dt>الهاتف</dt><dd className="mono">{f.phone}{f.phone2 ? ` / ${f.phone2}` : ''}</dd>
@@ -305,6 +307,7 @@ export default function App() {
                 <dt>الحالة</dt><dd>{f.status}</dd>
                 <dt>ملاحظات</dt><dd>{f.notes || '—'}</dd>
               </dl>
+              </div>
 
               <h3 className="print-sec">الفرص المسندة ({opps.length})</h3>
               {opps.length === 0 && <p>لا فرص مسندة بعد.</p>}

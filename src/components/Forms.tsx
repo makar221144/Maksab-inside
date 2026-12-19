@@ -4,7 +4,8 @@ import { downloadCsv, fmtDate, hasLocation, includesQ, inRange, mapsUrl, nextFor
 import { Badge, Drawer, EmptyState, Field, Modal, QuotaBar, formQuotaTone, jobStatusTone } from './ui';
 import type { useInternalData } from '../hooks/useInternalData';
 import type { QrPayload } from './QrModal';
-import { PencilIcon } from './icons';
+import { CameraIcon, PencilIcon } from './icons';
+import { CameraModal } from './CameraCapture';
 
 type Api = ReturnType<typeof useInternalData>;
 
@@ -14,7 +15,7 @@ const blank = (code: string, profile: Profile): FormRecord => ({
   allowed_opportunities: 2, used_opportunities: 0, remaining_opportunities: 2,
   assigned_employee_id: profile.id.startsWith('demo-') ? null : profile.id,
   assigned_employee_name: profile.full_name || profile.email, status: 'جديدة', notes: '',
-  promoter_name: '', created_by_name: profile.full_name || profile.email,
+  promoter_name: '', created_by_name: profile.full_name || profile.email, photo_url: '',
   created_by: profile.id.startsWith('demo-') ? null : profile.id,
   created_at: nowIso(), updated_at: nowIso(),
 });
@@ -49,6 +50,7 @@ export function FormsView({ api, profile, openQr, printForm, notify }: {
   const [detailId, setDetailId] = useState<string | null>(null);
   const [assignFor, setAssignFor] = useState<FormRecord | null>(null);
   const [confirmDelete, setConfirmDelete] = useState<FormRecord | null>(null);
+  const [camOpen, setCamOpen] = useState(false);
 
   const detail = detailId ? data.forms.find((f) => f.id === detailId) ?? null : null;
 
@@ -101,7 +103,7 @@ export function FormsView({ api, profile, openQr, printForm, notify }: {
   const exportCsv = () => downloadCsv(`forms-${new Date().toISOString().slice(0, 10)}.csv`, rows.map((f) => ({
     'كود الاستمارة': f.form_code, 'الاسم': f.applicant_name, 'الهاتف': f.phone, 'المنطقة': f.area,
     'الباقة': f.package_type, 'الفرص المسموحة': f.allowed_opportunities, 'المستخدم': f.used_opportunities,
-    'المتبقي': remainingOf(f), 'الموظف المسؤول': f.assigned_employee_name, 'المجهّز': creatorName(f), 'المروّج': f.promoter_name, 'الحالة': f.status,
+    'المتبقي': remainingOf(f), 'الموظف المسؤول': f.assigned_employee_name, 'المجهّز': creatorName(f), 'المروّج': f.promoter_name, 'صورة الزبون': f.photo_url ? 'نعم' : 'لا', 'الحالة': f.status,
     'التاريخ': fmtDate(f.created_at),
   })));
 
@@ -179,7 +181,15 @@ export function FormsView({ api, profile, openQr, printForm, notify }: {
             <tbody>
               {rows.map((f) => (
                 <tr key={f.id} className={remainingOf(f) <= 0 ? 'row-danger' : ''}>
-                  <td><span className="mono">{f.form_code}</span><br /><strong>{f.applicant_name}</strong><span className="sub">{f.area}</span></td>
+                  <td>
+                    <span className="mono">{f.form_code}</span>
+                    <div className="cell-user">
+                      {f.photo_url
+                        ? <img className="avatar-thumb" src={f.photo_url} alt="" />
+                        : <span className="avatar-init" aria-hidden>{(f.applicant_name || '؟').trim().charAt(0)}</span>}
+                      <span><strong>{f.applicant_name}</strong><span className="sub">{f.area}</span></span>
+                    </div>
+                  </td>
                   <td className="mono">{f.phone}</td>
                   <td>
                     <Badge tone="blue">{f.package_type}</Badge>
@@ -210,6 +220,25 @@ export function FormsView({ api, profile, openQr, printForm, notify }: {
         <Modal title={data.forms.some((f) => f.id === editing.id) ? 'تعديل استمارة' : 'استمارة جديدة'} onClose={() => setEditing(null)} wide>
           <form onSubmit={save}>
             <div className="form-grid">
+              <Field label="صورة الزبون">
+                <button
+                  type="button" className="photo-tile"
+                  onClick={() => setCamOpen(true)}
+                  aria-label="التقاط صورة الزبون بالكاميرا"
+                >
+                  {editing.photo_url
+                    ? <img src={editing.photo_url} alt="صورة الزبون" />
+                    : <><CameraIcon size={28} /><span>اضغط للتصوير</span></>}
+                </button>
+                {editing.photo_url && (
+                  <button
+                    type="button" className="btn btn-sm btn-danger"
+                    onClick={() => setEditing({ ...editing, photo_url: '' })}
+                  >
+                    إزالة الصورة
+                  </button>
+                )}
+              </Field>
               <Field label="كود الاستمارة"><input value={editing.form_code} onChange={(e) => setEditing({ ...editing, form_code: e.target.value })} dir="ltr" style={{ textAlign: 'left' }} /></Field>
               <Field label="اسم المتقدم *"><input required value={editing.applicant_name} onChange={(e) => setEditing({ ...editing, applicant_name: e.target.value })} /></Field>
               <Field label="الهاتف *"><input required value={editing.phone} onChange={(e) => setEditing({ ...editing, phone: e.target.value })} dir="ltr" style={{ textAlign: 'left' }} /></Field>
@@ -289,6 +318,13 @@ export function FormsView({ api, profile, openQr, printForm, notify }: {
         />
       )}
 
+      {camOpen && editing && (
+        <CameraModal
+          onClose={() => setCamOpen(false)}
+          onCapture={(url) => { setEditing({ ...editing, photo_url: url }); setCamOpen(false); }}
+        />
+      )}
+
       {confirmDelete && (
         <Modal title="تأكيد الحذف" onClose={() => setConfirmDelete(null)}>
           <p>حذف الاستمارة <strong>{confirmDelete.form_code} — {confirmDelete.applicant_name}</strong> نهائياً؟</p>
@@ -331,6 +367,7 @@ function FormDetail({ api, profile, form, onClose, onAssign, onPrint, onQr, noti
         </Badge>
         <Badge>{form.status}</Badge>
       </div>
+      {form.photo_url && <img className="form-photo" src={form.photo_url} alt="صورة الزبون" />}
       <QuotaBar used={form.used_opportunities} allowed={form.allowed_opportunities} />
       <dl className="kv" style={{ marginTop: 16 }}>
         <dt>الهاتف</dt><dd className="mono">{form.phone} {form.phone2}</dd>
