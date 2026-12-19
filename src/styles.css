@@ -1040,6 +1040,8 @@ tbody tr:nth-child(n+9) { animation-delay: .24s; }
 .sync-error-list li { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
 .sync-err-table { background: rgba(0,0,0,.18); padding: 2px 8px; border-radius: 6px; font-size: 11.5px; }
 .sync-err-msg { overflow-wrap: anywhere; }
+.sync-dead-tag { background: var(--gold); color: #241A05; padding: 2px 9px; border-radius: 6px; font-weight: 800; font-size: 11px; }
+.sync-err-reason { font-weight: 800; }
 
 /* ---------- jobs: quick chips, fill bar, badges, pin, list mode ---------- */
 .job-quick-row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; margin-bottom: 14px; }

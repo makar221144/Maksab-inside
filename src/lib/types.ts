@@ -304,4 +304,6 @@ export interface SyncOp {
   queuedAt: string;
   attempts: number;
   lastError?: string;
+  dead?: boolean;
+  deadReason?: string;
 }
