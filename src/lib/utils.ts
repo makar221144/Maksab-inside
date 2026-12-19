@@ -143,3 +143,16 @@ export const fmtMoney = (n?: number | null): string =>
   `${new Intl.NumberFormat('en-US').format(Math.round(Number(n ?? 0) || 0))} د.ع`;
 
 export const dayKeyOf = (iso?: string | null): string => (iso ?? '').slice(0, 10);
+
+export const relAge = (iso?: string | null): string => {
+  if (!iso) return '';
+  const days = Math.floor((Date.now() - new Date(iso).getTime()) / 86400000);
+  if (days <= 0) return 'جديدة اليوم';
+  if (days === 1) return 'قبل يوم';
+  if (days === 2) return 'قبل يومين';
+  if (days < 30) return `قبل ${days} أيام`;
+  const months = Math.floor(days / 30);
+  if (months === 1) return 'قبل شهر';
+  if (months === 2) return 'قبل شهرين';
+  return `قبل ${months} أشهر`;
+};

@@ -1,18 +1,18 @@
 import { useMemo, useRef, useState } from 'react';
 import type { Job, JobStatus, Profile } from '../lib/types';
-import { callsThisMonthFor, copyText, downloadCsv, fmtDate, hasLocation, includesQ, inRange, mapsUrl, nextJobCode, nowIso, uid } from '../lib/utils';
+import { callsThisMonthFor, copyText, downloadCsv, fmtDate, hasLocation, includesQ, inRange, mapsUrl, nextJobCode, nowIso, relAge, uid } from '../lib/utils';
 import { Badge, CallMonthBadge, EmptyState, Field, FilterBar, Modal, jobStatusTone } from './ui';
 import type { useInternalData } from '../hooks/useInternalData';
 import type { CallTarget } from './CallModal';
 import type { QrPayload } from './QrModal';
-import { BriefcaseIcon, BuildingIcon, ClockIcon, ImageIcon, MapPinIcon, MoneyIcon, PencilIcon, PhoneIcon, UsersIcon } from './icons';
+import { BriefcaseIcon, BuildingIcon, ClockIcon, ImageIcon, MapPinIcon, MoneyIcon, PencilIcon, PhoneIcon, PinIcon, UsersIcon } from './icons';
 
 type Api = ReturnType<typeof useInternalData>;
 
 const blank = (code: string): Job => ({
   id: uid(), job_code: code, title: '', category: '', description: '', requirements: '',
   salary_text: '', working_hours: '', employer_id: null, employer_name: '', employer_phone: '',
-  area: '', address_text: '', location_url: '', latitude: null, longitude: null, status: 'متاحة', archived_at: null,
+  area: '', address_text: '', location_url: '', latitude: null, longitude: null, status: 'متاحة', archived_at: null, pinned_at: null,
   image_url: '', gender_required: 'لا فرق', vacancies: 1, interview_place: '',
   last_contacted_at: null, calls_this_month: 0, calls_month_key: '', created_at: nowIso(), updated_at: nowIso(),
 });
@@ -161,6 +161,20 @@ function JobImageEditor({ state, setState }: { state: JobImgState | null; setSta
   );
 }
 
+function jobAdText(j: Job): string {
+  const link = `${window.location.origin}${window.location.pathname}#job=${j.job_code}`;
+  return [
+    'وظيفة شاغرة — مكسب للتوظيف',
+    `العنوان الوظيفي: ${j.title}`,
+    j.employer_name ? `جهة العمل: ${j.employer_name}` : '',
+    j.salary_text ? `الراتب: ${j.salary_text}` : '',
+    j.working_hours ? `الدوام: ${j.working_hours}` : '',
+    j.area ? `المنطقة: ${j.area}` : '',
+    `الشواغر المطلوبة: ${j.vacancies ?? 1}`,
+    `رابط تفاصيل الوظيفة والتقديم: ${link}`,
+  ].filter(Boolean).join('\n');
+}
+
 function waTemplatesFor(j: Job) {
   return [
     { label: 'دعوة مقابلة', text: `السلام عليكم، معك فريق مكسب للتوظيف. بخصوص وظيفة «${j.title}» (${j.job_code}): ندعوكم لحضور مقابلة مع المرشحين. يرجى تأكيد الموعد المناسب لكم.` },
@@ -191,7 +205,10 @@ export function JobsView({ api, profile, openCall, onWhatsAppCall, openQr, print
   const [to, setTo] = useState('');
   const [showFilters, setShowFilters] = useState(false);
   const [showArchived, setShowArchived] = useState(false);
-  const advancedActive = [categoryF, genderF, shiftF, area, from, to].filter(Boolean).length + (locFilter !== 'all' ? 1 : 0) + (callFilter !== 'all' ? 1 : 0) + (showArchived ? 1 : 0);
+  const [quick, setQuick] = useState<'all' | 'available' | 'nocall' | 'noloc' | 'nearfull'>('all');
+  const [sortBy, setSortBy] = useState<'new' | 'old' | 'fill'>('new');
+  const [viewMode, setViewMode] = useState<'grid' | 'list'>('grid');
+  const advancedActive = [categoryF, genderF, shiftF, area, from, to].filter(Boolean).length + (locFilter !== 'all' ? 1 : 0) + (callFilter !== 'all' ? 1 : 0) + (showArchived ? 1 : 0) + (quick !== 'all' ? 1 : 0);
   const [editing, setEditing] = useState<Job | null>(null);
   const [jobImg, setJobImg] = useState<JobImgState | null>(null);
   const [salaryMin, setSalaryMin] = useState('');
@@ -240,6 +257,14 @@ export function JobsView({ api, profile, openCall, onWhatsAppCall, openQr, print
     'موقوفة': data.jobs.filter((j) => j.status === 'موقوفة').length,
   }), [data.jobs]);
 
+  const activeOppsByJob = useMemo(() => {
+    const m = new Map<string, number>();
+    data.opportunities.forEach((o) => {
+      if (o.job_id && (o.status === 'مُسندة' || o.status === 'تم التوظيف')) m.set(o.job_id, (m.get(o.job_id) ?? 0) + 1);
+    });
+    return m;
+  }, [data.opportunities]);
+
   const rows = useMemo(() => data.jobs.filter((j) => {
     if (!showArchived && j.archived_at) return false;
     if (q && !(includesQ(j.title, q) || includesQ(j.job_code, q) || includesQ(j.employer_phone, q) || includesQ(j.employer_name, q) || includesQ(j.category, q) || includesQ(j.area, q) || includesQ(j.address_text, q) || includesQ(j.salary_text, q) || includesQ(j.requirements, q))) return false;
@@ -251,12 +276,32 @@ export function JobsView({ api, profile, openCall, onWhatsAppCall, openQr, print
     if (locFilter === 'yes' && !hasLocation(j)) return false;
     if (locFilter === 'no' && hasLocation(j)) return false;
     const c = callsThisMonthFor(data.callLogs, 'job_id', j.id);
+    if (quick === 'available' && j.status !== 'متاحة') return false;
+    if (quick === 'nocall' && c !== 0) return false;
+    if (quick === 'noloc' && hasLocation(j)) return false;
+    if (quick === 'nearfull') {
+      const vacQ = j.vacancies ?? 1;
+      const actQ = activeOppsByJob.get(j.id) ?? 0;
+      if (!(j.status === 'متاحة' && vacQ - actQ <= 1)) return false;
+    }
     // jobs never directly called but whose employer was called count as contacted for display fallback handled in badge count only
     if (callFilter === 'zero' && c !== 0) return false;
     if (callFilter === 'called' && c === 0) return false;
     if (!inRange(j.created_at, from, to)) return false;
     return true;
-  }), [data.jobs, data.callLogs, q, status, categoryF, genderF, shiftF, area, locFilter, callFilter, showArchived, from, to]);
+  }).sort((a, b) => {
+    const pa = a.pinned_at ? 1 : 0;
+    const pb = b.pinned_at ? 1 : 0;
+    if (pa !== pb) return pb - pa;
+    if (pa && pb) return String(b.pinned_at).localeCompare(String(a.pinned_at));
+    if (sortBy === 'old') return a.created_at.localeCompare(b.created_at);
+    if (sortBy === 'fill') {
+      const fa = (activeOppsByJob.get(a.id) ?? 0) / Math.max(1, a.vacancies ?? 1);
+      const fb2 = (activeOppsByJob.get(b.id) ?? 0) / Math.max(1, b.vacancies ?? 1);
+      if (fb2 !== fa) return fb2 - fa;
+    }
+    return b.created_at.localeCompare(a.created_at);
+  }), [data.jobs, data.callLogs, activeOppsByJob, q, status, categoryF, genderF, shiftF, area, locFilter, callFilter, showArchived, quick, sortBy, from, to]);
 
   const applyEmployer = (job: Job, employerId: string): Job => {
     const emp = data.employers.find((e) => e.id === employerId);
@@ -402,30 +447,78 @@ export function JobsView({ api, profile, openCall, onWhatsAppCall, openQr, print
         <Field label="إلى تاريخ"><input type="date" value={to} onChange={(e) => setTo(e.target.value)} /></Field>
       </FilterBar>
 
+      <div className="job-quick-row">
+        <div className="job-chips" role="group" aria-label="فلاتر سريعة">
+          {([['all', 'الكل'], ['available', 'متاحة'], ['nocall', 'لم يُتصل بها'], ['noloc', 'بلا لوكيشن'], ['nearfull', 'قريبة من الامتلاء']] as const).map(([k, lbl]) => (
+            <button key={k} type="button" className={`job-chip${quick === k ? ' active' : ''}`} onClick={() => setQuick(k)} aria-pressed={quick === k}>{lbl}</button>
+          ))}
+        </div>
+        <span className="spacer" />
+        <select className="job-sort-sel" value={sortBy} onChange={(e) => setSortBy(e.target.value as typeof sortBy)} aria-label="الترتيب">
+          <option value="new">الأحدث أولاً</option>
+          <option value="old">الأقدم أولاً</option>
+          <option value="fill">قرب الامتلاء</option>
+        </select>
+        <div className="job-view-toggle" role="group" aria-label="طريقة العرض">
+          <button type="button" className={viewMode === 'grid' ? 'active' : ''} onClick={() => setViewMode('grid')} aria-pressed={viewMode === 'grid'}>شبكة</button>
+          <button type="button" className={viewMode === 'list' ? 'active' : ''} onClick={() => setViewMode('list')} aria-pressed={viewMode === 'list'}>قائمة</button>
+        </div>
+      </div>
+
       {rows.length === 0 ? (
         <EmptyState title="لا وظائف مطابقة" sub="جرّب تغيير الفلاتر أو أضف وظيفة جديدة." action={
           <button type="button" className="btn btn-primary" onClick={() => openNewJob()}>+ وظيفة جديدة</button>
         } />
       ) : (
-        <div className="job-grid">
+        <div className={viewMode === 'list' ? 'job-grid list-mode' : 'job-grid'}>
           {rows.map((j) => {
             const c = callsThisMonthFor(data.callLogs, 'job_id', j.id);
             const tone = jobStatusTone(j.status);
+            const act = activeOppsByJob.get(j.id) ?? 0;
+            const vac = j.vacancies ?? 1;
             return (
-              <article key={j.id} className={`job-card${c === 0 && j.status === 'متاحة' ? ' job-card-warn' : ''}${j.archived_at ? ' is-archived' : ''}`}>
+              <article key={j.id} className={`job-card${c === 0 && j.status === 'متاحة' ? ' job-card-warn' : ''}${j.archived_at ? ' is-archived' : ''}${j.pinned_at ? ' job-card-pinned' : ''}`}>
                 <div className="job-card-media">
                   {j.image_url
                     ? <img src={j.image_url} alt="" loading="lazy" />
                     : <span className="job-card-media-ph" aria-hidden><BriefcaseIcon size={46} /></span>}
-                  <span className={`job-status-pill st-${tone}`}>{j.status}</span>
+                  <select
+                    className={`job-status-pill st-${tone} job-status-select`}
+                    value={j.status} aria-label="تغيير حالة الوظيفة" title="اضغط لتغيير الحالة"
+                    onChange={(e) => {
+                      const v = e.target.value as JobStatus;
+                      api.saveJob({ ...j, status: v, updated_at: nowIso() }, profile, false);
+                      notify(`تم تغيير الحالة إلى «${v}»`);
+                    }}
+                  >
+                    <option value="متاحة">متاحة</option>
+                    <option value="مشغولة">مشغولة</option>
+                    <option value="موقوفة">موقوفة</option>
+                  </select>
                   <span className="job-card-code mono">{j.job_code}</span>
+                  <div className="job-media-stack">
+                    <span className="job-age-badge">{relAge(j.created_at)}</span>
+                    {c === 0 && j.status === 'متاحة' && !j.archived_at && <span className="job-wait-badge">بانتظار أول اتصال</span>}
+                  </div>
+                  <button
+                    type="button"
+                    className={`job-pin-btn${j.pinned_at ? ' pinned' : ''}`}
+                    title={j.pinned_at ? 'إلغاء التثبيت' : 'تثبيت الوظيفة بالأعلى'}
+                    aria-label={j.pinned_at ? 'إلغاء تثبيت الوظيفة' : 'تثبيت الوظيفة بالأعلى'}
+                    onClick={() => {
+                      const pin = j.pinned_at ? null : nowIso();
+                      api.saveJob({ ...j, pinned_at: pin, updated_at: nowIso() }, profile, false);
+                      notify(pin ? 'تم تثبيت الوظيفة بالأعلى' : 'تم إلغاء التثبيت');
+                    }}
+                  >
+                    <PinIcon size={15} />
+                  </button>
                 </div>
                 <div className="job-card-body">
                   <h3 className="job-card-title">{j.title}</h3>
                   <div className="job-line">
                     <BuildingIcon size={14} />
                     <span>{j.category || 'عام'} · {j.gender_required || 'لا فرق'}</span>
-                    <span className="mono job-line-code">{j.job_code}</span>
                   </div>
                   <div className="job-line job-salary">
                     <MoneyIcon size={14} />
@@ -437,12 +530,23 @@ export function JobsView({ api, profile, openCall, onWhatsAppCall, openQr, print
                   </div>
                   <div className="job-line">
                     <UsersIcon size={14} />
-                    <span>الشواغر: {j.vacancies ?? 1} · {hasLocation(j) ? 'لديه لوكيشن' : 'بدون لوكيشن'}</span>
+                    <span>الشواغر: {vac}</span>
                   </div>
                   <div className="job-line">
-                    <MapPinIcon size={14} />
+                    <span className={`loc-ico${hasLocation(j) ? ' has' : ''}`} aria-hidden><MapPinIcon size={14} /></span>
                     <span>{j.area || j.address_text || '—'}{j.employer_name ? ` · ${j.employer_name}` : ''}</span>
                   </div>
+                  {(vac > 1 || act > 0) && (
+                    <div className="job-fill">
+                      <div className="job-fill-head">
+                        <span>امتلأت {act} من {vac}</span>
+                        <span className={act >= vac ? 'job-fill-done' : ''}>{act >= vac ? 'اكتملت الشواغر' : `متبقي ${vac - act}`}</span>
+                      </div>
+                      <div className="job-fill-track" aria-hidden>
+                        <div className="job-fill-bar" style={{ width: `${Math.min(100, Math.round((act / Math.max(1, vac)) * 100))}%` }} />
+                      </div>
+                    </div>
+                  )}
                   <div className="job-card-foot">
                     <span>آخر اتصال: {fmtDate(j.last_contacted_at)}</span>
                     <CallMonthBadge count={c} />
@@ -451,11 +555,15 @@ export function JobsView({ api, profile, openCall, onWhatsAppCall, openQr, print
                   <div className="job-sub-actions">
                     <button type="button" className="btn btn-sm" onClick={() => setDetail(j)}>عرض</button>
                     <button type="button" className="btn btn-sm" onClick={() => openQr(jobToQr(j))}>QR</button>
-                    <a type="button" className="btn btn-sm" href={mapsUrl(j)} target="_blank" rel="noreferrer">الخريطة</a>
+                    <a type="button" className="btn btn-sm" href={mapsUrl(j)} target="_blank" rel="noreferrer">الموقع</a>
                     <button type="button" className="btn btn-sm" onClick={async () => {
                       const ok = await copyText(jobCopyText(j));
                       notify(ok ? 'تم نسخ اللوكيشن والتفاصيل' : 'تعذّر النسخ', ok);
                     }}>نسخ التفاصيل</button>
+                    <button type="button" className="btn btn-sm" onClick={async () => {
+                      const ok = await copyText(jobAdText(j));
+                      notify(ok ? 'تم نسخ إعلان الوظيفة' : 'تعذّر النسخ', ok);
+                    }}>نسخ إعلان</button>
                     <button type="button" className="btn btn-lapis btn-sm" onClick={() => openEditJob(j)}><PencilIcon size={13} /> تعديل</button>
                     {j.archived_at
                       ? <button type="button" className="btn btn-sm" onClick={() => { api.saveJob({ ...j, archived_at: null, updated_at: nowIso() }, profile, false); notify('تمت استعادة الوظيفة'); }}>استعادة</button>
