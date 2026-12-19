@@ -26,7 +26,7 @@ QR lookup/cards, audit logs, and offline-first sync to Supabase.
   - [2. Create team users](#2-create-team-users)
   - [3. Promote the first manager](#3-promote-the-first-manager)
   - [4. Environment variables](#4-environment-variables)
-- [Public read-only job feed → maksab-iq.com](#public-read-only-job-feed--maksab-iqcom-one-way-sync)
+- [Public job feed — disabled](#public-job-feed--disabled-sites-fully-separated)
 - [Offline behaviour](#offline-behaviour)
 - [Data model](#data-model-internal_)
 - [Scripts](#scripts)
@@ -151,9 +151,7 @@ Copy `.env.example` to `.env.local`. The **primary** variables point to the
 VITE_SUPABASE_URL=https://bojtattdueuoysfwmwfv.supabase.co
 VITE_SUPABASE_ANON_KEY=YOUR_NEW_PROJECT_PUBLISHABLE_OR_ANON_KEY
 
-# FOR THE PUBLIC SITE (maksab-iq.com) DEPLOYMENT ONLY — not used by this app:
-# VITE_INTERNAL_JOBS_SUPABASE_URL=https://bojtattdueuoysfwmwfv.supabase.co
-# VITE_INTERNAL_JOBS_SUPABASE_ANON_KEY=<same publishable key as above>
+# PUBLIC JOB SYNC IS DISABLED — sites fully separated (no VITE_INTERNAL_JOBS_* needed)
 ```
 
 
@@ -163,79 +161,26 @@ VITE_SUPABASE_ANON_KEY=YOUR_NEW_PROJECT_PUBLISHABLE_OR_ANON_KEY
 
 Restart `npm run dev` — the login screen switches to real Supabase Auth.
 
-## Public read-only job feed → maksab-iq.com (one-way sync)
+## Public job feed — DISABLED (sites fully separated)
 
-The public website (`maksab-iq.com`, project `Abu-Ali-Agent` /
-`hqrprutdylqjjhceprxk`) **pulls** available jobs from this internal system.
-The flow is strictly one-way — this internal app has **zero dependency** on
-the public site, so if the public site goes down or is shut off,
-**Maksab inside keeps operating normally (online and offline)**.
+The one-way job sync to maksab-iq.com has been **cancelled** (2026-12-14)
+at the owner's request. The two sites are fully separate again:
 
-**Backend (this repo, already applied & verified on Maksab inside):**
-`supabase/internal_public_jobs_view.sql` creates `public.internal_public_jobs`:
+- `internal_public_jobs` view **dropped** on Maksab inside — the public
+  site can no longer read jobs from this project
+- Mirror triggers (`trg_job_fill`, `trg_salary_sync`) **dropped** — no more
+  column mirroring into the former platform columns
+- Applied script: `supabase/disable_public_job_sync.sql`
 
-- `CREATE OR REPLACE VIEW` filtered to `status = 'متاحة'`, newest first
-- Live columns (expanded during the platform integration so public job
-  cards can render salary ranges, photo, gender, shift, interview place and
-  the company map link): `id, job_code, title, category, salary`
-  (alias of `salary_text`), `salary_min, salary_max, working_hours,
-  requirements, area, governorate, employer_name, employer_phone,
-  address_text, interview_location, location_url, latitude, longitude,
-  image_url, gender, shift, vacancies, status, created_at, updated_at`
-- `GRANT SELECT` to `anon` + `authenticated` only; all write privileges
-  revoked (verified live: INSERT as `anon` is denied)
-- **Column sync:** the internal app writes `salary_text / working_hours /
-  gender_required / interview_place`; DB triggers mirror them into the
-  platform columns (`salary_min/max` via `trg_salary_sync`,
-  `shift / gender / interview_location` via `trg_job_fill` — see
-  `supabase/job_public_sync.sql`). Verified end-to-end with a rolled-back
-  test job read back as `anon` through this view.
+The internal app never depended on the feed (zero code references) and was
+verified unaffected — job inserts keep working normally. The former
+platform columns (`salary_min/max`, `gender`, `shift`,
+`interview_location`), the `internal_job_guard` trigger and `parse_salary()`
+remain in place, inert, so nothing else breaks; remove them only via a
+deliberate follow-up migration.
 
-**Public-site deployment env vars** (set in the *public* site's host, e.g.
-Cloudflare — not in this app):
-
-```ini
-VITE_INTERNAL_JOBS_SUPABASE_URL=https://bojtattdueuoysfwmwfv.supabase.co
-VITE_INTERNAL_JOBS_SUPABASE_ANON_KEY=<Maksab inside publishable key — same value as this app's VITE_SUPABASE_ANON_KEY>
-```
-
-**Drop-in fetch with offline cache for the public site** (fault-tolerant:
-on any network error it falls back to the last cached jobs instead of
-breaking the page):
-
-```ts
-import { createClient } from '@supabase/supabase-js';
-
-const jobsClient = createClient(
-  import.meta.env.VITE_INTERNAL_JOBS_SUPABASE_URL,
-  import.meta.env.VITE_INTERNAL_JOBS_SUPABASE_ANON_KEY,
-  { auth: { persistSession: false, autoRefreshToken: false } },
-);
-const CACHE_KEY = 'maksab.internalPublicJobs.v1';
-
-export async function fetchPublicJobs() {
-  try {
-    const { data, error } = await jobsClient
-      .from('internal_public_jobs')
-      .select('id,job_code,title,category,salary,salary_min,salary_max,working_hours,requirements,area,governorate,employer_name,employer_phone,address_text,interview_location,location_url,latitude,longitude,image_url,gender,shift,vacancies,status,created_at,updated_at')
-      .order('created_at', { ascending: false });
-    if (error) throw error;
-    localStorage.setItem(CACHE_KEY, JSON.stringify({ at: Date.now(), jobs: data ?? [] }));
-    return data ?? [];
-  } catch {
-    try {
-      const raw = localStorage.getItem(CACHE_KEY);
-      return raw ? JSON.parse(raw).jobs : [];
-    } catch { return []; }
-  }
-}
-```
-
-Render the returned rows with the public site's existing job-card layout
-(map `salary` → its salary field). The first database
-(`hqrprutdylqjjhceprxk`) receives **no writes** from this sync — it only
-reads this view through the internal project's publishable key.
-
+To rebuild a feed later, recreate the view and triggers from git history
+(PR #5 / PR #8 era: `internal_public_jobs_view.sql`, `job_public_sync.sql`).
 ## Offline behaviour
 
 | Situation | Behaviour |
@@ -278,8 +223,8 @@ npm run preview  # preview the production build
 ```
 supabase/migration_internal.sql   # isolated, idempotent SQL — run in NEW dedicated project
 supabase/cleanup_internal_from_first_db.sql  # drops ONLY internal_* from FIRST db (non-destructive)
-supabase/internal_public_jobs_view.sql       # read-only public job feed view (applied on Maksab inside)
-supabase/job_public_sync.sql               # app<->platform column mirror trigger (applied on Maksab inside)
+supabase/disable_public_job_sync.sql       # public job sync DISABLED — sites separated (applied on Maksab inside)
+supabase/disable_public_job_sync.sql       # public job sync DISABLED — sites separated (applied on Maksab inside)
 src/
   App.tsx                         # auth, views, QR lookup, print sheets, toasts
   lib/types.ts                    # domain types (mirror of internal_* tables)
