@@ -28,6 +28,32 @@ const TABLES: { key: keyof InternalData; table: SyncOp['table'] }[] = [
   { key: 'transfers', table: 'internal_box_transfers' },
 ];
 
+function syncErrorInfo(e: unknown): { msg: string; code: string } {
+  if (e instanceof Error) return { msg: e.message, code: '' };
+  if (e && typeof e === 'object') {
+    const o = e as { message?: unknown; code?: unknown; details?: unknown; hint?: unknown };
+    const base = typeof o.message === 'string' && o.message ? o.message : 'sync error';
+    const extra = [o.details, o.hint].filter((x) => typeof x === 'string' && x).join(' — ');
+    return { msg: extra ? `${base} (${extra})` : base, code: typeof o.code === 'string' ? o.code : '' };
+  }
+  return { msg: 'sync error', code: '' };
+}
+
+const PERMANENT_SYNC_CODES = new Set(['23503', '23502', '23514', '23505', '22P02', '42703', '42P01', 'PGRST205', 'PGRST204']);
+
+function deadReasonFor(code: string): string {
+  switch (code) {
+    case '23503': return 'البيانات مرتبطة بسجل غير موجود على السيرفر';
+    case '23502': return 'حقل مطلوب ناقص بالبيانات';
+    case '23514': return 'قيمة مخالفة لقاعدة تحقق بالسيرفر';
+    case '23505': return 'يوجد سجل مكرر على السيرفر بنفس البيانات';
+    case '22P02': return 'قيمة غير صالحة (رقم/معرّف)';
+    case '42703': case 'PGRST204': return 'عمود غير موجود على السيرفر — حدّث التطبيق';
+    case '42P01': case 'PGRST205': return 'الجدول غير موجود على السيرفر';
+    default: return 'تجاوزت عدد المحاولات المسموح';
+  }
+}
+
 function cleanPayload(payload: Record<string, unknown>): Record<string, unknown> {
   const out: Record<string, unknown> = {};
   Object.entries(payload).forEach(([k, v]) => {
@@ -145,6 +171,7 @@ export function useInternalData() {
     const remaining: SyncOp[] = [];
     let needReload = false;
     for (const op of queue) {
+      if (op.dead) { remaining.push(op); continue; }
       try {
         if (op.kind === 'delete') {
           const { error } = await supabase.from(op.table).delete().eq('id', String(op.payload.id));
@@ -168,8 +195,14 @@ export function useInternalData() {
           if (error) throw error;
         }
       } catch (e) {
-        const msg = e instanceof Error ? e.message : 'sync error';
-        remaining.push({ ...op, attempts: op.attempts + 1, lastError: msg });
+        const { msg, code } = syncErrorInfo(e);
+        const isNetwork = /fetch|network/i.test(msg) || code === 'PGRST000';
+        const attempts = op.attempts + 1;
+        const permanent = !isNetwork && (PERMANENT_SYNC_CODES.has(code) || attempts >= 12);
+        remaining.push({
+          ...op, attempts, lastError: msg,
+          ...(permanent ? { dead: true, deadReason: deadReasonFor(code) } : {}),
+        });
       }
     }
     await saveQueue(remaining);
@@ -183,6 +216,16 @@ export function useInternalData() {
       } catch { /* keep local */ }
     }
   }, [loadFromRemote]);
+
+  const retrySyncOp = useCallback(async (opId: string) => {
+    try {
+      const q = await loadQueue();
+      const next = q.map((o) => (o.opId === opId ? { ...o, dead: false, deadReason: undefined, lastError: undefined, attempts: 0 } : o));
+      await saveQueue(next);
+      setPending(next);
+    } catch { /* ignore */ }
+    void syncNow();
+  }, [syncNow]);
 
   const discardSyncOp = useCallback(async (opId: string) => {
     try {
@@ -441,7 +484,7 @@ export function useInternalData() {
     upsertLocal, deleteLocal, writeAudit,
     saveEmployer, saveJob, saveForm,
     addOpportunity, updateOpportunity, addCallLog,
-    deleteWithAudit, changeRole, saveSetting, discardSyncOp,
+    deleteWithAudit, changeRole, saveSetting, discardSyncOp, retrySyncOp,
   };
 }
 

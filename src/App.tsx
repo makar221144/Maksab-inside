@@ -230,7 +230,8 @@ export default function App() {
     );
   }
 
-  const syncErrors = api.pending.filter((p) => p.lastError);
+  const syncErrors = api.pending.filter((p) => p.lastError && !p.dead);
+  const deadOps = api.pending.filter((p) => p.dead);
   const phoneMatchForms = phoneSearch
     ? data.forms.filter((f) => !f.archived_at && (phoneDigits(f.phone).includes(phoneSearch) || phoneDigits(f.phone2).includes(phoneSearch)))
     : [];
@@ -263,6 +264,39 @@ export default function App() {
           <div className="alert alert-error no-print" role="alert">
             {api.loadError}{' '}
             <button type="button" className="btn btn-sm" onClick={() => void api.reload()}>إعادة محاولة الاتصال</button>
+          </div>
+        )}
+        {deadOps.length > 0 && (
+          <div className="alert alert-amber no-print" role="alert">
+            <strong>توقفت {deadOps.length} عملية عن المزامنة نهائياً.</strong>{' '}
+            <span className="sub">السيرفر يرفضها كل مرة — راجع التفاصيل ثم احذفها من الطابور أو أعد المحاولة.</span>{' '}
+            <button type="button" className="btn btn-sm btn-outline" onClick={() => setShowSyncDetails((v) => !v)} aria-expanded={showSyncDetails}>
+              {showSyncDetails ? 'إخفاء التفاصيل' : 'التفاصيل والحل'}
+            </button>
+            {showSyncDetails && (
+              <ul className="sync-error-list">
+                {deadOps.map((op) => (
+                  <li key={op.opId}>
+                    <span className="mono sync-err-table" dir="ltr">{op.table}</span>
+                    <span className="sync-dead-tag">متوقفة</span>
+                    <span className="sync-err-msg">{op.lastError}</span>
+                    {op.deadReason && <span className="sync-err-reason">{op.deadReason}</span>}
+                    <button
+                      type="button" className="btn btn-sm"
+                      onClick={() => { void api.retrySyncOp(op.opId); notify('جارٍ إعادة محاولة العملية'); }}
+                    >
+                      إعادة محاولة
+                    </button>
+                    <button
+                      type="button" className="btn btn-sm btn-danger"
+                      onClick={() => { void api.discardSyncOp(op.opId); notify('تم حذف العملية المتوقفة من الطابور'); }}
+                    >
+                      حذف من الطابور
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            )}
           </div>
         )}
         {syncErrors.length > 0 && (
