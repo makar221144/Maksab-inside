@@ -51,6 +51,14 @@ export function FormsView({ api, profile, openQr, printForm, notify }: {
   const [assignFor, setAssignFor] = useState<FormRecord | null>(null);
   const [confirmDelete, setConfirmDelete] = useState<FormRecord | null>(null);
   const [camOpen, setCamOpen] = useState(false);
+  const [pickJobId, setPickJobId] = useState('');
+
+  const pickedJob = data.jobs.find((j) => j.id === pickJobId) ?? null;
+
+  const openNewForm = () => {
+    setEditing(blank(nextFormCode(data.forms), profile));
+    setPickJobId('');
+  };
 
   const detail = detailId ? data.forms.find((f) => f.id === detailId) ?? null : null;
 
@@ -96,7 +104,25 @@ export function FormsView({ api, profile, openQr, printForm, notify }: {
       updated_at: nowIso(),
     };
     api.saveForm(normalized, profile, isNew);
-    notify(isNew ? 'تم إنشاء الاستمارة' : 'تم حفظ التعديلات');
+    if (isNew && pickJobId) {
+      const job = data.jobs.find((j) => j.id === pickJobId);
+      const remainingNow = normalized.allowed_opportunities - normalized.used_opportunities;
+      if (job && remainingNow > 0) {
+        api.addOpportunity({
+          id: uid(), form_id: normalized.id, job_id: job.id, employer_id: job.employer_id ?? null,
+          assigned_by: profile.id.startsWith('demo-') ? null : profile.id,
+          assigned_by_name: profile.full_name || profile.email,
+          status: 'مُسندة', counts_toward_quota: true, is_quota_override: false, override_reason: '',
+          notes: '', created_at: nowIso(), updated_at: nowIso(),
+        }, profile);
+        notify('تم إنشاء الاستمارة وإسناد الوظيفة');
+      } else {
+        notify('تم إنشاء الاستمارة — لم تُسند الوظيفة لاستنفاد الرصيد', false);
+      }
+      setPickJobId('');
+    } else {
+      notify(isNew ? 'تم إنشاء الاستمارة' : 'تم حفظ التعديلات');
+    }
     setEditing(null);
   };
 
@@ -118,7 +144,7 @@ export function FormsView({ api, profile, openQr, printForm, notify }: {
         <h2>الاستمارات ({rows.length})</h2>
         <div className="spacer" />
         <button type="button" className="btn" onClick={exportCsv} disabled={!rows.length}>تصدير CSV</button>
-        <button type="button" className="btn btn-primary" onClick={() => setEditing(blank(nextFormCode(data.forms), profile))}>+ استمارة جديدة</button>
+        <button type="button" className="btn btn-primary" onClick={openNewForm}>+ استمارة جديدة</button>
       </div>
 
       <div className="filters">
@@ -170,7 +196,7 @@ export function FormsView({ api, profile, openQr, printForm, notify }: {
 
       {rows.length === 0 ? (
         <EmptyState title="لا استمارات مطابقة" sub="غيّر الفلاتر أو أنشئ استمارة جديدة." action={
-          <button type="button" className="btn btn-primary" onClick={() => setEditing(blank(nextFormCode(data.forms), profile))}>+ استمارة جديدة</button>
+          <button type="button" className="btn btn-primary" onClick={openNewForm}>+ استمارة جديدة</button>
         } />
       ) : (
         <div className="table-wrap">
@@ -205,7 +231,7 @@ export function FormsView({ api, profile, openQr, printForm, notify }: {
                       <button type="button" className="btn btn-sm" onClick={() => setAssignFor(f)}>+ فرصة جديدة</button>
                       <button type="button" className="btn btn-sm" onClick={() => openQr(formToQr(f))}>QR</button>
                       <button type="button" className="btn btn-sm" onClick={() => printForm(f)}>طباعة</button>
-                      <button type="button" className="btn btn-lapis btn-sm" onClick={() => setEditing(f)}><PencilIcon size={13} /> تعديل</button>
+                      <button type="button" className="btn btn-lapis btn-sm" onClick={() => { setEditing(f); setPickJobId(''); }}><PencilIcon size={13} /> تعديل</button>
                       {isManager && <button type="button" className="btn btn-danger btn-sm" onClick={() => setConfirmDelete(f)}>حذف</button>}
                     </div>
                   </td>
@@ -285,6 +311,35 @@ export function FormsView({ api, profile, openQr, printForm, notify }: {
               <div className="full"><Field label="المهارات"><textarea value={editing.skills} onChange={(e) => setEditing({ ...editing, skills: e.target.value })} /></Field></div>
               <div className="full"><Field label="ملاحظات"><textarea value={editing.notes} onChange={(e) => setEditing({ ...editing, notes: e.target.value })} /></Field></div>
             </div>
+            {!data.forms.some((f) => f.id === editing.id) && (
+              <>
+                <div className="form-group-title" style={{ marginTop: 18 }}>الوظيفة المرشحة (اختياري)</div>
+                <Field label="اختر الوظيفة" hint="اختيارها يسند الفرصة تلقائياً عند حفظ الاستمارة الجديدة">
+                  <select value={pickJobId} onChange={(e) => setPickJobId(e.target.value)}>
+                    <option value="">— بدون وظيفة الآن —</option>
+                    {data.jobs.map((j) => (
+                      <option key={j.id} value={j.id}>{j.job_code} — {j.title} · {j.employer_name}</option>
+                    ))}
+                  </select>
+                </Field>
+                {pickedJob && (
+                  <div className="opp-detail">
+                    <div className="opp-row">
+                      <strong>{pickedJob.job_code} — {pickedJob.title}</strong>
+                      <Badge tone={jobStatusTone(pickedJob.status)}>{pickedJob.status}</Badge>
+                    </div>
+                    <div className="sub">{pickedJob.category || '—'} · {pickedJob.salary_text || 'بدون راتب محدد'} · {pickedJob.working_hours || '—'} · {pickedJob.gender_required || 'لا فرق'} · الشواغر: {pickedJob.vacancies ?? 1}</div>
+                    <div className="opp-row" style={{ marginTop: 4 }}>
+                      <span>صاحب العمل: <strong>{pickedJob.employer_name || '—'}</strong>{pickedJob.employer_phone && <> · <span className="mono">{pickedJob.employer_phone}</span></>}</span>
+                    </div>
+                    <div className="sub">
+                      {[pickedJob.area, pickedJob.address_text].filter(Boolean).join(' — ') || 'بدون عنوان'}
+                      {hasLocation(pickedJob) && <> · <a href={mapsUrl(pickedJob)} target="_blank" rel="noreferrer">الموقع على الخريطة</a></>}
+                    </div>
+                  </div>
+                )}
+              </>
+            )}
             <p style={{ marginTop: 10 }}>
               الرصيد الحالي: <Badge tone={formQuotaTone(remainingOf(editing))}>
                 {remainingOf(editing) <= 0 ? `مكتملة ${editing.used_opportunities}/${editing.allowed_opportunities}` : `المتبقي: ${remainingOf(editing)} من ${editing.allowed_opportunities} فرص`}
