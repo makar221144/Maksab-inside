@@ -98,8 +98,8 @@ export function seedDemoData(): InternalData {
         email: 'mohammed@example.com', gender: 'ذكر', age: 24, education: 'سادس إعدادي',
         experience: 'سنتين مبيعات', skills: 'تعامل مع الزبائن، POS', address_text: 'المنصور - حي الجامعة', area: 'بغداد - المنصور',
         package_type: '5 فرص', allowed_opportunities: 5, used_opportunities: 2, remaining_opportunities: 3,
-        assigned_employee_id: EMPLOYEE_ID, assigned_employee_name: 'أحمد الموظف', status: 'قيد المتابعة',
-        notes: 'يفضل وظائف المبيعات القريبة من سكنه.', created_by: EMPLOYEE_ID,
+        assigned_employee_id: EMPLOYEE_ID, assigned_employee_name: 'أحمد الموظف', promoter_name: 'حيدر المياحي', created_by_name: 'أحمد الموظف', created_by: EMPLOYEE_ID, status: 'قيد المتابعة',
+        notes: 'يفضل وظائف المبيعات القريبة من سكنه.',
         created_at: daysAgoMonth(9), updated_at: daysAgo(3),
       },
       {
@@ -107,8 +107,8 @@ export function seedDemoData(): InternalData {
         email: '', gender: 'أنثى', age: 22, education: 'معهد فني', experience: 'سنة كاشير',
         skills: 'حاسوب، محاسبة أساسية', address_text: 'الكرادة - شارع فلسطين', area: 'بغداد - الكرادة',
         package_type: 'فرصتان', allowed_opportunities: 2, used_opportunities: 2, remaining_opportunities: 0,
-        assigned_employee_id: EMPLOYEE_ID, assigned_employee_name: 'أحمد الموظف', status: 'قيد المتابعة',
-        notes: 'استنفدت الفرصتين — أي إسناد جديد يحتاج تجاوز المدير مع سبب.', created_by: EMPLOYEE_ID,
+        assigned_employee_id: EMPLOYEE_ID, assigned_employee_name: 'أحمد الموظف', promoter_name: 'حيدر المياحي', created_by_name: 'أحمد الموظف', created_by: EMPLOYEE_ID, status: 'قيد المتابعة',
+        notes: 'استنفدت الفرصتين — أي إسناد جديد يحتاج تجاوز المدير مع سبب.',
         created_at: daysAgoMonth(32), updated_at: daysAgo(5),
       },
       {
@@ -116,8 +116,8 @@ export function seedDemoData(): InternalData {
         email: '', gender: 'ذكر', age: 27, education: 'بكالوريوس حاسبات', experience: '3 سنوات صيانة',
         skills: 'صيانة هواتف، سوفت وير', address_text: 'عينكاوا', area: 'أربيل - عينكاوا',
         package_type: 'فرصتان', allowed_opportunities: 2, used_opportunities: 0, remaining_opportunities: 2,
-        assigned_employee_id: MANAGER_ID, assigned_employee_name: 'مدير النظام', status: 'جديدة',
-        notes: '', created_by: MANAGER_ID, created_at: daysAgo(2), updated_at: daysAgo(2),
+        assigned_employee_id: MANAGER_ID, assigned_employee_name: 'مدير النظام', promoter_name: '', created_by_name: 'مدير النظام', created_by: MANAGER_ID, status: 'جديدة',
+        notes: '', created_at: daysAgo(2), updated_at: daysAgo(2),
       },
     ],
     opportunities: [

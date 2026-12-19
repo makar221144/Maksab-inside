@@ -269,6 +269,8 @@ export default function App() {
               <dt>الباقة</dt><dd>{printState.form.package_type}</dd>
               <dt>الفرص</dt><dd>المسموحة: {printState.form.allowed_opportunities} · المستخدمة: {printState.form.used_opportunities} · المتبقي: {remainingOf(printState.form)}</dd>
               <dt>المسؤول</dt><dd>{printState.form.assigned_employee_name || '—'}</dd>
+              <dt>المجهّز</dt><dd>{printState.form.created_by_name || '—'}</dd>
+              <dt>المروّج</dt><dd>{printState.form.promoter_name || '—'}</dd>
               <dt>الحالة</dt><dd>{printState.form.status}</dd>
               <dt>تاريخ الإنشاء</dt><dd>{fmtDate(printState.form.created_at)}</dd>
               <dt>ملاحظات</dt><dd>{printState.form.notes || '—'}</dd>

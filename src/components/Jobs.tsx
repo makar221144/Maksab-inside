@@ -171,6 +171,9 @@ export function JobsView({ api, profile, openCall, openQr, notify }: {
   const isManager = profile.role === 'manager';
   const [q, setQ] = useState('');
   const [status, setStatus] = useState('');
+  const [categoryF, setCategoryF] = useState('');
+  const [genderF, setGenderF] = useState('');
+  const [shiftF, setShiftF] = useState('');
   const [area, setArea] = useState('');
   const [locFilter, setLocFilter] = useState<'all' | 'yes' | 'no'>('all');
   const [callFilter, setCallFilter] = useState<'all' | 'zero' | 'called'>('all');
@@ -215,10 +218,21 @@ export function JobsView({ api, profile, openCall, openQr, notify }: {
   const [confirmDelete, setConfirmDelete] = useState<Job | null>(null);
 
   const areas = useMemo(() => [...new Set(data.jobs.map((j) => j.area).filter(Boolean))], [data.jobs]);
+  const categories = useMemo(() => [...new Set(data.jobs.map((j) => j.category).filter(Boolean))], [data.jobs]);
+  const shifts = useMemo(() => [...new Set(data.jobs.map((j) => j.working_hours).filter(Boolean))], [data.jobs]);
+  const statusCounts = useMemo(() => ({
+    all: data.jobs.length,
+    'متاحة': data.jobs.filter((j) => j.status === 'متاحة').length,
+    'مشغولة': data.jobs.filter((j) => j.status === 'مشغولة').length,
+    'موقوفة': data.jobs.filter((j) => j.status === 'موقوفة').length,
+  }), [data.jobs]);
 
   const rows = useMemo(() => data.jobs.filter((j) => {
-    if (q && !(includesQ(j.title, q) || includesQ(j.job_code, q) || includesQ(j.employer_phone, q) || includesQ(j.employer_name, q) || includesQ(j.category, q))) return false;
+    if (q && !(includesQ(j.title, q) || includesQ(j.job_code, q) || includesQ(j.employer_phone, q) || includesQ(j.employer_name, q) || includesQ(j.category, q) || includesQ(j.area, q) || includesQ(j.address_text, q) || includesQ(j.salary_text, q) || includesQ(j.requirements, q))) return false;
     if (status && j.status !== status) return false;
+    if (categoryF && j.category !== categoryF) return false;
+    if (genderF && (j.gender_required || 'لا فرق') !== genderF) return false;
+    if (shiftF && j.working_hours !== shiftF) return false;
     if (area && j.area !== area) return false;
     if (locFilter === 'yes' && !hasLocation(j)) return false;
     if (locFilter === 'no' && hasLocation(j)) return false;
@@ -228,7 +242,7 @@ export function JobsView({ api, profile, openCall, openQr, notify }: {
     if (callFilter === 'called' && c === 0) return false;
     if (!inRange(j.created_at, from, to)) return false;
     return true;
-  }), [data.jobs, data.callLogs, q, status, area, locFilter, callFilter, from, to]);
+  }), [data.jobs, data.callLogs, q, status, categoryF, genderF, shiftF, area, locFilter, callFilter, from, to]);
 
   const applyEmployer = (job: Job, employerId: string): Job => {
     const emp = data.employers.find((e) => e.id === employerId);
@@ -310,6 +324,13 @@ export function JobsView({ api, profile, openCall, openQr, notify }: {
         <button type="button" className="btn btn-primary" onClick={() => openNewJob()}>+ وظيفة جديدة</button>
       </div>
 
+      <div className="status-chips" role="group" aria-label="فلترة حسب الحالة">
+        <button type="button" className={`status-chip chip-all ${status === '' ? 'active' : ''}`} onClick={() => setStatus('')}>الكل <b>{statusCounts.all}</b></button>
+        <button type="button" className={`status-chip chip-green ${status === 'متاحة' ? 'active' : ''}`} onClick={() => setStatus('متاحة')}>متاحة <b>{statusCounts['متاحة']}</b></button>
+        <button type="button" className={`status-chip chip-red ${status === 'مشغولة' ? 'active' : ''}`} onClick={() => setStatus('مشغولة')}>مشغولة <b>{statusCounts['مشغولة']}</b></button>
+        <button type="button" className={`status-chip chip-amber ${status === 'موقوفة' ? 'active' : ''}`} onClick={() => setStatus('موقوفة')}>موقوفة <b>{statusCounts['موقوفة']}</b></button>
+      </div>
+
       <div className="filters">
         <Field label="بحث">
           <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="JOB-1001 أو اسم..." />
@@ -318,6 +339,24 @@ export function JobsView({ api, profile, openCall, openQr, notify }: {
           <select value={status} onChange={(e) => setStatus(e.target.value)}>
             <option value="">كل الحالات</option>
             <option>متاحة</option><option>مشغولة</option><option>موقوفة</option>
+          </select>
+        </Field>
+        <Field label="التصنيف">
+          <select value={categoryF} onChange={(e) => setCategoryF(e.target.value)}>
+            <option value="">كل التصنيفات</option>
+            {categories.map((c) => <option key={c} value={c}>{c}</option>)}
+          </select>
+        </Field>
+        <Field label="الجنس المطلوب">
+          <select value={genderF} onChange={(e) => setGenderF(e.target.value)}>
+            <option value="">الكل</option>
+            {GENDERS.map((g) => <option key={g} value={g}>{g}</option>)}
+          </select>
+        </Field>
+        <Field label="الدوام">
+          <select value={shiftF} onChange={(e) => setShiftF(e.target.value)}>
+            <option value="">كل الأوقات</option>
+            {shifts.map((sh) => <option key={sh} value={sh}>{sh}</option>)}
           </select>
         </Field>
         <Field label="المنطقة / العنوان">
@@ -509,7 +548,16 @@ export function JobsView({ api, profile, openCall, openQr, notify }: {
           {detail.image_url && <img className="job-detail-img" src={detail.image_url} alt="" />}
 
           <div className="detail-grid">
-            <div className="detail-cell"><span className="dc-lbl">الحالة</span><span className="dc-val"><Badge tone={jobStatusTone(detail.status)}>{detail.status}</Badge></span></div>
+            <div className="detail-cell"><span className="dc-lbl">الحالة</span><span className="dc-val"><Badge tone={jobStatusTone(detail.status)}>{detail.status}</Badge></span>
+              <select value={detail.status} style={{ marginTop: 8 }} aria-label="تغيير حالة الوظيفة" onChange={(e) => {
+                const updated = { ...detail, status: e.target.value as JobStatus, updated_at: nowIso() };
+                api.saveJob(updated, profile, false);
+                setDetail(updated);
+                notify('تم تحديث حالة الوظيفة');
+              }}>
+                <option>متاحة</option><option>مشغولة</option><option>موقوفة</option>
+              </select>
+            </div>
             <div className="detail-cell"><span className="dc-lbl">التصنيف</span><span className="dc-val">{detail.category || '—'}</span></div>
             <div className="detail-cell"><span className="dc-lbl">المحافظة / المنطقة</span><span className="dc-val">{detail.area || '—'}</span></div>
             <div className="detail-cell"><span className="dc-lbl">الدوام</span><span className="dc-val">{detail.working_hours || '—'}</span></div>
