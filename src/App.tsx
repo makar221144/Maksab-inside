@@ -2,13 +2,14 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import type { FormRecord, Job, Profile } from './lib/types';
 import { supabase } from './lib/supabase';
 import { useInternalData } from './hooks/useInternalData';
-import { fmtDate, hasLocation, mapsUrl, nowIso, phoneDigits, remainingOf, uid, whatsappUrl } from './lib/utils';
+import { fmtDate, fmtMoney, hasLocation, mapsUrl, nowIso, phoneDigits, remainingOf, uid, whatsappUrl } from './lib/utils';
 import { Header, type ViewKey } from './components/Header';
 import { Dashboard } from './components/Dashboard';
 import { JobsView, jobToQr } from './components/Jobs';
 import { EmployersView } from './components/Employers';
 import { FormsView, attachmentsOf, formToQr } from './components/Forms';
 import { LogsView } from './components/Logs';
+import { AccountsView, boxNameOf, formBalance, type AccountPreset, type ReceiptPrintData, type ReportPrintData, type StatementPrintData } from './components/Accounts';
 import { CallModal, type CallTarget } from './components/CallModal';
 import { QrModal, qrText, type QrPayload } from './components/QrModal';
 import { QrImage } from './components/QrCode';
@@ -34,6 +35,9 @@ type PrintState =
   | { type: 'qr'; payload: QrPayload }
   | { type: 'form'; form: FormRecord }
   | { type: 'stickers'; jobs: Job[] }
+  | { type: 'receipt'; receipt: ReceiptPrintData }
+  | { type: 'statement'; statement: StatementPrintData }
+  | { type: 'report'; report: ReportPrintData }
   | null;
 
 export default function App() {
@@ -51,6 +55,7 @@ export default function App() {
   const [callTarget, setCallTarget] = useState<CallTarget | null>(null);
   const [qrPayload, setQrPayload] = useState<QrPayload | null>(null);
   const [phoneSearch, setPhoneSearch] = useState<string | null>(null);
+  const [accountPreset, setAccountPreset] = useState<AccountPreset | null>(null);
   const [printState, setPrintState] = useState<PrintState>(null);
   const [toast, setToast] = useState<{ msg: string; ok: boolean } | null>(null);
   const toastTimer = useRef<number | undefined>(undefined);
@@ -192,6 +197,12 @@ export default function App() {
     setPrintState({ type: 'stickers', jobs });
     window.setTimeout(() => window.print(), 400);
   };
+  const printReceipt = (r: ReceiptPrintData) => { setPrintState({ type: 'receipt', receipt: r }); window.setTimeout(() => window.print(), 300); };
+  const printStatement = (st: StatementPrintData) => { setPrintState({ type: 'statement', statement: st }); window.setTimeout(() => window.print(), 300); };
+  const printReport = (r: ReportPrintData) => { setPrintState({ type: 'report', report: r }); window.setTimeout(() => window.print(), 300); };
+  const payForForm = (f: FormRecord) => { setAccountPreset({ kind: 'form', formId: f.id }); setView('accounts'); };
+  const payForEmployer = (e: { id: string }) => { setAccountPreset({ kind: 'employer', employerId: e.id }); setView('accounts'); };
+  const chargeForEmployer = (e: { id: string }) => { setAccountPreset({ kind: 'employer', employerId: e.id, charge: true }); setView('accounts'); };
 
   /* deep link from a scanned job QR (#job=JOB-####) -> open printable sheet */
   useEffect(() => {
@@ -277,9 +288,11 @@ export default function App() {
         ) : view === 'jobs' ? (
           <JobsView api={api} profile={profile} openCall={setCallTarget} onWhatsAppCall={whatsappCall} openQr={setQrPayload} printStickers={printStickers} notify={notify} />
         ) : view === 'employers' ? (
-          <EmployersView api={api} profile={profile} openCall={setCallTarget} onWhatsAppCall={whatsappCall} notify={notify} />
+          <EmployersView api={api} profile={profile} openCall={setCallTarget} onWhatsAppCall={whatsappCall} onRegisterPayment={payForEmployer} onAddCharge={chargeForEmployer} notify={notify} />
         ) : view === 'forms' ? (
-          <FormsView api={api} profile={profile} openQr={setQrPayload} printForm={doPrintForm} notify={notify} />
+          <FormsView api={api} profile={profile} openQr={setQrPayload} printForm={doPrintForm} onRegisterPayment={payForForm} notify={notify} />
+        ) : view === 'accounts' ? (
+          <AccountsView api={api} profile={profile} preset={accountPreset} onPresetConsumed={() => setAccountPreset(null)} onPrintReceipt={printReceipt} onPrintStatement={printStatement} onPrintReport={printReport} notify={notify} />
         ) : (
           <LogsView api={api} profile={profile} openCall={setCallTarget} notify={notify} />
         )}
@@ -381,6 +394,81 @@ export default function App() {
               <p className="print-foot">امسح ملصق الوظيفة لفتح صفحة طباعتها · مكسب — الإدارة الداخلية</p>
             </div>
           )}
+          {printState?.type === 'receipt' && (() => {
+            const r = printState.receipt;
+            const pay = r.payment;
+            return (
+              <div className="print-sheet receipt-sheet">
+                <div className="print-head">
+                  <div>
+                    <div className="print-brand">مكسب — وصل قبض</div>
+                    <div className="print-sub">شركة التوظيف · نظام الإدارة الداخلية</div>
+                  </div>
+                  <div className="print-code">#{pay.receipt_no}</div>
+                </div>
+                <div className="receipt-amount">{fmtMoney(Number(pay.amount))}</div>
+                <dl className="print-kv">
+                  <div className="kv-item span2"><dt>استلمنا من</dt><dd>{r.payerLabel}</dd></div>
+                  <div className="kv-item span2"><dt>لقاء</dt><dd>{r.forLabel}</dd></div>
+                  <div className="kv-item"><dt>طريقة الدفع</dt><dd>{pay.method}</dd></div>
+                  <div className="kv-item"><dt>الصندوق</dt><dd>{boxNameOf(data, pay.cashbox_id)}</dd></div>
+                  <div className="kv-item"><dt>التاريخ</dt><dd>{fmtDate(pay.paid_at)}</dd></div>
+                  <div className="kv-item"><dt>استلمها</dt><dd>{pay.received_by_name || '—'}</dd></div>
+                  {pay.notes && <div className="kv-item span2"><dt>ملاحظات</dt><dd>{pay.notes}</dd></div>}
+                </dl>
+                <div className="receipt-foot">
+                  <QrImage value={`وصل قبض #${pay.receipt_no} — مكسب\nالمبلغ: ${fmtMoney(Number(pay.amount))}\nمن: ${r.payerLabel}\nلقاء: ${r.forLabel}\nالتاريخ: ${fmtDate(pay.paid_at)}`} size={96} />
+                  <p className="print-foot">شكراً لتعاملكم مع مكسب · تاريخ الطباعة: {fmtDate(new Date().toISOString())}</p>
+                </div>
+              </div>
+            );
+          })()}
+          {printState?.type === 'statement' && (
+            <div className="print-sheet">
+              <div className="print-head">
+                <div>
+                  <div className="print-brand">مكسب — كشف حساب</div>
+                  <div className="print-sub">{printState.statement.subtitle}</div>
+                </div>
+                <div className="print-code">{printState.statement.title}</div>
+              </div>
+              <table className="stmt-table">
+                <thead><tr><th>التاريخ</th><th>البيان</th><th>المبلغ</th><th>الرصيد</th></tr></thead>
+                <tbody>
+                  {printState.statement.rows.map((r, i) => (
+                    <tr key={i}>
+                      <td>{fmtDate(r.date)}</td>
+                      <td>{r.label}</td>
+                      <td className={r.amount >= 0 ? 't-out' : 't-in'}>{r.amount >= 0 ? `+${fmtMoney(r.amount)}` : `−${fmtMoney(-r.amount)}`}</td>
+                      <td>{fmtMoney(r.balance)}</td>
+                    </tr>
+                  ))}
+                  {printState.statement.rows.length === 0 && <tr><td colSpan={4}>لا حركات مالية</td></tr>}
+                </tbody>
+              </table>
+              <p className="stmt-closing">
+                الرصيد الختامي: {printState.statement.closing > 0 ? `عليه ${fmtMoney(printState.statement.closing)}` : printState.statement.closing < 0 ? `له ${fmtMoney(-printState.statement.closing)}` : 'مسدّد بالكامل'}
+              </p>
+              <p className="print-foot">مكسب — الإدارة الداخلية · تاريخ الطباعة: {fmtDate(new Date().toISOString())}</p>
+            </div>
+          )}
+          {printState?.type === 'report' && (
+            <div className="print-sheet">
+              <div className="print-head">
+                <div>
+                  <div className="print-brand">مكسب — {printState.report.title}</div>
+                  <div className="print-sub">شركة التوظيف · نظام الإدارة الداخلية</div>
+                </div>
+                <div className="print-code">{printState.report.rangeLabel}</div>
+              </div>
+              <dl className="print-kv">
+                {printState.report.lines.map((l) => (
+                  <div key={l.label} className={`kv-item span2 rpt-line${l.strong ? ' strong' : ''}`}><dt>{l.label}</dt><dd>{l.value}</dd></div>
+                ))}
+              </dl>
+              <p className="print-foot">تاريخ الطباعة: {fmtDate(new Date().toISOString())}</p>
+            </div>
+          )}
           {printState?.type === 'qr' && (() => {
             const pl = printState.payload;
             const job = pl.kind === 'job' ? data.jobs.find((x) => x.job_code === pl.code) ?? null : null;
@@ -477,6 +565,11 @@ export default function App() {
                     <div className="kv-item span2"><dt>الباقة</dt><dd>{f.package_type} — مسموحة: {f.allowed_opportunities} · مستخدمة: {f.used_opportunities} · متبقية: {remainingOf(f)}</dd></div>
                     <div className="kv-item"><dt>الموظف المسؤول</dt><dd>{f.assigned_employee_name || '—'}</dd></div>
                     <div className="kv-item"><dt>الحالة</dt><dd>{f.status}</dd></div>
+                    {formBalance(f, data.payments).price > 0 && (<>
+                      <div className="kv-item"><dt>سعر الاستمارة</dt><dd>{fmtMoney(formBalance(f, data.payments).price)}</dd></div>
+                      <div className="kv-item"><dt>المدفوع</dt><dd>{fmtMoney(formBalance(f, data.payments).paid)}</dd></div>
+                      <div className="kv-item"><dt>المتبقي</dt><dd>{fmtMoney(Math.max(0, formBalance(f, data.payments).remaining))}</dd></div>
+                    </>)}
                     {attachmentsOf(f).length > 0 && (
                       <div className="kv-item span2"><dt>المرفقات</dt><dd>{attachmentsOf(f).map((a) => a.name).join(' · ')}</dd></div>
                     )}

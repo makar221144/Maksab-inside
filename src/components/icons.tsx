@@ -265,3 +265,56 @@ export function CopyIcon(props: IconProps) {
     </Base>
   );
 }
+
+export function WalletIcon(props: IconProps) {
+  return (
+    <Base {...props}>
+      <path d="M20 7H5a2 2 0 0 1 0-4h14v4" />
+      <path d="M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1V8a1 1 0 0 0-1-1" />
+      <path d="M16.5 13.5h.01" />
+    </Base>
+  );
+}
+
+export function ReceiptIcon(props: IconProps) {
+  return (
+    <Base {...props}>
+      <path d="M5 3h14v18l-2.3-1.6-2.3 1.6L12 19.4 9.6 21 7.3 19.4 5 21Z" />
+      <path d="M9 8h6M9 12h6" />
+    </Base>
+  );
+}
+
+export function SwapIcon(props: IconProps) {
+  return (
+    <Base {...props}>
+      <path d="m7 4-4 4 4 4" />
+      <path d="M3 8h13" />
+      <path d="m17 20 4-4-4-4" />
+      <path d="M21 16H8" />
+    </Base>
+  );
+}
+
+export function ScaleIcon(props: IconProps) {
+  return (
+    <Base {...props}>
+      <path d="M12 3v18" />
+      <path d="M8 21h8" />
+      <path d="M4 7h16" />
+      <path d="m6 7-2.2 5.5a2.8 2.8 0 0 0 4.4 0L6 7Z" />
+      <path d="m18 7-2.2 5.5a2.8 2.8 0 0 0 4.4 0L18 7Z" />
+    </Base>
+  );
+}
+
+export function ChartIcon(props: IconProps) {
+  return (
+    <Base {...props}>
+      <path d="M3 20h18" />
+      <path d="M7 20v-6" />
+      <path d="M12 20V6" />
+      <path d="M17 20v-9" />
+    </Base>
+  );
+}

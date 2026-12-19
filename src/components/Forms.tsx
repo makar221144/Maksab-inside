@@ -1,11 +1,12 @@
 import { useMemo, useRef, useState } from 'react';
 import type { Employer, FormAttachment, FormRecord, FormStatus, Job, OpportunityStatus, Profile } from '../lib/types';
-import { downloadCsv, fmtDate, hasLocation, includesQ, inRange, mapsUrl, nextFormCode, nowIso, phoneDigits, remainingOf, uid } from '../lib/utils';
+import { downloadCsv, fmtDate, fmtMoney, hasLocation, includesQ, inRange, mapsUrl, nextFormCode, nowIso, phoneDigits, remainingOf, uid } from '../lib/utils';
 import { Badge, Drawer, EmptyState, Field, FilterBar, Modal, QuotaBar, formQuotaTone, jobStatusTone } from './ui';
 import type { useInternalData } from '../hooks/useInternalData';
 import type { QrPayload } from './QrModal';
 import { CameraIcon, PencilIcon } from './icons';
 import { CameraModal, MAX_PHOTO_BYTES, compressImageFile, photoErrorMessage } from './CameraCapture';
+import { formBalance } from './Accounts';
 
 type Api = ReturnType<typeof useInternalData>;
 
@@ -18,7 +19,7 @@ const blank = (code: string, profile: Profile): FormRecord => ({
   promoter_name: '', created_by_name: profile.full_name || profile.email, photo_url: '',
   created_by: profile.id.startsWith('demo-') ? null : profile.id,
   created_at: nowIso(), updated_at: nowIso(),
-  attachments: [], archived_at: null,
+  attachments: [], archived_at: null, form_price: 0,
 });
 
 export const attachmentsOf = (f: FormRecord): FormAttachment[] => (Array.isArray(f.attachments) ? f.attachments : []);
@@ -52,10 +53,11 @@ export function formToQr(f: FormRecord): QrPayload {
   };
 }
 
-export function FormsView({ api, profile, openQr, printForm, notify }: {
+export function FormsView({ api, profile, openQr, printForm, onRegisterPayment, notify }: {
   api: Api; profile: Profile;
   openQr: (p: QrPayload) => void;
   printForm: (f: FormRecord) => void;
+  onRegisterPayment: (f: FormRecord) => void;
   notify: (msg: string, ok?: boolean) => void;
 }) {
   const { data } = api;
@@ -84,7 +86,9 @@ export function FormsView({ api, profile, openQr, printForm, notify }: {
   const pickedJob = data.jobs.find((j) => j.id === pickJobId) ?? null;
 
   const openNewForm = () => {
-    setEditing(blank(nextFormCode(data.forms), profile));
+    const b = blank(nextFormCode(data.forms), profile);
+    b.form_price = Number(data.settings.default_form_price ?? 10000) || 0;
+    setEditing(b);
     setPickJobId('');
   };
 
@@ -130,6 +134,7 @@ export function FormsView({ api, profile, openQr, printForm, notify }: {
       created_by_name: editing.created_by_name || profile.full_name || profile.email,
       created_by: editing.created_by ?? (profile.id.startsWith('demo-') ? null : profile.id),
       remaining_opportunities: Math.max(0, editing.allowed_opportunities - editing.used_opportunities),
+      form_price: Math.max(0, Number(editing.form_price ?? 0) || 0),
       updated_at: nowIso(),
     };
     const phoneKey = phoneDigits(editing.phone);
@@ -163,7 +168,7 @@ export function FormsView({ api, profile, openQr, printForm, notify }: {
   const exportCsv = () => downloadCsv(`forms-${new Date().toISOString().slice(0, 10)}.csv`, rows.map((f) => ({
     'كود الاستمارة': f.form_code, 'الاسم': f.applicant_name, 'الهاتف': f.phone, 'المنطقة': f.area,
     'الباقة': f.package_type, 'الفرص المسموحة': f.allowed_opportunities, 'المستخدم': f.used_opportunities,
-    'المتبقي': remainingOf(f), 'الموظف المسؤول': f.assigned_employee_name, 'المجهّز': creatorName(f), 'المروّج': f.promoter_name, 'صورة الزبون': f.photo_url ? 'نعم' : 'لا', 'الحالة': f.status,
+    'المتبقي': remainingOf(f), 'سعر الاستمارة': formBalance(f, data.payments).price, 'المدفوع': formBalance(f, data.payments).paid, 'المتبقي مالياً': formBalance(f, data.payments).remaining, 'الموظف المسؤول': f.assigned_employee_name, 'المجهّز': creatorName(f), 'المروّج': f.promoter_name, 'صورة الزبون': f.photo_url ? 'نعم' : 'لا', 'الحالة': f.status,
     'التاريخ': fmtDate(f.created_at),
   })));
 
@@ -265,6 +270,9 @@ export function FormsView({ api, profile, openQr, printForm, notify }: {
                 <div className="hm"><span className="hm-l">الموظف المسؤول</span><span>{f.assigned_employee_name || '—'}</span></div>
                 <div className="hm"><span className="hm-l">المجهّز / المروّج</span><span>{creatorName(f)}{f.promoter_name && <span className="sub">المروّج: {f.promoter_name}</span>}</span></div>
                 <div className="hm"><span className="hm-l">الحالة</span><Badge tone={formQuotaTone(remainingOf(f))}>{f.status}</Badge></div>
+                {formBalance(f, data.payments).price > 0 && (
+                  <div className="hm"><span className="hm-l">الدفع</span>{(() => { const fb = formBalance(f, data.payments); return fb.remaining <= 0 ? <Badge tone="green">مدفوعة بالكامل</Badge> : fb.paid > 0 ? <Badge tone="amber">جزئي — متبقي {fmtMoney(fb.remaining)}</Badge> : <Badge tone="red">غير مدفوعة — {fmtMoney(fb.remaining)}</Badge>; })()}</div>
+                )}
                 <div className="hm"><span className="hm-l">تاريخ الإنشاء</span><span>{fmtDate(f.created_at)}</span></div>
               </div>
               <div className="hcard-actions">
@@ -394,6 +402,9 @@ export function FormsView({ api, profile, openQr, printForm, notify }: {
               <Field label="الفرص المسموحة">
                 <input type="number" min={0} value={editing.allowed_opportunities} onChange={(e) => setEditing({ ...editing, allowed_opportunities: Math.max(0, Number(e.target.value) || 0) })} />
               </Field>
+              <Field label="سعر الاستمارة (د.ع)" hint="المبلغ المستحق على الزبون — يُتابع بقسم الحسابات">
+                <input type="number" min={0} step={250} inputMode="numeric" value={editing.form_price ?? 0} onChange={(e) => setEditing({ ...editing, form_price: Math.max(0, Number(e.target.value) || 0) })} />
+              </Field>
               <Field label="الموظف المسؤول">
                 <select value={editing.assigned_employee_id ?? ''} onChange={(e) => {
                   const p = data.profiles.find((x) => x.id === e.target.value);
@@ -462,6 +473,7 @@ export function FormsView({ api, profile, openQr, printForm, notify }: {
           onClose={() => setDetailId(null)}
           onAssign={() => setAssignFor(detail)}
           onPrint={() => printForm(detail)}
+          onPay={() => onRegisterPayment(detail)}
           onQr={() => openQr(formToQr(detail))}
           notify={notify}
         />
@@ -502,9 +514,9 @@ export function FormsView({ api, profile, openQr, printForm, notify }: {
   );
 }
 
-function FormDetail({ api, profile, form, onClose, onAssign, onPrint, onQr, notify }: {
+function FormDetail({ api, profile, form, onClose, onAssign, onPay, onPrint, onQr, notify }: {
   api: Api; profile: Profile; form: FormRecord;
-  onClose: () => void; onAssign: () => void; onPrint: () => void; onQr: () => void;
+  onClose: () => void; onAssign: () => void; onPay: () => void; onPrint: () => void; onQr: () => void;
   notify: (m: string, ok?: boolean) => void;
 }) {
   const { data } = api;
@@ -514,6 +526,7 @@ function FormDetail({ api, profile, form, onClose, onAssign, onPrint, onQr, noti
     || '—';
   const opps = data.opportunities.filter((o) => o.form_id === form.id);
   const remaining = remainingOf(form);
+  const fb = formBalance(form, data.payments);
   const jobLabel = (id: string | null) => {
     const j = data.jobs.find((x) => x.id === id);
     return j ? `${j.job_code} — ${j.title} (${j.employer_name})` : id ? 'وظيفة محذوفة' : 'بدون وظيفة';
@@ -542,6 +555,11 @@ function FormDetail({ api, profile, form, onClose, onAssign, onPrint, onQr, noti
         <dt>المروّج</dt><dd>{form.promoter_name || '—'}</dd>
         <dt>أنشئت</dt><dd>{fmtDate(form.created_at)}</dd>
         <dt>ملاحظات</dt><dd>{form.notes || '—'}</dd>
+        {fb.price > 0 && (<>
+          <dt>سعر الاستمارة</dt><dd>{fmtMoney(fb.price)}</dd>
+          <dt>المدفوع</dt><dd><span className="acc-amount-in">{fmtMoney(fb.paid)}</span></dd>
+          <dt>المتبقي</dt><dd><strong className={fb.remaining > 0 ? 'acc-amount-out' : 'acc-amount-in'}>{fmtMoney(Math.max(0, fb.remaining))}</strong></dd>
+        </>)}
       </dl>
 
       {attachmentsOf(form).length > 0 && (
@@ -636,6 +654,7 @@ function FormDetail({ api, profile, form, onClose, onAssign, onPrint, onQr, noti
         <button type="button" className="btn btn-primary" onClick={onAssign} disabled={remaining <= 0 && profile.role !== 'manager'}>
           + إسناد فرصة جديدة
         </button>
+        {fb.price > 0 && <button type="button" className="btn btn-gold" onClick={onPay}>تسجيل دفعة</button>}
         <button type="button" className="btn" onClick={onQr}>QR</button>
         <button type="button" className="btn" onClick={onPrint}>طباعة الاستمارة</button>
         <button type="button" className="btn" onClick={onClose}>إغلاق</button>

@@ -138,3 +138,8 @@ export function callsThisMonthFor(
 export function remainingOf(f: { allowed_opportunities: number; used_opportunities: number }) {
   return Math.max(0, f.allowed_opportunities - f.used_opportunities);
 }
+
+export const fmtMoney = (n?: number | null): string =>
+  `${new Intl.NumberFormat('en-US').format(Math.round(Number(n ?? 0) || 0))} د.ع`;
+
+export const dayKeyOf = (iso?: string | null): string => (iso ?? '').slice(0, 10);
