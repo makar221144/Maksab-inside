@@ -229,6 +229,15 @@ export function ExternalLinkIcon(props: IconProps) {
   );
 }
 
+export function CameraIcon(props: IconProps) {
+  return (
+    <Base {...props}>
+      <path d="M3.5 8.5A1.5 1.5 0 0 1 5 7h1.7l1.6-2.2a1.5 1.5 0 0 1 1.2-.8h5a1.5 1.5 0 0 1 1.2.8L17.3 7H19a1.5 1.5 0 0 1 1.5 1.5V18a1.5 1.5 0 0 1-1.5 1.5H5A1.5 1.5 0 0 1 3.5 18z" />
+      <circle cx="12" cy="13.2" r="3.4" />
+    </Base>
+  );
+}
+
 export function CopyIcon(props: IconProps) {
   return (
     <Base {...props}>
