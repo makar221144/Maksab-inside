@@ -51,6 +51,7 @@ export interface Job {
   latitude: number | null;
   longitude: number | null;
   status: JobStatus;
+  archived_at?: string | null;
   image_url: string;
   gender_required: string;
   vacancies: number;
@@ -64,6 +65,13 @@ export interface Job {
 }
 
 export type FormStatus = 'جديدة' | 'قيد المتابعة' | 'تم التوظيف' | 'ملغاة' | 'موقوفة';
+
+export interface FormAttachment {
+  name: string;
+  url: string;
+  kind: 'image' | 'pdf' | 'file';
+  size?: number;
+}
 
 export interface FormRecord {
   id: string;
@@ -90,6 +98,8 @@ export interface FormRecord {
   promoter_name: string;
   created_by_name: string;
   photo_url: string;
+  attachments?: FormAttachment[];
+  archived_at?: string | null;
   created_by?: string | null;
   created_at: string;
   updated_at: string;
@@ -114,6 +124,7 @@ export interface FormOpportunity {
   is_quota_override: boolean;
   override_reason: string;
   notes: string;
+  next_follow_up_at?: string | null;
   created_at: string;
   updated_at: string;
 }

@@ -12,7 +12,7 @@ type Api = ReturnType<typeof useInternalData>;
 const blank = (code: string): Job => ({
   id: uid(), job_code: code, title: '', category: '', description: '', requirements: '',
   salary_text: '', working_hours: '', employer_id: null, employer_name: '', employer_phone: '',
-  area: '', address_text: '', location_url: '', latitude: null, longitude: null, status: 'متاحة',
+  area: '', address_text: '', location_url: '', latitude: null, longitude: null, status: 'متاحة', archived_at: null,
   image_url: '', gender_required: 'لا فرق', vacancies: 1, interview_place: '',
   last_contacted_at: null, calls_this_month: 0, calls_month_key: '', created_at: nowIso(), updated_at: nowIso(),
 });
@@ -161,11 +161,20 @@ function JobImageEditor({ state, setState }: { state: JobImgState | null; setSta
   );
 }
 
-export function JobsView({ api, profile, openCall, onWhatsAppCall, openQr, notify }: {
+function waTemplatesFor(j: Job) {
+  return [
+    { label: 'دعوة مقابلة', text: `السلام عليكم، معك فريق مكسب للتوظيف. بخصوص وظيفة «${j.title}» (${j.job_code}): ندعوكم لحضور مقابلة مع المرشحين. يرجى تأكيد الموعد المناسب لكم.` },
+    { label: 'طلب مستمسكات', text: `السلام عليكم، بخصوص وظيفة «${j.title}» (${j.job_code}): يرجى إرسال المستمسكات المطلوبة للمرشحين (البطاقة الموحدة والشهادة الدراسية) لاستكمال إجراءات التوظيف.` },
+    { label: 'تأكيد استلام', text: `السلام عليكم، تم استلام طلبكم بخصوص وظيفة «${j.title}» (${j.job_code}) والاحتفاظ به، وسنتواصل معكم فور توفر مرشحين مناسبين.` },
+  ];
+}
+
+export function JobsView({ api, profile, openCall, onWhatsAppCall, openQr, printStickers, notify }: {
   api: Api; profile: Profile;
   openCall: (t: CallTarget) => void;
-  onWhatsAppCall: (t: CallTarget) => void;
+  onWhatsAppCall: (t: CallTarget, text?: string, note?: string) => void;
   openQr: (p: QrPayload) => void;
+  printStickers: (jobs: Job[]) => void;
   notify: (msg: string, ok?: boolean) => void;
 }) {
   const { data } = api;
@@ -181,7 +190,8 @@ export function JobsView({ api, profile, openCall, onWhatsAppCall, openQr, notif
   const [from, setFrom] = useState('');
   const [to, setTo] = useState('');
   const [showFilters, setShowFilters] = useState(false);
-  const advancedActive = [categoryF, genderF, shiftF, area, from, to].filter(Boolean).length + (locFilter !== 'all' ? 1 : 0) + (callFilter !== 'all' ? 1 : 0);
+  const [showArchived, setShowArchived] = useState(false);
+  const advancedActive = [categoryF, genderF, shiftF, area, from, to].filter(Boolean).length + (locFilter !== 'all' ? 1 : 0) + (callFilter !== 'all' ? 1 : 0) + (showArchived ? 1 : 0);
   const [editing, setEditing] = useState<Job | null>(null);
   const [jobImg, setJobImg] = useState<JobImgState | null>(null);
   const [salaryMin, setSalaryMin] = useState('');
@@ -231,6 +241,7 @@ export function JobsView({ api, profile, openCall, onWhatsAppCall, openQr, notif
   }), [data.jobs]);
 
   const rows = useMemo(() => data.jobs.filter((j) => {
+    if (!showArchived && j.archived_at) return false;
     if (q && !(includesQ(j.title, q) || includesQ(j.job_code, q) || includesQ(j.employer_phone, q) || includesQ(j.employer_name, q) || includesQ(j.category, q) || includesQ(j.area, q) || includesQ(j.address_text, q) || includesQ(j.salary_text, q) || includesQ(j.requirements, q))) return false;
     if (status && j.status !== status) return false;
     if (categoryF && j.category !== categoryF) return false;
@@ -245,7 +256,7 @@ export function JobsView({ api, profile, openCall, onWhatsAppCall, openQr, notif
     if (callFilter === 'called' && c === 0) return false;
     if (!inRange(j.created_at, from, to)) return false;
     return true;
-  }), [data.jobs, data.callLogs, q, status, categoryF, genderF, shiftF, area, locFilter, callFilter, from, to]);
+  }), [data.jobs, data.callLogs, q, status, categoryF, genderF, shiftF, area, locFilter, callFilter, showArchived, from, to]);
 
   const applyEmployer = (job: Job, employerId: string): Job => {
     const emp = data.employers.find((e) => e.id === employerId);
@@ -324,6 +335,7 @@ export function JobsView({ api, profile, openCall, onWhatsAppCall, openQr, notif
         <h2>الوظائف ({rows.length})</h2>
         <div className="spacer" />
         <button type="button" className="btn" onClick={exportCsv} disabled={!rows.length}>تصدير CSV</button>
+        <button type="button" className="btn" onClick={() => printStickers(rows.slice(0, 8))} disabled={!rows.length}>طباعة ملصقات QR</button>
         <button type="button" className="btn btn-primary" onClick={() => openNewJob()}>+ وظيفة جديدة</button>
       </div>
 
@@ -380,6 +392,12 @@ export function JobsView({ api, profile, openCall, onWhatsAppCall, openQr, notif
             <option value="called">تم الاتصال هذا الشهر</option>
           </select>
         </Field>
+        <Field label="المؤرشفة">
+          <select value={showArchived ? 'yes' : 'no'} onChange={(e) => setShowArchived(e.target.value === 'yes')}>
+            <option value="no">إخفاء المؤرشفة</option>
+            <option value="yes">إظهار المؤرشفة</option>
+          </select>
+        </Field>
         <Field label="من تاريخ"><input type="date" value={from} onChange={(e) => setFrom(e.target.value)} /></Field>
         <Field label="إلى تاريخ"><input type="date" value={to} onChange={(e) => setTo(e.target.value)} /></Field>
       </FilterBar>
@@ -394,7 +412,7 @@ export function JobsView({ api, profile, openCall, onWhatsAppCall, openQr, notif
             const c = callsThisMonthFor(data.callLogs, 'job_id', j.id);
             const tone = jobStatusTone(j.status);
             return (
-              <article key={j.id} className={`job-card${c === 0 && j.status === 'متاحة' ? ' job-card-warn' : ''}`}>
+              <article key={j.id} className={`job-card${c === 0 && j.status === 'متاحة' ? ' job-card-warn' : ''}${j.archived_at ? ' is-archived' : ''}`}>
                 <div className="job-card-media">
                   {j.image_url
                     ? <img src={j.image_url} alt="" loading="lazy" />
@@ -439,6 +457,9 @@ export function JobsView({ api, profile, openCall, onWhatsAppCall, openQr, notif
                       notify(ok ? 'تم نسخ اللوكيشن والتفاصيل' : 'تعذّر النسخ', ok);
                     }}>نسخ التفاصيل</button>
                     <button type="button" className="btn btn-lapis btn-sm" onClick={() => openEditJob(j)}><PencilIcon size={13} /> تعديل</button>
+                    {j.archived_at
+                      ? <button type="button" className="btn btn-sm" onClick={() => { api.saveJob({ ...j, archived_at: null, updated_at: nowIso() }, profile, false); notify('تمت استعادة الوظيفة'); }}>استعادة</button>
+                      : <button type="button" className="btn btn-sm" onClick={() => { api.saveJob({ ...j, archived_at: nowIso(), updated_at: nowIso() }, profile, false); notify('تمت أرشفة الوظيفة'); }}>أرشفة</button>}
                     {isManager && <button type="button" className="btn btn-danger btn-sm" onClick={() => setConfirmDelete(j)}>حذف</button>}
                   </div>
                 </div>
@@ -662,11 +683,21 @@ export function JobsView({ api, profile, openCall, onWhatsAppCall, openQr, notif
             ))}
           </div>
 
+          <h4 className="section-title">رسائل واتساب جاهزة</h4>
+          <div className="wa-templates">
+            {waTemplatesFor(detail).map((t) => (
+              <button key={t.label} type="button" className="btn btn-sm btn-wa-outline" onClick={() => onWhatsAppCall({ jobId: detail.id, job: detail, employerId: detail.employer_id }, t.text, `قالب واتساب: ${t.label}`)}>{t.label}</button>
+            ))}
+          </div>
+
           <div className="form-actions">
             <button type="button" className="btn btn-lapis" onClick={() => { setDetail(null); openEditJob(detail); }}><PencilIcon size={15} /> تعديل الوظيفة</button>
             <button type="button" className="btn btn-whatsapp" onClick={() => onWhatsAppCall({ jobId: detail.id, job: detail, employerId: detail.employer_id })}><PhoneIcon size={15} /> اتصال واتساب</button>
             <button type="button" className="btn" onClick={() => { openCall({ jobId: detail.id, job: detail, employerId: detail.employer_id }); setDetail(null); }}>تسجيل نتيجة مكالمة</button>
             <button type="button" className="btn" onClick={() => openQr(jobToQr(detail))}>عرض QR</button>
+            {detail.archived_at
+              ? <button type="button" className="btn" onClick={() => { api.saveJob({ ...detail, archived_at: null, updated_at: nowIso() }, profile, false); notify('تمت استعادة الوظيفة'); setDetail({ ...detail, archived_at: null }); }}>استعادة الوظيفة</button>
+              : <button type="button" className="btn" onClick={() => { api.saveJob({ ...detail, archived_at: nowIso(), updated_at: nowIso() }, profile, false); notify('تمت أرشفة الوظيفة'); setDetail(null); }}>أرشفة الوظيفة</button>}
             {isManager && (
               <button type="button" className="btn btn-danger" onClick={() => { setDetail(null); setConfirmDelete(detail); }}>حذف</button>
             )}

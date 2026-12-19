@@ -22,10 +22,18 @@ function empMapUrl(e: Employer): string {
   return q ? `https://www.google.com/maps?q=${encodeURIComponent(q)}&z=14&output=embed` : '';
 }
 
+function waTemplatesForEmployer(e: Employer) {
+  return [
+    { label: 'دعوة مقابلة', text: `السلام عليكم ${e.name}، معك فريق مكسب للتوظيف. بخصوص الوظائف الشاغرة لديكم: ندعوكم لحضور مقابلة مع المرشحين. يرجى تأكيد الموعد المناسب لكم.` },
+    { label: 'طلب مستمسكات', text: `السلام عليكم ${e.name}، يرجى إرسال المستمسكات المطلوبة لاستكمال إجراءات التوظيف للمرشحين.` },
+    { label: 'تأكيد استلام', text: `السلام عليكم ${e.name}، تم استلام طلبكم والاحتفاظ ببياناتكم، وسنتواصل معكم فور توفر مرشحين مناسبين لوظائفكم.` },
+  ];
+}
+
 export function EmployersView({ api, profile, openCall, onWhatsAppCall, notify }: {
   api: Api; profile: Profile;
   openCall: (t: CallTarget) => void;
-  onWhatsAppCall: (t: CallTarget) => void;
+  onWhatsAppCall: (t: CallTarget, text?: string, note?: string) => void;
   notify: (msg: string, ok?: boolean) => void;
 }) {
   const { data } = api;
@@ -258,6 +266,13 @@ export function EmployersView({ api, profile, openCall, onWhatsAppCall, notify }
                 <strong>{c.outcome}</strong> <span className="sub">{fmtDate(c.contacted_at)} · {c.caller_name}</span>
                 {c.notes && <p>{c.notes}</p>}
               </div>
+            ))}
+          </div>
+
+          <h4 className="section-title">رسائل واتساب جاهزة</h4>
+          <div className="wa-templates">
+            {waTemplatesForEmployer(detail).map((t) => (
+              <button key={t.label} type="button" className="btn btn-sm btn-wa-outline" onClick={() => onWhatsAppCall({ employerId: detail.id, employer: detail }, t.text, `قالب واتساب: ${t.label}`)}>{t.label}</button>
             ))}
           </div>
 

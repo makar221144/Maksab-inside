@@ -40,6 +40,8 @@ export function inRange(iso: string | null | undefined, from?: string, to?: stri
   return true;
 }
 
+export const phoneDigits = (s?: string | null) => (s ?? '').replace(/\D/g, '');
+
 export const norm = (s?: string | null) => (s ?? '').toString().trim().toLowerCase();
 export const includesQ = (hay: string, q: string) => norm(hay).includes(norm(q));
 

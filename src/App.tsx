@@ -2,17 +2,18 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import type { FormRecord, Job, Profile } from './lib/types';
 import { supabase } from './lib/supabase';
 import { useInternalData } from './hooks/useInternalData';
-import { fmtDate, hasLocation, mapsUrl, nowIso, remainingOf, uid, whatsappUrl } from './lib/utils';
+import { fmtDate, hasLocation, mapsUrl, nowIso, phoneDigits, remainingOf, uid, whatsappUrl } from './lib/utils';
 import { Header, type ViewKey } from './components/Header';
 import { Dashboard } from './components/Dashboard';
 import { JobsView, jobToQr } from './components/Jobs';
 import { EmployersView } from './components/Employers';
-import { FormsView, formToQr } from './components/Forms';
+import { FormsView, attachmentsOf, formToQr } from './components/Forms';
 import { LogsView } from './components/Logs';
 import { CallModal, type CallTarget } from './components/CallModal';
 import { QrModal, qrText, type QrPayload } from './components/QrModal';
 import { QrImage } from './components/QrCode';
 import { LoginScreen } from './components/Login';
+import { Modal } from './components/ui';
 import { createPortal } from 'react-dom';
 
 const DEMO_PROFILE_KEY = 'maksab.demo.profile.v1';
@@ -32,6 +33,7 @@ const DEMO_PROFILES: Record<'manager' | 'employee', Profile> = {
 type PrintState =
   | { type: 'qr'; payload: QrPayload }
   | { type: 'form'; form: FormRecord }
+  | { type: 'stickers'; jobs: Job[] }
   | null;
 
 export default function App() {
@@ -48,6 +50,7 @@ export default function App() {
   const [theme, setTheme] = useState<string>(() => localStorage.getItem(THEME_KEY) || 'light');
   const [callTarget, setCallTarget] = useState<CallTarget | null>(null);
   const [qrPayload, setQrPayload] = useState<QrPayload | null>(null);
+  const [phoneSearch, setPhoneSearch] = useState<string | null>(null);
   const [printState, setPrintState] = useState<PrintState>(null);
   const [toast, setToast] = useState<{ msg: string; ok: boolean } | null>(null);
   const toastTimer = useRef<number | undefined>(undefined);
@@ -131,6 +134,8 @@ export default function App() {
 
   /* ---------------- QR lookup & print ---------------- */
   const qrLookup = (raw: string) => {
+    const digits = raw.replace(/\D/g, '');
+    if (digits.length >= 9 && /^[+0-9\s-]+$/.test(raw.trim())) { setPhoneSearch(digits); return; }
     const code = raw.trim().toUpperCase();
     const job = data.jobs.find((j) => j.job_code.toUpperCase() === code);
     if (job) { setQrPayload(jobToQr(job)); return; }
@@ -148,14 +153,14 @@ export default function App() {
     setPrintState({ type: 'qr', payload: p });
     window.setTimeout(() => window.print(), 700);
   };
-  const whatsappCall = (target: CallTarget) => {
+  const whatsappCall = (target: CallTarget, customText?: string, customNote?: string) => {
     if (!profile) return;
     const job = target.job ?? (target.jobId ? data.jobs.find((j) => j.id === target.jobId) ?? null : null);
     const employer = target.employer
       ?? (target.employerId ? data.employers.find((e) => e.id === target.employerId) ?? null : null)
       ?? (job?.employer_id ? data.employers.find((e) => e.id === job.employer_id) ?? null : null);
     const phone = employer?.phone || job?.employer_phone || '';
-    const url = whatsappUrl(phone, job ? `السلام عليكم، بخصوص وظيفة «${job.title}» (${job.job_code})` : undefined);
+    const url = whatsappUrl(phone, customText ?? (job ? `السلام عليكم، بخصوص وظيفة «${job.title}» (${job.job_code})` : undefined));
     if (!url) {
       notify('لا يوجد رقم هاتف صالح لهذا صاحب العمل — سجّل المكالمة يدوياً', false);
       setCallTarget(target);
@@ -172,7 +177,7 @@ export default function App() {
       caller_name: profile.full_name || profile.email,
       contacted_at: when,
       outcome: 'تواصل واتساب',
-      notes: job ? `فتح محادثة واتساب بخصوص ${job.job_code} — ${job.title}` : 'فتح محادثة واتساب مع صاحب العمل',
+      notes: customNote ?? (job ? `فتح محادثة واتساب بخصوص ${job.job_code} — ${job.title}` : 'فتح محادثة واتساب مع صاحب العمل'),
       created_at: when,
       updated_at: when,
     }, profile);
@@ -182,6 +187,10 @@ export default function App() {
   const doPrintForm = (f: FormRecord) => {
     setPrintState({ type: 'form', form: f });
     window.setTimeout(() => window.print(), 250);
+  };
+  const printStickers = (jobs: Job[]) => {
+    setPrintState({ type: 'stickers', jobs });
+    window.setTimeout(() => window.print(), 400);
   };
 
   /* deep link from a scanned job QR (#job=JOB-####) -> open printable sheet */
@@ -210,6 +219,15 @@ export default function App() {
   }
 
   const syncErrors = api.pending.filter((p) => p.lastError);
+  const phoneMatchForms = phoneSearch
+    ? data.forms.filter((f) => !f.archived_at && (phoneDigits(f.phone).includes(phoneSearch) || phoneDigits(f.phone2).includes(phoneSearch)))
+    : [];
+  const phoneMatchEmployers = phoneSearch
+    ? data.employers.filter((e) => phoneDigits(e.phone).includes(phoneSearch) || phoneDigits(e.phone2).includes(phoneSearch))
+    : [];
+  const phoneMatchCalls = phoneSearch
+    ? data.callLogs.filter((c) => phoneMatchEmployers.some((e) => e.id === c.employer_id)).slice(0, 5)
+    : [];
 
   return (
     <div className="app-shell">
@@ -257,7 +275,7 @@ export default function App() {
             openQrForm={(id) => { const f = data.forms.find((x) => x.id === id); if (f) setQrPayload(formToQr(f)); }}
           />
         ) : view === 'jobs' ? (
-          <JobsView api={api} profile={profile} openCall={setCallTarget} onWhatsAppCall={whatsappCall} openQr={setQrPayload} notify={notify} />
+          <JobsView api={api} profile={profile} openCall={setCallTarget} onWhatsAppCall={whatsappCall} openQr={setQrPayload} printStickers={printStickers} notify={notify} />
         ) : view === 'employers' ? (
           <EmployersView api={api} profile={profile} openCall={setCallTarget} onWhatsAppCall={whatsappCall} notify={notify} />
         ) : view === 'forms' ? (
@@ -278,6 +296,59 @@ export default function App() {
         <QrModal payload={qrPayload} onClose={() => setQrPayload(null)} onPrint={doPrint} />
       )}
 
+      {phoneSearch && (
+        <Modal title={`نتائج البحث عن الرقم ${phoneSearch}`} onClose={() => setPhoneSearch(null)} wide>
+          {phoneMatchForms.length === 0 && phoneMatchEmployers.length === 0 && phoneMatchCalls.length === 0 && (
+            <p className="sub">لا نتائج مطابقة لهذا الرقم.</p>
+          )}
+          {phoneMatchForms.length > 0 && (
+            <>
+              <h4 className="section-title">استمارات ({phoneMatchForms.length})</h4>
+              <div className="list-stack">
+                {phoneMatchForms.map((f) => (
+                  <div key={f.id} className="mini-card row-between">
+                    <div>
+                      <span className="mono">{f.form_code}</span> — <strong>{f.applicant_name}</strong>
+                      <span className="sub">{f.phone} · المتبقي {remainingOf(f)} من {f.allowed_opportunities} فرص</span>
+                    </div>
+                    <button type="button" className="btn btn-sm" onClick={() => { setPhoneSearch(null); setView('forms'); }}>فتح الاستمارات</button>
+                  </div>
+                ))}
+              </div>
+            </>
+          )}
+          {phoneMatchEmployers.length > 0 && (
+            <>
+              <h4 className="section-title">أصحاب عمل ({phoneMatchEmployers.length})</h4>
+              <div className="list-stack">
+                {phoneMatchEmployers.map((e) => (
+                  <div key={e.id} className="mini-card row-between">
+                    <div>
+                      <strong>{e.name}</strong>
+                      <span className="sub mono" dir="ltr">{e.phone} · {e.area || '—'}</span>
+                    </div>
+                    <button type="button" className="btn btn-whatsapp btn-sm" onClick={() => whatsappCall({ employerId: e.id, employer: e })}>واتساب</button>
+                  </div>
+                ))}
+              </div>
+            </>
+          )}
+          {phoneMatchCalls.length > 0 && (
+            <>
+              <h4 className="section-title">أحدث مكالماتهم</h4>
+              <div className="list-stack">
+                {phoneMatchCalls.map((c) => (
+                  <div key={c.id} className="mini-card">
+                    <strong>{c.outcome}</strong> <span className="sub">{fmtDate(c.contacted_at)} · {c.caller_name}</span>
+                    {c.notes && <p style={{ margin: '4px 0 0' }}>{c.notes}</p>}
+                  </div>
+                ))}
+              </div>
+            </>
+          )}
+        </Modal>
+      )}
+
       {toast && (
         <div className={`toast no-print ${toast.ok ? 'toast-ok' : 'toast-error'}`} role="status">{toast.msg}</div>
       )}
@@ -285,6 +356,31 @@ export default function App() {
       {/* ---- print-only sheets (portaled so ONLY the sheet prints) ---- */}
       {createPortal(
         <div className="print-area" aria-hidden>
+          {printState?.type === 'stickers' && (
+            <div className="print-sheet">
+              <div className="print-head">
+                <div>
+                  <div className="print-brand">مكسب — ملصقات وظائف</div>
+                  <div className="print-sub">شركة التوظيف · نظام الإدارة الداخلية</div>
+                </div>
+                <div className="print-code">{printState.jobs.length} ملصقات</div>
+              </div>
+              <div className="sticker-grid">
+                {printState.jobs.map((j) => (
+                  <div key={j.id} className="sticker">
+                    <QrImage value={qrText(jobToQr(j))} size={92} />
+                    <div className="sticker-info">
+                      <strong>{j.title}</strong>
+                      <span className="mono">{j.job_code}</span>
+                      <span>{j.salary_text || '—'}</span>
+                      <span>{j.employer_name || '—'} · {j.area || '—'}</span>
+                    </div>
+                  </div>
+                ))}
+              </div>
+              <p className="print-foot">امسح ملصق الوظيفة لفتح صفحة طباعتها · مكسب — الإدارة الداخلية</p>
+            </div>
+          )}
           {printState?.type === 'qr' && (() => {
             const pl = printState.payload;
             const job = pl.kind === 'job' ? data.jobs.find((x) => x.job_code === pl.code) ?? null : null;
@@ -381,6 +477,9 @@ export default function App() {
                     <div className="kv-item span2"><dt>الباقة</dt><dd>{f.package_type} — مسموحة: {f.allowed_opportunities} · مستخدمة: {f.used_opportunities} · متبقية: {remainingOf(f)}</dd></div>
                     <div className="kv-item"><dt>الموظف المسؤول</dt><dd>{f.assigned_employee_name || '—'}</dd></div>
                     <div className="kv-item"><dt>الحالة</dt><dd>{f.status}</dd></div>
+                    {attachmentsOf(f).length > 0 && (
+                      <div className="kv-item span2"><dt>المرفقات</dt><dd>{attachmentsOf(f).map((a) => a.name).join(' · ')}</dd></div>
+                    )}
                     <div className="kv-item"><dt>المجهّز</dt><dd>{f.created_by_name || '—'}</dd></div>
                     <div className="kv-item"><dt>المروّج</dt><dd>{f.promoter_name || '—'}</dd></div>
                     {f.notes && <div className="kv-item span2"><dt>ملاحظات</dt><dd>{f.notes}</dd></div>}

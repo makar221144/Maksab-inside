@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import type { Profile } from '../lib/types';
-import { callsThisMonthFor, fmtDate, isThisMonth, monthKey } from '../lib/utils';
+import { callsThisMonthFor, downloadCsv, fmtDate, hasLocation, isThisMonth, monthKey } from '../lib/utils';
 import { Badge, CallMonthBadge, QuotaBar } from './ui';
 import type { useInternalData } from '../hooks/useInternalData';
 import type { ViewKey } from './Header';
@@ -29,6 +29,13 @@ function CountUp({ value }: { value: number }) {
   return <>{n}</>;
 }
 
+function nowIsoDateKey(): string {
+  const d = new Date();
+  const m = `${d.getMonth() + 1}`.padStart(2, '0');
+  const day = `${d.getDate()}`.padStart(2, '0');
+  return `${d.getFullYear()}-${m}-${day}`;
+}
+
 export function Dashboard({ api, profile, go, onWhatsAppCall, openQrJob, openQrForm }: {
   api: Api;
   profile: Profile;
@@ -50,6 +57,34 @@ export function Dashboard({ api, profile, go, onWhatsAppCall, openQrJob, openQrF
   const recentCalls = [...data.callLogs]
     .sort((a, b) => b.contacted_at.localeCompare(a.contacted_at))
     .slice(0, 6);
+
+  const todayKey = nowIsoDateKey();
+  const dueFollowUps = data.opportunities
+    .filter((o) => o.next_follow_up_at && o.status === 'مُسندة' && o.next_follow_up_at.slice(0, 10) <= todayKey)
+    .sort((a, b) => (a.next_follow_up_at ?? '').localeCompare(b.next_follow_up_at ?? ''));
+  const fourteenDaysAgo = new Date(Date.now() - 14 * 86400000).toISOString();
+  const qualityAlerts = [
+    { label: 'وظائف متاحة بلا لوكيشن', n: data.jobs.filter((j) => !j.archived_at && j.status === 'متاحة' && !hasLocation(j)).length, view: 'jobs' as ViewKey },
+    { label: 'وظائف متاحة بلا صورة', n: data.jobs.filter((j) => !j.archived_at && j.status === 'متاحة' && !j.image_url).length, view: 'jobs' as ViewKey },
+    { label: 'أصحاب عمل بلا هاتف ثانٍ', n: data.employers.filter((e) => !e.phone2).length, view: 'employers' as ViewKey },
+    { label: 'وظائف متاحة لم يُتصل بها منذ أكثر من 14 يوم', n: data.jobs.filter((j) => !j.archived_at && j.status === 'متاحة' && (!j.last_contacted_at || j.last_contacted_at < fourteenDaysAgo)).length, view: 'jobs' as ViewKey },
+  ].filter((x) => x.n > 0);
+  const weekAgoIso = new Date(Date.now() - 7 * 86400000).toISOString();
+  const weekStats = {
+    calls: data.callLogs.filter((c) => c.contacted_at >= weekAgoIso).length,
+    forms: data.forms.filter((f) => f.created_at >= weekAgoIso).length,
+    opps: data.opportunities.filter((o) => o.created_at >= weekAgoIso).length,
+    jobs: data.jobs.filter((j) => j.created_at >= weekAgoIso).length,
+  };
+  const exportWeek = () => downloadCsv(`weekly-report-${todayKey}.csv`, [
+    { المؤشر: 'مكالمات مسجلة (آخر 7 أيام)', العدد: weekStats.calls },
+    { المؤشر: 'استمارات جديدة', العدد: weekStats.forms },
+    { المؤشر: 'فرص مسندة', العدد: weekStats.opps },
+    { المؤشر: 'وظائف جديدة', العدد: weekStats.jobs },
+    { المؤشر: 'متابعات مستحقة الآن', العدد: dueFollowUps.length },
+    { المؤشر: 'وظائف متاحة الآن', العدد: availableJobs.length },
+  ]);
+  const formOf = (id: string) => data.forms.find((f) => f.id === id);
 
   const todayLong = new Intl.DateTimeFormat('ar-IQ', {
     weekday: 'long', day: 'numeric', month: 'long', year: 'numeric',
@@ -98,6 +133,67 @@ export function Dashboard({ api, profile, go, onWhatsAppCall, openQrJob, openQrF
             </span>
           </div>
         ))}
+      </div>
+
+      {dueFollowUps.length > 0 && (
+        <section className="card dash-alert-card">
+          <div className="panel-head">
+            <span className="panel-ico red" aria-hidden><PhoneIcon size={20} /></span>
+            <h3>متابعات مستحقة ({dueFollowUps.length})</h3>
+            <span className="spacer" />
+            <button type="button" className="btn btn-ghost btn-sm" onClick={() => go('forms')}>كل الاستمارات</button>
+          </div>
+          <div className="list-stack">
+            {dueFollowUps.slice(0, 6).map((o) => {
+              const f = formOf(o.form_id);
+              const late = (o.next_follow_up_at ?? '').slice(0, 10) < todayKey;
+              return (
+                <div key={o.id} className="mini-card row-between">
+                  <div>
+                    <strong>{f ? `${f.form_code} — ${f.applicant_name}` : 'استمارة'}</strong>
+                    <span className="sub">{titleOfJob(o.job_id)}</span>
+                  </div>
+                  <Badge tone={late ? 'red' : 'amber'}>{late ? 'متأخرة' : 'اليوم'} · {fmtDate(o.next_follow_up_at)}</Badge>
+                  <button type="button" className="btn btn-sm" onClick={() => go('forms')}>فتح</button>
+                </div>
+              );
+            })}
+          </div>
+        </section>
+      )}
+
+      <div className="grid-2">
+        <section className="card">
+          <div className="panel-head">
+            <span className="panel-ico blue" aria-hidden><FileTextIcon size={20} /></span>
+            <h3>نشاط آخر 7 أيام</h3>
+            <span className="spacer" />
+            <button type="button" className="btn btn-sm" onClick={exportWeek}>تصدير تقرير الأسبوع</button>
+          </div>
+          <div className="dash-mini-stats">
+            <div className="mini-stat"><span className="num">{weekStats.calls}</span><span className="lbl">مكالمة</span></div>
+            <div className="mini-stat"><span className="num">{weekStats.forms}</span><span className="lbl">استمارة جديدة</span></div>
+            <div className="mini-stat"><span className="num">{weekStats.opps}</span><span className="lbl">فرصة مسندة</span></div>
+            <div className="mini-stat"><span className="num">{weekStats.jobs}</span><span className="lbl">وظيفة جديدة</span></div>
+          </div>
+        </section>
+
+        <section className="card">
+          <div className="panel-head">
+            <span className="panel-ico red" aria-hidden><AlertIcon size={20} /></span>
+            <h3>تنبيهات جودة البيانات</h3>
+          </div>
+          {qualityAlerts.length === 0 && <p className="sub">ممتاز! كل البيانات الأساسية مكتملة.</p>}
+          <div className="list-stack">
+            {qualityAlerts.map((qa) => (
+              <div key={qa.label} className="mini-card row-between">
+                <span>{qa.label}</span>
+                <Badge tone="amber">{qa.n}</Badge>
+                <button type="button" className="btn btn-sm" onClick={() => go(qa.view)}>عرض</button>
+              </div>
+            ))}
+          </div>
+        </section>
       </div>
 
       <div className="grid-2">
