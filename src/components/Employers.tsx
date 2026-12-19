@@ -145,8 +145,14 @@ export function EmployersView({ api, profile, openCall, notify }: {
       )}
 
       {editing && (
-        <Modal title={data.employers.some((e) => e.id === editing.id) ? 'تعديل صاحب عمل' : 'صاحب عمل جديد'} onClose={() => setEditing(null)} wide>
-          <form onSubmit={save}>
+        <Modal title={data.employers.some((e) => e.id === editing.id) ? 'تعديل صاحب عمل' : 'صاحب عمل جديد'} onClose={() => setEditing(null)} wide
+          footer={(
+            <>
+              <button className="btn btn-outline" type="button" onClick={() => setEditing(null)}>إلغاء</button>
+              <button className="btn btn-gold" type="submit" form="emp-form">حفظ</button>
+            </>
+          )}>
+          <form id="emp-form" onSubmit={save}>
             <div className="form-grid">
               <Field label="اسم صاحب العمل *"><input required value={editing.name} onChange={(e) => setEditing({ ...editing, name: e.target.value })} /></Field>
               <Field label="اسم المحل / الشركة"><input value={editing.company_name} onChange={(e) => setEditing({ ...editing, company_name: e.target.value })} /></Field>
@@ -168,10 +174,6 @@ export function EmployersView({ api, profile, openCall, notify }: {
                 </div>
               )}
               <div className="full"><Field label="ملاحظات"><textarea value={editing.notes} onChange={(e) => setEditing({ ...editing, notes: e.target.value })} /></Field></div>
-            </div>
-            <div className="form-actions">
-              <button className="btn btn-primary" type="submit">حفظ</button>
-              <button className="btn" type="button" onClick={() => setEditing(null)}>إلغاء</button>
             </div>
           </form>
         </Modal>
@@ -258,16 +260,18 @@ export function EmployersView({ api, profile, openCall, notify }: {
       )}
 
       {confirmDelete && (
-        <Modal title="تأكيد الحذف" onClose={() => setConfirmDelete(null)}>
+        <Modal title="تأكيد الحذف" onClose={() => setConfirmDelete(null)}
+          footer={(
+            <>
+              <button type="button" className="btn btn-outline" onClick={() => setConfirmDelete(null)}>إلغاء</button>
+              <button type="button" className="btn btn-danger" onClick={() => {
+                api.deleteWithAudit('employers', confirmDelete.id, 'internal_employers', 'employer', confirmDelete.name, profile);
+                notify('تم حذف صاحب العمل');
+                setConfirmDelete(null);
+              }}>حذف نهائي</button>
+            </>
+          )}>
           <p>حذف صاحب العمل <strong>{confirmDelete.name}</strong> نهائياً؟</p>
-          <div className="form-actions">
-            <button type="button" className="btn btn-danger" onClick={() => {
-              api.deleteWithAudit('employers', confirmDelete.id, 'internal_employers', 'employer', confirmDelete.name, profile);
-              notify('تم حذف صاحب العمل');
-              setConfirmDelete(null);
-            }}>حذف نهائي</button>
-            <button type="button" className="btn" onClick={() => setConfirmDelete(null)}>إلغاء</button>
-          </div>
         </Modal>
       )}
     </div>

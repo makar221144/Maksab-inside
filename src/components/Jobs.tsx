@@ -651,16 +651,18 @@ export function JobsView({ api, profile, openCall, openQr, notify }: {
       )}
 
       {confirmDelete && (
-        <Modal title="تأكيد الحذف" onClose={() => setConfirmDelete(null)}>
+        <Modal title="تأكيد الحذف" onClose={() => setConfirmDelete(null)}
+          footer={(
+            <>
+              <button type="button" className="btn btn-outline" onClick={() => setConfirmDelete(null)}>إلغاء</button>
+              <button type="button" className="btn btn-danger" onClick={() => {
+                api.deleteWithAudit('jobs', confirmDelete.id, 'internal_jobs', 'job', `${confirmDelete.job_code} — ${confirmDelete.title}`, profile);
+                notify('تم حذف الوظيفة');
+                setConfirmDelete(null);
+              }}>حذف نهائي</button>
+            </>
+          )}>
           <p>حذف الوظيفة <strong>{confirmDelete.job_code} — {confirmDelete.title}</strong> نهائياً؟</p>
-          <div className="form-actions">
-            <button type="button" className="btn btn-danger" onClick={() => {
-              api.deleteWithAudit('jobs', confirmDelete.id, 'internal_jobs', 'job', `${confirmDelete.job_code} — ${confirmDelete.title}`, profile);
-              notify('تم حذف الوظيفة');
-              setConfirmDelete(null);
-            }}>حذف نهائي</button>
-            <button type="button" className="btn" onClick={() => setConfirmDelete(null)}>إلغاء</button>
-          </div>
         </Modal>
       )}
     </div>
