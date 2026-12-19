@@ -238,17 +238,47 @@ export default function App() {
 
       {/* ---- print-only sheets ---- */}
       <div className="print-area" aria-hidden>
-        {printState?.type === 'qr' && (
-          <div className="print-sheet qr-card">
-            <h2>مكسب — {printState.payload.kind === 'job' ? 'باركود وظيفة' : 'باركود استمارة'}</h2>
-            <QrImage value={qrText(printState.payload)} size={220} />
-            <div className="qr-code-big">{printState.payload.code}</div>
-            <h3>{printState.payload.title}</h3>
-            <p>{printState.payload.subtitle}</p>
-            <p>{printState.payload.meta}</p>
-            <p>التاريخ: {fmtDate(printState.payload.date)}</p>
-          </div>
-        )}
+        {printState?.type === 'qr' && (() => {
+          const pl = printState.payload;
+          const job = pl.kind === 'job' ? data.jobs.find((x) => x.job_code === pl.code) ?? null : null;
+          return (
+            <div className="print-sheet">
+              <div className="print-head">
+                <div>
+                  <div className="print-brand">مكسب — {pl.kind === 'job' ? 'باركود وظيفة' : 'باركود استمارة'}</div>
+                  <div className="print-sub">شركة التوظيف · نظام الإدارة الداخلية</div>
+                </div>
+                <div className="print-code">{pl.code}</div>
+              </div>
+              <div className="print-qr-grid" style={{ gridTemplateColumns: '1fr' }}>
+                <div className="print-qr-item">
+                  <QrImage value={qrText(pl)} size={210} />
+                  <div className="cap">{pl.title}</div>
+                </div>
+              </div>
+              <dl className="print-kv" style={{ marginTop: 14 }}>
+                <dt>التفاصيل</dt><dd>{pl.subtitle || '—'}</dd>
+                <dt>ملخص</dt><dd>{pl.meta || '—'}</dd>
+                {job && (<>
+                  <dt>الحالة</dt><dd>{job.status}</dd>
+                  <dt>التصنيف</dt><dd>{job.category || '—'}</dd>
+                  <dt>الراتب</dt><dd>{job.salary_text || '—'}</dd>
+                  <dt>الدوام</dt><dd>{job.working_hours || '—'}</dd>
+                  <dt>الجنس المطلوب</dt><dd>{job.gender_required || 'لا فرق'}</dd>
+                  <dt>الشواغر</dt><dd>{job.vacancies ?? 1}</dd>
+                  <dt>صاحب العمل</dt><dd>{job.employer_name || '—'}{job.employer_phone && <> · <span className="mono">{job.employer_phone}</span></>}</dd>
+                  <dt>العنوان</dt><dd>{[job.area, job.address_text].filter(Boolean).join(' — ') || '—'}</dd>
+                  {hasLocation(job) && (<>
+                    <dt>اللوكيشن</dt>
+                    <dd className="mono" dir="ltr" style={{ textAlign: 'right' }}>{job.location_url || `${job.latitude}, ${job.longitude}`}</dd>
+                  </>)}
+                </>)}
+                <dt>التاريخ</dt><dd>{fmtDate(pl.date)}</dd>
+              </dl>
+              <p className="print-foot">امسح الباركود للوصول السريع لبيانات {pl.kind === 'job' ? 'هذه الوظيفة' : 'هذه الاستمارة'} · مكسب — الإدارة الداخلية</p>
+            </div>
+          );
+        })()}
         {printState?.type === 'form' && (() => {
           const f = printState.form;
           const opps = data.opportunities.filter((o) => o.form_id === f.id);

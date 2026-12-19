@@ -59,8 +59,14 @@ export function CallModal({ api, profile, target, onClose, notify }: {
   };
 
   return (
-    <Modal title="تسجيل مكالمة جديدة" onClose={onClose}>
-      <form onSubmit={submit}>
+    <Modal title="تسجيل مكالمة جديدة" onClose={onClose}
+      footer={(
+        <>
+          <button className="btn btn-outline" type="button" onClick={onClose}>إلغاء</button>
+          <button className="btn btn-gold" type="submit" form="call-form">حفظ المكالمة</button>
+        </>
+      )}>
+      <form id="call-form" onSubmit={submit}>
         {alreadyCalled && (
           <div className="alert" role="alert">
             تم الاتصال {Math.max(employerCalls, jobCalls)} مرات هذا الشهر
@@ -106,10 +112,7 @@ export function CallModal({ api, profile, target, onClose, notify }: {
             </Badge>
           </p>
         )}
-        <div className="form-actions">
-          <button className="btn btn-primary" type="submit">حفظ المكالمة</button>
-          <button className="btn" type="button" onClick={onClose}>إلغاء</button>
-        </div>
+
       </form>
     </Modal>
   );

@@ -243,8 +243,14 @@ export function FormsView({ api, profile, openQr, printForm, notify }: {
       )}
 
       {editing && (
-        <Modal title={data.forms.some((f) => f.id === editing.id) ? 'تعديل استمارة' : 'استمارة جديدة'} onClose={() => setEditing(null)} wide>
-          <form onSubmit={save}>
+        <Modal title={data.forms.some((f) => f.id === editing.id) ? 'تعديل استمارة' : 'استمارة جديدة'} onClose={() => setEditing(null)} wide
+          footer={(
+            <>
+              <button className="btn btn-outline" type="button" onClick={() => setEditing(null)}>إلغاء</button>
+              <button className="btn btn-gold" type="submit" form="form-record-form">حفظ الاستمارة</button>
+            </>
+          )}>
+          <form id="form-record-form" onSubmit={save}>
             <div className="form-grid">
               <Field label="صورة الزبون">
                 <button
@@ -345,10 +351,6 @@ export function FormsView({ api, profile, openQr, printForm, notify }: {
                 {remainingOf(editing) <= 0 ? `مكتملة ${editing.used_opportunities}/${editing.allowed_opportunities}` : `المتبقي: ${remainingOf(editing)} من ${editing.allowed_opportunities} فرص`}
               </Badge>
             </p>
-            <div className="form-actions">
-              <button className="btn btn-primary" type="submit">حفظ الاستمارة</button>
-              <button className="btn" type="button" onClick={() => setEditing(null)}>إلغاء</button>
-            </div>
           </form>
         </Modal>
       )}
@@ -381,16 +383,18 @@ export function FormsView({ api, profile, openQr, printForm, notify }: {
       )}
 
       {confirmDelete && (
-        <Modal title="تأكيد الحذف" onClose={() => setConfirmDelete(null)}>
+        <Modal title="تأكيد الحذف" onClose={() => setConfirmDelete(null)}
+          footer={(
+            <>
+              <button type="button" className="btn btn-outline" onClick={() => setConfirmDelete(null)}>إلغاء</button>
+              <button type="button" className="btn btn-danger" onClick={() => {
+                api.deleteWithAudit('forms', confirmDelete.id, 'internal_forms', 'form', `${confirmDelete.form_code} — ${confirmDelete.applicant_name}`, profile);
+                notify('تم حذف الاستمارة');
+                setConfirmDelete(null);
+              }}>حذف نهائي</button>
+            </>
+          )}>
           <p>حذف الاستمارة <strong>{confirmDelete.form_code} — {confirmDelete.applicant_name}</strong> نهائياً؟</p>
-          <div className="form-actions">
-            <button type="button" className="btn btn-danger" onClick={() => {
-              api.deleteWithAudit('forms', confirmDelete.id, 'internal_forms', 'form', `${confirmDelete.form_code} — ${confirmDelete.applicant_name}`, profile);
-              notify('تم حذف الاستمارة');
-              setConfirmDelete(null);
-            }}>حذف نهائي</button>
-            <button type="button" className="btn" onClick={() => setConfirmDelete(null)}>إلغاء</button>
-          </div>
         </Modal>
       )}
     </div>
@@ -546,8 +550,16 @@ function AssignModal({ api, profile, form, onClose, notify }: {
   };
 
   return (
-    <Modal title={`إسناد فرصة — ${form.form_code} (${form.applicant_name})`} onClose={onClose}>
-      <form onSubmit={submit}>
+    <Modal title={`إسناد فرصة — ${form.form_code} (${form.applicant_name})`} onClose={onClose}
+      footer={(
+        <>
+          <button className="btn btn-outline" type="button" onClick={onClose}>إلغاء</button>
+          <button className="btn btn-gold" type="submit" form="assign-form" disabled={blocked && !isManager}>
+            {blocked ? 'إسناد بتجاوز المدير' : 'إسناد الفرصة واستهلاك الرصيد'}
+          </button>
+        </>
+      )}>
+      <form id="assign-form" onSubmit={submit}>
         <p>
           الرصيد: <Badge tone={formQuotaTone(remaining)}>
             {remaining <= 0 ? `مكتملة ${form.used_opportunities}/${form.allowed_opportunities}` : `المتبقي: ${remaining} من ${form.allowed_opportunities} فرص`}
@@ -593,12 +605,7 @@ function AssignModal({ api, profile, form, onClose, notify }: {
             </>
           )}
         </div>
-        <div className="form-actions">
-          <button className="btn btn-primary" type="submit" disabled={blocked && !isManager}>
-            {blocked ? 'إسناد بتجاوز المدير' : 'إسناد الفرصة واستهلاك الرصيد'}
-          </button>
-          <button className="btn" type="button" onClick={onClose}>إلغاء</button>
-        </div>
+
       </form>
     </Modal>
   );

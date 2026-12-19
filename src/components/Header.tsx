@@ -165,6 +165,7 @@ export function Header({
         >
           <LogoutIcon size={17} />
         </button>
+        {lookupForm('mt-lookup')}
       </header>
 
       {/* ---------- mobile bottom tab bar ---------- */}
