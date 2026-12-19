@@ -30,10 +30,12 @@ function waTemplatesForEmployer(e: Employer) {
   ];
 }
 
-export function EmployersView({ api, profile, openCall, onWhatsAppCall, notify }: {
+export function EmployersView({ api, profile, openCall, onWhatsAppCall, onRegisterPayment, onAddCharge, notify }: {
   api: Api; profile: Profile;
   openCall: (t: CallTarget) => void;
   onWhatsAppCall: (t: CallTarget, text?: string, note?: string) => void;
+  onRegisterPayment: (e: Employer) => void;
+  onAddCharge: (e: Employer) => void;
   notify: (msg: string, ok?: boolean) => void;
 }) {
   const { data } = api;
@@ -280,6 +282,8 @@ export function EmployersView({ api, profile, openCall, onWhatsAppCall, notify }
             <button type="button" className="btn btn-lapis" onClick={() => { setDetail(null); setEditing(detail); }}><PencilIcon size={15} /> تعديل</button>
             <button type="button" className="btn btn-whatsapp" onClick={() => onWhatsAppCall({ employerId: detail.id, employer: detail })}><PhoneIcon size={15} /> اتصال واتساب</button>
             <button type="button" className="btn" onClick={() => { openCall({ employerId: detail.id, employer: detail }); setDetail(null); }}>تسجيل نتيجة مكالمة</button>
+            <button type="button" className="btn btn-gold" onClick={() => onRegisterPayment(detail)}>تسجيل دفعة</button>
+            <button type="button" className="btn" onClick={() => onAddCharge(detail)}>+ إضافة رسم</button>
             <button type="button" className="btn" onClick={() => setDetail(null)}>إغلاق</button>
           </div>
         </Modal>

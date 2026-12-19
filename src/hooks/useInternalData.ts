@@ -9,6 +9,7 @@ import { emptyData } from '../lib/types';
 import { callsThisMonthFor, monthKey, nowIso, uid } from '../lib/utils';
 
 export type SyncState = 'synced' | 'offline' | 'syncing' | 'demo';
+type ArrayDataKey = 'profiles' | 'employers' | 'jobs' | 'forms' | 'opportunities' | 'callLogs' | 'auditLogs' | 'payments' | 'charges' | 'expenses' | 'cashboxes' | 'transfers';
 const CACHE_VERSION_KEY = 'maksab.internal.cacheVersion';
 const CACHE_VERSION = '1';
 
@@ -20,6 +21,11 @@ const TABLES: { key: keyof InternalData; table: SyncOp['table'] }[] = [
   { key: 'opportunities', table: 'internal_form_opportunities' },
   { key: 'callLogs', table: 'internal_call_logs' },
   { key: 'auditLogs', table: 'internal_audit_logs' },
+  { key: 'payments', table: 'internal_payments' },
+  { key: 'charges', table: 'internal_charges' },
+  { key: 'expenses', table: 'internal_expenses' },
+  { key: 'cashboxes', table: 'internal_cashboxes' },
+  { key: 'transfers', table: 'internal_box_transfers' },
 ];
 
 function cleanPayload(payload: Record<string, unknown>): Record<string, unknown> {
@@ -74,6 +80,14 @@ export function useInternalData() {
       // Supabase typings are generic here; rows are plain records.
       (out[key] as unknown[]) = (results[i].data ?? []) as unknown[];
     });
+    try {
+      const sRes = await supabase!.from('internal_app_settings').select('*');
+      if (!sRes.error && sRes.data) {
+        const rec: Record<string, unknown> = {};
+        (sRes.data as { key: string; value: unknown }[]).forEach((r) => { rec[r.key] = r.value; });
+        out.settings = rec;
+      }
+    } catch { /* settings are optional (demo / older DB) */ }
     return out;
   }, []);
 
@@ -185,7 +199,7 @@ export function useInternalData() {
 
   /* ---------------- generic local mutations ---------------- */
   const upsertLocal = useCallback(
-    <K extends keyof InternalData>(key: K, record: InternalData[K][number], table: SyncOp['table']) => {
+    <K extends ArrayDataKey>(key: K, record: InternalData[K][number], table: SyncOp['table']) => {
       const rec = record as unknown as Record<string, unknown>;
       setData((prev) => {
         const list = [...(prev[key] as unknown[])];
@@ -201,7 +215,7 @@ export function useInternalData() {
   );
 
   const deleteLocal = useCallback(
-    <K extends keyof InternalData>(key: K, id: string, table: SyncOp['table']) => {
+    <K extends ArrayDataKey>(key: K, id: string, table: SyncOp['table']) => {
       setData((prev) => ({
         ...prev,
         [key]: (prev[key] as unknown[]).filter((x) => (x as { id: string }).id !== id),
@@ -360,7 +374,7 @@ export function useInternalData() {
   );
 
   const deleteWithAudit = useCallback(
-    <K extends keyof InternalData>(
+    <K extends ArrayDataKey>(
       key: K, id: string, table: SyncOp['table'], entityType: string, label: string, actor: Profile,
     ) => {
       deleteLocal(key, id, table);
@@ -368,6 +382,16 @@ export function useInternalData() {
     },
     [deleteLocal, writeAudit],
   );
+
+  const saveSetting = useCallback((key: string, value: unknown) => {
+    setData((prev) => ({ ...prev, settings: { ...prev.settings, [key]: value } }));
+    if (supabase && !demoMode) {
+      void supabase
+        .from('internal_app_settings')
+        .upsert({ key, value, updated_at: nowIso() }, { onConflict: 'key' })
+        .then(() => undefined, () => undefined);
+    }
+  }, [demoMode]);
 
   const changeRole = useCallback(
     (target: Profile, role: Profile['role'], actor: Profile) => {
@@ -407,7 +431,7 @@ export function useInternalData() {
     upsertLocal, deleteLocal, writeAudit,
     saveEmployer, saveJob, saveForm,
     addOpportunity, updateOpportunity, addCallLog,
-    deleteWithAudit, changeRole,
+    deleteWithAudit, changeRole, saveSetting,
   };
 }
 
@@ -432,5 +456,11 @@ function mergeRemoteWithPending(remote: InternalData, local: InternalData, queue
     opportunities: merge(remote.opportunities, local.opportunities, 'internal_form_opportunities'),
     callLogs: merge(remote.callLogs, local.callLogs, 'internal_call_logs'),
     auditLogs: merge(remote.auditLogs, local.auditLogs, 'internal_audit_logs'),
+    payments: merge(remote.payments, local.payments, 'internal_payments'),
+    charges: merge(remote.charges, local.charges, 'internal_charges'),
+    expenses: merge(remote.expenses, local.expenses, 'internal_expenses'),
+    cashboxes: merge(remote.cashboxes, local.cashboxes, 'internal_cashboxes'),
+    transfers: merge(remote.transfers, local.transfers, 'internal_box_transfers'),
+    settings: { ...remote.settings, ...local.settings },
   };
 }

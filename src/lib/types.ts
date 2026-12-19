@@ -100,6 +100,7 @@ export interface FormRecord {
   photo_url: string;
   attachments?: FormAttachment[];
   archived_at?: string | null;
+  form_price?: number;
   created_by?: string | null;
   created_at: string;
   updated_at: string;
@@ -169,6 +170,85 @@ export interface AuditLog {
   created_at: string;
 }
 
+export const PAYMENT_METHODS = ['نقد', 'زين كاش', 'حوالة مصرفية', 'شيك', 'أخرى'] as const;
+export type PaymentMethod = (typeof PAYMENT_METHODS)[number];
+
+export const EXPENSE_CATEGORIES = ['إيجار', 'رواتب', 'إعلانات وتسويق', 'نقل ومواصلات', 'قرطاسية ومستلزمات', 'صيانة', 'خدمات واشتراكات', 'أخرى'] as const;
+
+export const CHARGE_PRESETS = ['رسم نشر وظيفة', 'رسم توظيف ناجح', 'اشتراك شهري', 'عمولة توظيف', 'رسم آخر'] as const;
+
+export const BOX_KINDS = ['cash', 'zaincash', 'bank', 'other'] as const;
+export type BoxKind = (typeof BOX_KINDS)[number];
+
+export interface PaymentRecord {
+  id: string;
+  receipt_no: number;
+  kind: 'form' | 'employer';
+  form_id: string | null;
+  employer_id: string | null;
+  job_id: string | null;
+  amount: number;
+  method: string;
+  cashbox_id: string | null;
+  paid_at: string;
+  received_by?: string | null;
+  received_by_name: string;
+  notes: string;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface EmployerCharge {
+  id: string;
+  employer_id: string;
+  job_id: string | null;
+  title: string;
+  amount: number;
+  charged_at: string;
+  charged_by_name: string;
+  notes: string;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface ExpenseRecord {
+  id: string;
+  title: string;
+  category: string;
+  amount: number;
+  cashbox_id: string | null;
+  spent_at: string;
+  spent_by_name: string;
+  notes: string;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface Cashbox {
+  id: string;
+  name: string;
+  kind: string;
+  opening_balance: number;
+  is_active: boolean;
+  notes: string;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface BoxTransfer {
+  id: string;
+  from_box_id: string;
+  to_box_id: string;
+  amount: number;
+  transferred_at: string;
+  transferred_by_name: string;
+  notes: string;
+  created_at: string;
+  updated_at: string;
+}
+
+export type SettingsMap = Record<string, unknown>;
+
 export interface InternalData {
   profiles: Profile[];
   employers: Employer[];
@@ -177,6 +257,12 @@ export interface InternalData {
   opportunities: FormOpportunity[];
   callLogs: CallLog[];
   auditLogs: AuditLog[];
+  payments: PaymentRecord[];
+  charges: EmployerCharge[];
+  expenses: ExpenseRecord[];
+  cashboxes: Cashbox[];
+  transfers: BoxTransfer[];
+  settings: SettingsMap;
 }
 
 export const emptyData = (): InternalData => ({
@@ -187,6 +273,12 @@ export const emptyData = (): InternalData => ({
   opportunities: [],
   callLogs: [],
   auditLogs: [],
+  payments: [],
+  charges: [],
+  expenses: [],
+  cashboxes: [],
+  transfers: [],
+  settings: {},
 });
 
 /** One queued offline mutation, persisted in IndexedDB (see lib/offline.ts). */
@@ -199,7 +291,13 @@ export interface SyncOp {
     | 'internal_form_opportunities'
     | 'internal_call_logs'
     | 'internal_audit_logs'
-    | 'internal_profiles';
+    | 'internal_profiles'
+    | 'internal_payments'
+    | 'internal_charges'
+    | 'internal_expenses'
+    | 'internal_cashboxes'
+    | 'internal_box_transfers'
+    | 'internal_app_settings';
   kind: 'upsert' | 'delete';
   payload: Record<string, unknown>;
   queuedAt: string;

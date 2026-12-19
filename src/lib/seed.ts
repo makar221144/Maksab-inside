@@ -176,5 +176,22 @@ export function seedDemoData(): InternalData {
         entity_label: 'JOB-1001 — بائع ملابس رجالي', details: {}, reason: '', created_at: daysAgo(30),
       },
     ],
+    cashboxes: [
+      { id: 'demo-box-00000000-0000-0000-0000-000000000001', name: 'الصندوق النقدي', kind: 'cash', opening_balance: 50000, is_active: true, notes: '', created_at: daysAgo(60), updated_at: daysAgo(60) },
+      { id: 'demo-box-00000000-0000-0000-0000-000000000002', name: 'زين كاش', kind: 'zaincash', opening_balance: 0, is_active: true, notes: '', created_at: daysAgo(60), updated_at: daysAgo(60) },
+      { id: 'demo-box-00000000-0000-0000-0000-000000000003', name: 'حساب مصرفي', kind: 'bank', opening_balance: 250000, is_active: true, notes: '', created_at: daysAgo(60), updated_at: daysAgo(60) },
+    ],
+    payments: [
+      { id: 'demo-pay-00000000-0000-0000-0000-000000000001', receipt_no: 1001, kind: 'employer', form_id: null, employer_id: EMPLOYER_1, job_id: JOB_1, amount: 15000, method: 'نقد', cashbox_id: 'demo-box-00000000-0000-0000-0000-000000000001', paid_at: daysAgo(2), received_by: EMPLOYEE_ID, received_by_name: 'أحمد الموظف', notes: 'دفعة أولى من رسم التوظيف.', created_at: daysAgo(2), updated_at: daysAgo(2) },
+      { id: 'demo-pay-00000000-0000-0000-0000-000000000002', receipt_no: 1002, kind: 'employer', form_id: null, employer_id: EMPLOYER_3, job_id: JOB_3, amount: 10000, method: 'زين كاش', cashbox_id: 'demo-box-00000000-0000-0000-0000-000000000002', paid_at: daysAgo(6), received_by: MANAGER_ID, received_by_name: 'مدير النظام', notes: '', created_at: daysAgo(6), updated_at: daysAgo(6) },
+    ],
+    charges: [
+      { id: 'demo-charge-00000000-0000-0000-0000-000000000001', employer_id: EMPLOYER_1, job_id: JOB_1, title: 'رسم توظيف ناجح', amount: 30000, charged_at: daysAgo(9), charged_by_name: 'مدير النظام', notes: 'يُستكمل عند بدء المرشح العمل.', created_at: daysAgo(9), updated_at: daysAgo(9) },
+    ],
+    expenses: [
+      { id: 'demo-exp-00000000-0000-0000-0000-000000000001', title: 'حملة إعلان فيسبوك', category: 'إعلانات وتسويق', amount: 20000, cashbox_id: 'demo-box-00000000-0000-0000-0000-000000000003', spent_at: daysAgo(4), spent_by_name: 'مدير النظام', notes: '', created_at: daysAgo(4), updated_at: daysAgo(4) },
+    ],
+    transfers: [],
+    settings: { default_form_price: 10000 },
   };
 }
