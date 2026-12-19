@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import type { Employer, Profile } from '../lib/types';
 import { callsThisMonthFor, copyText, downloadCsv, fmtDate, hasLocation, includesQ, mapsUrl, nowIso, uid } from '../lib/utils';
-import { Badge, CallMonthBadge, EmptyState, Field, Modal, jobStatusTone } from './ui';
+import { Badge, CallMonthBadge, EmptyState, Field, FilterBar, Modal, jobStatusTone } from './ui';
 import type { useInternalData } from '../hooks/useInternalData';
 import type { CallTarget } from './CallModal';
 import { PencilIcon, PhoneIcon } from './icons';
@@ -32,6 +32,8 @@ export function EmployersView({ api, profile, openCall, notify }: {
   const [q, setQ] = useState('');
   const [callFilter, setCallFilter] = useState<'all' | 'zero' | 'called'>('all');
   const [area, setArea] = useState('');
+  const [showFilters, setShowFilters] = useState(false);
+  const advancedActive = (callFilter !== 'all' ? 1 : 0) + (area ? 1 : 0);
   const [editing, setEditing] = useState<Employer | null>(null);
   const [detail, setDetail] = useState<Employer | null>(null);
   const [confirmDelete, setConfirmDelete] = useState<Employer | null>(null);
@@ -73,10 +75,16 @@ export function EmployersView({ api, profile, openCall, notify }: {
         <button type="button" className="btn btn-primary" onClick={() => setEditing(blank())}>+ صاحب عمل جديد</button>
       </div>
 
-      <div className="filters">
-        <Field label="بحث (اسم / هاتف / شركة / عنوان)">
-          <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="اكتب للبحث..." />
-        </Field>
+      <FilterBar
+        open={showFilters}
+        onToggle={() => setShowFilters((v) => !v)}
+        activeCount={advancedActive}
+        search={(
+          <Field label="بحث (اسم / هاتف / شركة / عنوان)">
+            <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="اكتب للبحث..." />
+          </Field>
+        )}
+      >
         <Field label="مكالمات هذا الشهر">
           <select value={callFilter} onChange={(e) => setCallFilter(e.target.value as typeof callFilter)}>
             <option value="all">الكل</option>
@@ -90,7 +98,7 @@ export function EmployersView({ api, profile, openCall, notify }: {
             {areas.map((a) => <option key={a} value={a}>{a}</option>)}
           </select>
         </Field>
-      </div>
+      </FilterBar>
 
       {rows.length === 0 ? (
         <EmptyState title="لا أصحاب عمل مطابقين" sub="غيّر الفلاتر أو أضف صاحب عمل جديد." action={
@@ -98,7 +106,7 @@ export function EmployersView({ api, profile, openCall, notify }: {
         } />
       ) : (
         <div className="table-wrap">
-          <table>
+          <table className="tbl-employers">
             <thead>
               <tr><th>صاحب العمل</th><th>الهاتف</th><th>المنطقة / العنوان</th><th>وظائفه</th><th>لوكيشن</th><th>آخر اتصال</th><th>مكالمات الشهر</th><th>إجراءات</th></tr>
             </thead>

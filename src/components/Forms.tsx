@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import type { Employer, FormRecord, FormStatus, Job, OpportunityStatus, Profile } from '../lib/types';
 import { downloadCsv, fmtDate, hasLocation, includesQ, inRange, mapsUrl, nextFormCode, nowIso, remainingOf, uid } from '../lib/utils';
-import { Badge, Drawer, EmptyState, Field, Modal, QuotaBar, formQuotaTone, jobStatusTone } from './ui';
+import { Badge, Drawer, EmptyState, Field, FilterBar, Modal, QuotaBar, formQuotaTone, jobStatusTone } from './ui';
 import type { useInternalData } from '../hooks/useInternalData';
 import type { QrPayload } from './QrModal';
 import { CameraIcon, PencilIcon } from './icons';
@@ -46,6 +46,8 @@ export function FormsView({ api, profile, openQr, printForm, notify }: {
   const [employerF, setEmployerF] = useState('');
   const [from, setFrom] = useState('');
   const [to, setTo] = useState('');
+  const [showFilters, setShowFilters] = useState(false);
+  const advancedActive = [pkg, employee, jobF, employerF, status, from, to].filter(Boolean).length + (quotaFilter !== 'all' ? 1 : 0);
   const [editing, setEditing] = useState<FormRecord | null>(null);
   const [detailId, setDetailId] = useState<string | null>(null);
   const [assignFor, setAssignFor] = useState<FormRecord | null>(null);
@@ -147,10 +149,16 @@ export function FormsView({ api, profile, openQr, printForm, notify }: {
         <button type="button" className="btn btn-primary" onClick={openNewForm}>+ استمارة جديدة</button>
       </div>
 
-      <div className="filters">
-        <Field label="بحث (كود / اسم / هاتف)">
-          <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="FRM-2026-0001 أو اسم المتقدم..." />
-        </Field>
+      <FilterBar
+        open={showFilters}
+        onToggle={() => setShowFilters((v) => !v)}
+        activeCount={advancedActive}
+        search={(
+          <Field label="بحث (كود / اسم / هاتف)">
+            <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="FRM-2026-0001 أو اسم المتقدم..." />
+          </Field>
+        )}
+      >
         <Field label="رصيد الفرص">
           <select value={quotaFilter} onChange={(e) => setQuotaFilter(e.target.value as typeof quotaFilter)}>
             <option value="all">الكل</option>
@@ -192,7 +200,7 @@ export function FormsView({ api, profile, openQr, printForm, notify }: {
         </Field>
         <Field label="من تاريخ"><input type="date" value={from} onChange={(e) => setFrom(e.target.value)} /></Field>
         <Field label="إلى تاريخ"><input type="date" value={to} onChange={(e) => setTo(e.target.value)} /></Field>
-      </div>
+      </FilterBar>
 
       {rows.length === 0 ? (
         <EmptyState title="لا استمارات مطابقة" sub="غيّر الفلاتر أو أنشئ استمارة جديدة." action={
@@ -200,7 +208,7 @@ export function FormsView({ api, profile, openQr, printForm, notify }: {
         } />
       ) : (
         <div className="table-wrap">
-          <table>
+          <table className="tbl-forms">
             <thead>
               <tr><th>الكود / المتقدم</th><th>الهاتف</th><th>الباقة والرصيد</th><th>الموظف المسؤول</th><th>المجهّز / المروّج</th><th>الحالة</th><th>تاريخ الإنشاء</th><th>إجراءات</th></tr>
             </thead>

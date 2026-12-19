@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { CALL_OUTCOMES, type Profile } from '../lib/types';
 import { downloadCsv, fmtDate, inRange } from '../lib/utils';
-import { Badge, EmptyState, Field } from './ui';
+import { Badge, EmptyState, Field, FilterBar } from './ui';
 import type { useInternalData } from '../hooks/useInternalData';
 import type { CallTarget } from './CallModal';
 
@@ -14,6 +14,8 @@ export function CallLogsView({ api, openCall }: { api: Api; openCall: (t: CallTa
   const [outcome, setOutcome] = useState('');
   const [from, setFrom] = useState('');
   const [to, setTo] = useState('');
+  const [showFilters, setShowFilters] = useState(false);
+  const advancedActive = [employee, employer, outcome, from, to].filter(Boolean).length;
 
   const rows = useMemo(() => data.callLogs.filter((c) => {
     const empProf = data.profiles.find((pr) => pr.id === employee);
@@ -43,7 +45,7 @@ export function CallLogsView({ api, openCall }: { api: Api; openCall: (t: CallTa
         <button type="button" className="btn" onClick={exportCsv} disabled={!rows.length}>تصدير CSV</button>
         <button type="button" className="btn btn-primary" onClick={() => openCall({})}>+ تسجيل مكالمة</button>
       </div>
-      <div className="filters">
+      <FilterBar open={showFilters} onToggle={() => setShowFilters((v) => !v)} activeCount={advancedActive}>
         <Field label="الموظف المتصل">
           <select value={employee} onChange={(e) => setEmployee(e.target.value)}>
             <option value="">كل الموظفين</option>
@@ -72,13 +74,13 @@ export function CallLogsView({ api, openCall }: { api: Api; openCall: (t: CallTa
         </Field>
         <Field label="من تاريخ"><input type="date" value={from} onChange={(e) => setFrom(e.target.value)} /></Field>
         <Field label="إلى تاريخ"><input type="date" value={to} onChange={(e) => setTo(e.target.value)} /></Field>
-      </div>
+      </FilterBar>
 
       {rows.length === 0 ? (
         <EmptyState title="لا مكالمات مطابقة" sub="سجّل مكالمة وستظهر هنا." />
       ) : (
         <div className="table-wrap">
-          <table>
+          <table className="tbl-calls">
             <thead><tr><th>التاريخ</th><th>صاحب العمل / الوظيفة</th><th>الموظف</th><th>النتيجة</th><th>الملاحظات</th></tr></thead>
             <tbody>
               {rows.map((c) => (
@@ -118,6 +120,8 @@ export function AuditLogsView({ api }: { api: Api }) {
   const [actor, setActor] = useState('');
   const [from, setFrom] = useState('');
   const [to, setTo] = useState('');
+  const [showFilters, setShowFilters] = useState(false);
+  const advancedActive = [action, actor, from, to].filter(Boolean).length;
 
   const actions = useMemo(() => [...new Set(data.auditLogs.map((a) => a.action))], [data.auditLogs]);
   const rows = useMemo(() => data.auditLogs.filter((a) => {
@@ -132,7 +136,7 @@ export function AuditLogsView({ api }: { api: Api }) {
     <div>
       <div className="toolbar"><h2>سجل التدقيق ({rows.length})</h2></div>
       <div className="alert">سجل دائم لا يُعدَّل — يُوثّق الحذف والتجاوزات والأدوار.</div>
-      <div className="filters">
+      <FilterBar open={showFilters} onToggle={() => setShowFilters((v) => !v)} activeCount={advancedActive}>
         <Field label="نوع الإجراء">
           <select value={action} onChange={(e) => setAction(e.target.value)}>
             <option value="">كل الإجراءات</option>
@@ -150,12 +154,12 @@ export function AuditLogsView({ api }: { api: Api }) {
         </Field>
         <Field label="من تاريخ"><input type="date" value={from} onChange={(e) => setFrom(e.target.value)} /></Field>
         <Field label="إلى تاريخ"><input type="date" value={to} onChange={(e) => setTo(e.target.value)} /></Field>
-      </div>
+      </FilterBar>
       {rows.length === 0 ? (
         <EmptyState title="لا إدخالات تدقيق مطابقة" sub="تظهر هنا الإجراءات الموثقة تلقائياً." />
       ) : (
         <div className="table-wrap">
-          <table>
+          <table className="tbl-audit">
             <thead><tr><th>التاريخ</th><th>الإجراء</th><th>العنصر</th><th>المنفّذ</th><th>السبب / التفاصيل</th></tr></thead>
             <tbody>
               {rows.map((a) => (
@@ -188,7 +192,7 @@ export function TeamView({ api, profile, notify }: {
         <div className="alert alert-ok">كل تغيير دور يُسجَّل فوراً في سجل التدقيق.</div>
       )}
       <div className="table-wrap">
-        <table>
+        <table className="tbl-team">
           <thead><tr><th>الاسم</th><th>البريد</th><th>الدور الحالي</th><th>الحالة</th><th>إجراء المدير</th></tr></thead>
           <tbody>
             {data.profiles.length === 0 && (

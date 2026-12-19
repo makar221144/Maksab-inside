@@ -80,6 +80,30 @@ export function Field({ label, children, hint }: { label: string; children: Reac
   );
 }
 
+export function FilterBar({
+  search, activeCount = 0, open, onToggle, children,
+}: {
+  search?: ReactNode;
+  activeCount?: number;
+  open: boolean;
+  onToggle: () => void;
+  children: ReactNode;
+}) {
+  return (
+    <div className="filters-card">
+      <div className="filter-top">
+        {search}
+        <button type="button" className="btn btn-outline btn-sm filter-toggle" onClick={onToggle} aria-expanded={open}>
+          الفلاتر
+          {activeCount > 0 && <span className="filter-count">{activeCount}</span>}
+          <span aria-hidden="true">{open ? '▲' : '▼'}</span>
+        </button>
+      </div>
+      <div className={`filters${open ? ' open' : ''}`}>{children}</div>
+    </div>
+  );
+}
+
 export function EmptyState({ title, sub, action }: { title: string; sub?: string; action?: ReactNode }) {
   return (
     <div className="empty">

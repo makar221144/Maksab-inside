@@ -372,10 +372,20 @@ textarea { resize: vertical; min-height: 64px; line-height: 1.7; }
 .row-between { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; }
 
 /* ---------- filters / alerts ---------- */
+.filters-card {
+  background: var(--surface); border: 1px solid var(--line-soft); border-radius: var(--radius);
+  padding: 14px 16px; margin-bottom: 16px; box-shadow: var(--shadow-sm);
+}
+.filter-top { display: flex; gap: 10px; align-items: flex-end; }
+.filter-top > .field { flex: 1 1 auto; min-width: 0; }
+.filter-toggle { display: none; flex: none; align-items: center; gap: 6px; }
+.filter-count {
+  background: var(--gold); color: #241A05; border-radius: 99px;
+  padding: 0 8px; font-size: 11.5px; font-weight: 800; line-height: 1.7;
+}
 .filters {
   display: grid; grid-template-columns: repeat(auto-fit, minmax(175px, 1fr)); gap: 12px;
-  background: var(--surface); border: 1px solid var(--line-soft); border-radius: var(--radius);
-  padding: 16px; margin-bottom: 16px; box-shadow: var(--shadow-sm);
+  margin-top: 12px;
 }
 .alert {
   padding: 11px 14px; border-radius: 12px; margin-bottom: 12px; font-size: 13.5px; font-weight: 600;
@@ -733,6 +743,87 @@ tbody tr:nth-child(n+9) { animation-delay: .24s; }
 
 /* ---------- print ---------- */
 .print-area { display: none; }
+/* ---------- compact filters + card tables (mobile) ---------- */
+@media (max-width: 860px) {
+  .filter-toggle { display: inline-flex; }
+  .filters-card { padding: 12px; margin-bottom: 12px; }
+  .filter-top .field > span { font-size: 12.5px; }
+  .filter-top input { padding: 9px 12px; }
+  .filters {
+    display: none; grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px; margin-top: 12px;
+  }
+  .filters.open { display: grid; }
+  .filters .field { min-width: 0; }
+  .filters .field > span { font-size: 12px; }
+  .filters input, .filters select { padding: 9px 10px; font-size: 13px; }
+  .filters .field:has(input[type='date']) { grid-column: span 2; }
+}
+@media (max-width: 760px) {
+  .table-wrap { overflow: visible; background: transparent; border: 0; box-shadow: none; }
+  .table-wrap table { min-width: 0; }
+  .table-wrap thead { display: none; }
+  .table-wrap tbody, .table-wrap tr, .table-wrap td { display: block; width: 100%; }
+  .table-wrap tbody tr {
+    background: var(--surface); border: 1px solid var(--line-soft); border-radius: 16px;
+    box-shadow: var(--shadow-sm); padding: 5px 3px; margin-bottom: 12px;
+  }
+  .table-wrap tbody tr:nth-child(even) { background: var(--surface); }
+  .table-wrap tbody tr.row-warn { background: var(--amber-bg); border-color: var(--amber-line); }
+  .table-wrap tbody tr.row-danger { background: var(--red-bg); border-color: var(--red-line); }
+  .table-wrap tbody td {
+    display: flex; justify-content: space-between; align-items: flex-start; gap: 14px;
+    padding: 9px 12px; border-bottom: 1px dashed var(--line-soft);
+    font-size: 13px; background: transparent;
+  }
+  .table-wrap tbody td:last-child { border-bottom: 0; }
+  .table-wrap td::before {
+    flex: none; font-size: 11.5px; font-weight: 800; color: var(--muted);
+    padding-top: 2px; white-space: nowrap;
+  }
+  .table-wrap .quota { min-width: 0; }
+  .table-wrap .row-actions { justify-content: flex-end; }
+  .tbl-jobs td:nth-child(1)::before { content: 'الكود / العنوان'; }
+  .tbl-jobs td:nth-child(2)::before { content: 'صاحب العمل'; }
+  .tbl-jobs td:nth-child(3)::before { content: 'الراتب / الساعات'; }
+  .tbl-jobs td:nth-child(4)::before { content: 'الموقع'; }
+  .tbl-jobs td:nth-child(5)::before { content: 'الحالة'; }
+  .tbl-jobs td:nth-child(6)::before { content: 'آخر اتصال'; }
+  .tbl-jobs td:nth-child(7)::before { content: 'مكالمات الشهر'; }
+  .tbl-jobs td:nth-child(8)::before { content: 'إجراءات'; }
+  .tbl-employers td:nth-child(1)::before { content: 'صاحب العمل'; }
+  .tbl-employers td:nth-child(2)::before { content: 'الهاتف'; }
+  .tbl-employers td:nth-child(3)::before { content: 'المنطقة / العنوان'; }
+  .tbl-employers td:nth-child(4)::before { content: 'وظائفه'; }
+  .tbl-employers td:nth-child(5)::before { content: 'لديه لوكيشن'; }
+  .tbl-employers td:nth-child(6)::before { content: 'آخر اتصال'; }
+  .tbl-employers td:nth-child(7)::before { content: 'مكالمات الشهر'; }
+  .tbl-employers td:nth-child(8)::before { content: 'إجراءات'; }
+  .tbl-forms td:nth-child(1)::before { content: 'الكود / المتقدم'; }
+  .tbl-forms td:nth-child(2)::before { content: 'الهاتف'; }
+  .tbl-forms td:nth-child(3)::before { content: 'الباقة والرصيد'; }
+  .tbl-forms td:nth-child(4)::before { content: 'الموظف المسؤول'; }
+  .tbl-forms td:nth-child(5)::before { content: 'المجهّز / المروّج'; }
+  .tbl-forms td:nth-child(6)::before { content: 'الحالة'; }
+  .tbl-forms td:nth-child(7)::before { content: 'تاريخ الإنشاء'; }
+  .tbl-forms td:nth-child(8)::before { content: 'إجراءات'; }
+  .tbl-calls td:nth-child(1)::before { content: 'التاريخ'; }
+  .tbl-calls td:nth-child(2)::before { content: 'صاحب العمل / الوظيفة'; }
+  .tbl-calls td:nth-child(3)::before { content: 'الموظف المتصل'; }
+  .tbl-calls td:nth-child(4)::before { content: 'النتيجة'; }
+  .tbl-calls td:nth-child(5)::before { content: 'الملاحظات'; }
+  .tbl-audit td:nth-child(1)::before { content: 'التاريخ'; }
+  .tbl-audit td:nth-child(2)::before { content: 'الإجراء'; }
+  .tbl-audit td:nth-child(3)::before { content: 'العنصر'; }
+  .tbl-audit td:nth-child(4)::before { content: 'المنفّذ'; }
+  .tbl-audit td:nth-child(5)::before { content: 'السبب / التفاصيل'; }
+  .tbl-team td:nth-child(1)::before { content: 'الاسم'; }
+  .tbl-team td:nth-child(2)::before { content: 'البريد الإلكتروني'; }
+  .tbl-team td:nth-child(3)::before { content: 'الدور'; }
+  .tbl-team td:nth-child(4)::before { content: 'الحالة'; }
+  .tbl-team td:nth-child(5)::before { content: 'إجراء المدير'; }
+}
+
 @media print {
   body { background: #fff; background-image: none; }
   .no-print, .sidebar, .mobile-topbar, .tabbar, .footer { display: none !important; }
@@ -765,4 +856,13 @@ tbody tr:nth-child(n+9) { animation-delay: .24s; }
   .dash-hero { padding: 20px 18px; }
   .dash-hero h2 { font-size: 21px; }
   .card { padding: 16px; }
+  .toolbar { gap: 8px; margin-bottom: 12px; }
+  .toolbar .btn { padding: 8px 12px; font-size: 12.5px; }
+  .status-chips { gap: 6px; margin-bottom: 10px; }
+  .status-chip { padding: 6px 11px; font-size: 12px; }
+  .logs-tab { padding: 7px 13px; font-size: 12.5px; }
+  .photo-tile { max-height: 148px; }
+  .map-preview iframe { height: 170px; }
+  .modal-body { padding: 16px; }
+  .modal-head { padding: 16px 18px; }
 }
