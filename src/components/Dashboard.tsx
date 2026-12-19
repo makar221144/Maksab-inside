@@ -144,7 +144,7 @@ export function Dashboard({ api, profile, go, openCall, openQrJob, openQrForm }:
             <span className="panel-ico blue" aria-hidden><PhoneIcon size={20} /></span>
             <h3>أحدث المكالمات</h3>
             <span className="spacer" />
-            <button type="button" className="btn btn-ghost btn-sm" onClick={() => go('calls')}>كل سجل المكالمات</button>
+            <button type="button" className="btn btn-ghost btn-sm" onClick={() => go('logs')}>كل سجل المكالمات</button>
           </div>
           {recentCalls.length === 0 && <p className="sub">لا مكالمات مسجلة بعد.</p>}
           <div className="list-stack">

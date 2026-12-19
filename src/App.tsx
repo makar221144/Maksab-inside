@@ -1,14 +1,14 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import type { FormRecord, Profile } from './lib/types';
+import type { FormRecord, Job, Profile } from './lib/types';
 import { supabase } from './lib/supabase';
 import { useInternalData } from './hooks/useInternalData';
-import { fmtDate, remainingOf } from './lib/utils';
+import { fmtDate, hasLocation, mapsUrl, remainingOf } from './lib/utils';
 import { Header, type ViewKey } from './components/Header';
 import { Dashboard } from './components/Dashboard';
 import { JobsView, jobToQr } from './components/Jobs';
 import { EmployersView } from './components/Employers';
 import { FormsView, formToQr } from './components/Forms';
-import { AuditLogsView, CallLogsView, TeamView } from './components/Logs';
+import { LogsView } from './components/Logs';
 import { CallModal, type CallTarget } from './components/CallModal';
 import { QrModal, qrText, type QrPayload } from './components/QrModal';
 import { QrImage } from './components/QrCode';
@@ -216,12 +216,8 @@ export default function App() {
           <EmployersView api={api} profile={profile} openCall={setCallTarget} notify={notify} />
         ) : view === 'forms' ? (
           <FormsView api={api} profile={profile} openQr={setQrPayload} printForm={doPrintForm} notify={notify} />
-        ) : view === 'calls' ? (
-          <CallLogsView api={api} openCall={setCallTarget} />
-        ) : view === 'audit' ? (
-          <AuditLogsView api={api} />
         ) : (
-          <TeamView api={api} profile={profile} notify={notify} />
+          <LogsView api={api} profile={profile} openCall={setCallTarget} notify={notify} />
         )}
       </main>
 
@@ -253,31 +249,110 @@ export default function App() {
             <p>التاريخ: {fmtDate(printState.payload.date)}</p>
           </div>
         )}
-        {printState?.type === 'form' && (
-          <div className="print-sheet">
-            <h2>استمارة متقدم — شركة التوظيف</h2>
-            <dl className="kv">
-              <dt>كود الاستمارة</dt><dd className="mono">{printState.form.form_code}</dd>
-              <dt>الاسم</dt><dd>{printState.form.applicant_name}</dd>
-              <dt>الهاتف</dt><dd className="mono">{printState.form.phone} {printState.form.phone2}</dd>
-              <dt>البريد</dt><dd>{printState.form.email || '—'}</dd>
-              <dt>العمر / الجنس</dt><dd>{printState.form.age ?? '—'} · {printState.form.gender || '—'}</dd>
-              <dt>التحصيل الدراسي</dt><dd>{printState.form.education || '—'}</dd>
-              <dt>الخبرة</dt><dd>{printState.form.experience || '—'}</dd>
-              <dt>المهارات</dt><dd>{printState.form.skills || '—'}</dd>
-              <dt>المنطقة / العنوان</dt><dd>{printState.form.area} — {printState.form.address_text}</dd>
-              <dt>الباقة</dt><dd>{printState.form.package_type}</dd>
-              <dt>الفرص</dt><dd>المسموحة: {printState.form.allowed_opportunities} · المستخدمة: {printState.form.used_opportunities} · المتبقي: {remainingOf(printState.form)}</dd>
-              <dt>المسؤول</dt><dd>{printState.form.assigned_employee_name || '—'}</dd>
-              <dt>المجهّز</dt><dd>{printState.form.created_by_name || '—'}</dd>
-              <dt>المروّج</dt><dd>{printState.form.promoter_name || '—'}</dd>
-              <dt>الحالة</dt><dd>{printState.form.status}</dd>
-              <dt>تاريخ الإنشاء</dt><dd>{fmtDate(printState.form.created_at)}</dd>
-              <dt>ملاحظات</dt><dd>{printState.form.notes || '—'}</dd>
-            </dl>
-            <QrImage value={qrText(formToQr(printState.form))} size={130} />
-          </div>
-        )}
+        {printState?.type === 'form' && (() => {
+          const f = printState.form;
+          const opps = data.opportunities.filter((o) => o.form_id === f.id);
+          const jobOf = (id: string | null) => data.jobs.find((j) => j.id === id) ?? null;
+          const locJobs = opps
+            .map((o) => jobOf(o.job_id))
+            .filter((j): j is Job => !!j && hasLocation(j));
+          const fullText = [
+            `MAKSAB-FORM | ${f.form_code}`,
+            `الاسم: ${f.applicant_name}`,
+            `الهاتف: ${f.phone}${f.phone2 ? ` / ${f.phone2}` : ''}`,
+            f.email ? `البريد: ${f.email}` : '',
+            `العمر/الجنس: ${f.age ?? '—'} · ${f.gender || '—'}`,
+            `التحصيل: ${f.education || '—'}`,
+            `المنطقة/العنوان: ${f.area} — ${f.address_text}`,
+            `الخبرة: ${f.experience || '—'}`,
+            `المهارات: ${f.skills || '—'}`,
+            `الباقة: ${f.package_type} | مسموحة: ${f.allowed_opportunities} | مستخدمة: ${f.used_opportunities} | متبقية: ${remainingOf(f)}`,
+            `المسؤول: ${f.assigned_employee_name || '—'} | المجهّز: ${f.created_by_name || '—'} | المروّج: ${f.promoter_name || '—'}`,
+            `الحالة: ${f.status}`,
+            f.notes ? `ملاحظات: ${f.notes}` : '',
+            '— الفرص المسندة —',
+            ...opps.map((o, i) => {
+              const j = jobOf(o.job_id);
+              return j
+                ? `${i + 1}) ${j.job_code} — ${j.title} | صاحب العمل: ${j.employer_name} | هاتف: ${j.employer_phone} | راتب: ${j.salary_text || '—'} | دوام: ${j.working_hours || '—'} | عنوان: ${[j.area, j.address_text].filter(Boolean).join(' — ')} | لوكيشن: ${mapsUrl(j)}`
+                : `${i + 1}) وظيفة محذوفة`;
+            }),
+          ].filter(Boolean).join('\n');
+          return (
+            <div className="print-sheet">
+              <div className="print-head">
+                <div>
+                  <div className="print-brand">مكسب — استمارة متقدم</div>
+                  <div className="print-sub">شركة التوظيف · نظام الإدارة الداخلية</div>
+                </div>
+                <div className="print-code">{f.form_code}</div>
+              </div>
+
+              <h3 className="print-sec">بيانات الزبون</h3>
+              <dl className="print-kv">
+                <dt>الاسم</dt><dd>{f.applicant_name}</dd>
+                <dt>الهاتف</dt><dd className="mono">{f.phone}{f.phone2 ? ` / ${f.phone2}` : ''}</dd>
+                <dt>البريد</dt><dd>{f.email || '—'}</dd>
+                <dt>العمر / الجنس</dt><dd>{f.age ?? '—'} · {f.gender || '—'}</dd>
+                <dt>التحصيل الدراسي</dt><dd>{f.education || '—'}</dd>
+                <dt>المنطقة / العنوان</dt><dd>{f.area} — {f.address_text}</dd>
+                <dt>الخبرة</dt><dd>{f.experience || '—'}</dd>
+                <dt>المهارات</dt><dd>{f.skills || '—'}</dd>
+                <dt>الباقة</dt><dd>{f.package_type} — مسموحة: {f.allowed_opportunities} · مستخدمة: {f.used_opportunities} · متبقية: {remainingOf(f)}</dd>
+                <dt>المسؤول</dt><dd>{f.assigned_employee_name || '—'}</dd>
+                <dt>المجهّز</dt><dd>{f.created_by_name || '—'}</dd>
+                <dt>المروّج</dt><dd>{f.promoter_name || '—'}</dd>
+                <dt>الحالة</dt><dd>{f.status}</dd>
+                <dt>ملاحظات</dt><dd>{f.notes || '—'}</dd>
+              </dl>
+
+              <h3 className="print-sec">الفرص المسندة ({opps.length})</h3>
+              {opps.length === 0 && <p>لا فرص مسندة بعد.</p>}
+              {opps.map((o) => {
+                const j = jobOf(o.job_id);
+                if (!j) return <p key={o.id}>وظيفة محذوفة ({o.status})</p>;
+                return (
+                  <div key={o.id} className="print-opp">
+                    <div className="print-opp-head">{j.job_code} — {j.title} <span>({o.status})</span></div>
+                    <dl className="print-kv">
+                      <dt>التصنيف</dt><dd>{j.category || '—'}</dd>
+                      <dt>الراتب</dt><dd>{j.salary_text || '—'}</dd>
+                      <dt>الدوام</dt><dd>{j.working_hours || '—'}</dd>
+                      <dt>الجنس المطلوب</dt><dd>{j.gender_required || 'لا فرق'}</dd>
+                      <dt>صاحب العمل</dt><dd>{j.employer_name || '—'}{j.employer_phone && <> · <span className="mono">{j.employer_phone}</span></>}</dd>
+                      <dt>عنوان الشركة</dt><dd>{[j.area, j.address_text].filter(Boolean).join(' — ') || '—'}</dd>
+                      {hasLocation(j) && (
+                        <>
+                          <dt>اللوكيشن</dt>
+                          <dd className="mono" dir="ltr" style={{ textAlign: 'right' }}>{j.location_url || `${j.latitude}, ${j.longitude}`}</dd>
+                        </>
+                      )}
+                    </dl>
+                  </div>
+                );
+              })}
+
+              <h3 className="print-sec">باركود الاستمارة والمواقع</h3>
+              <div className="print-qr-grid">
+                <div className="print-qr-item">
+                  <QrImage value={fullText} size={180} />
+                  <div className="cap">باركود الاستمارة — كل التفاصيل</div>
+                  <div className="cap mono">{f.form_code}</div>
+                </div>
+                {locJobs.map((j) => (
+                  <div key={j.id} className="print-qr-item">
+                    <QrImage value={mapsUrl(j)} size={150} />
+                    <div className="cap">لوكيشن: {j.employer_name || j.job_code}</div>
+                    <div className="cap mono">{j.job_code}</div>
+                  </div>
+                ))}
+              </div>
+              <p className="print-foot">
+                امسح باركود الاستمارة لعرض كل التفاصيل · امسح باركود اللوكيشن لفتح موقع صاحب العمل في الخرائط · تاريخ الطباعة: {fmtDate(new Date().toISOString())}
+              </p>
+            </div>
+          );
+        })()}
       </div>
     </div>
   );

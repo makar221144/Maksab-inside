@@ -496,6 +496,9 @@ export function JobsView({ api, profile, openCall, openQr, notify }: {
                 <input type="number" min="1" step="1" inputMode="numeric" value={vacancies}
                   onChange={(e) => setVacancies(e.target.value)} dir="ltr" style={{ textAlign: 'left' }} />
               </Field>
+              <Field label="مكان المقابلة">
+                <input value={interviewPlace} onChange={(e) => setInterviewPlace(e.target.value)} placeholder="مثال: مقر الشركة — المنصور" dir="auto" />
+              </Field>
 
               <div className="full form-group-title">الشروط والمتطلبات</div>
               <div className="full">
@@ -515,12 +518,6 @@ export function JobsView({ api, profile, openCall, openQr, notify }: {
               <Field label="عنوان صاحب العمل (داخلي)">
                 <input value={editing.address_text} onChange={(e) => setEditing({ ...editing, address_text: e.target.value })} dir="auto" />
               </Field>
-
-              <div className="full">
-                <p className="internal-note">الحقول الداخلية (اسم/هاتف/عنوان صاحب العمل) لا تظهر في الموقع العام</p>
-              </div>
-
-              <div className="full form-group-title">موقع الشركة والمقابلة</div>
               <div className="full">
                 <Field label="رابط لوكيشن جوجل ماب" hint="أو أدخل الإحداثيات بالأسفل">
                   <input value={editing.location_url} onChange={(e) => setEditing({ ...editing, location_url: e.target.value })} dir="ltr" style={{ textAlign: 'left' }} placeholder="https://maps.google.com/..." />
@@ -532,9 +529,11 @@ export function JobsView({ api, profile, openCall, openQr, notify }: {
               <Field label="Longitude (خط الطول)">
                 <input type="number" step="any" value={editing.longitude ?? ''} onChange={(e) => setEditing({ ...editing, longitude: e.target.value === '' ? null : Number(e.target.value) })} dir="ltr" style={{ textAlign: 'left' }} placeholder="44.3486" />
               </Field>
-              <Field label="مكان المقابلة">
-                <input value={interviewPlace} onChange={(e) => setInterviewPlace(e.target.value)} placeholder="مثال: مقر الشركة — المنصور" dir="auto" />
-              </Field>
+
+              <div className="full">
+                <p className="internal-note">الحقول الداخلية (اسم/هاتف/عنوان صاحب العمل) لا تظهر في الموقع العام</p>
+              </div>
+
               {formError ? (
                 <div className="full" role="alert" style={{ color: 'var(--danger)', fontWeight: 700, fontSize: 13.5 }}>{formError}</div>
               ) : null}
