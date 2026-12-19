@@ -1,4 +1,5 @@
 import { useEffect, type ReactNode } from 'react';
+import { createPortal } from 'react-dom';
 import { InboxIcon } from './icons';
 
 export function Modal({
@@ -20,7 +21,7 @@ export function Modal({
       document.body.classList.remove('modal-open');
     };
   }, [onClose]);
-  return (
+  return createPortal(
     <div className="modal-backdrop no-print" role="dialog" aria-modal="true" aria-label={title}>
       <div className={`modal ${wide ? 'modal-wide' : ''}`}>
         <div className="modal-head">
@@ -33,7 +34,8 @@ export function Modal({
         <div className="modal-body">{children}</div>
         {footer ? <div className="modal-foot">{footer}</div> : null}
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }
 
@@ -126,7 +128,7 @@ export function Drawer({ title, onClose, children }: { title: string; onClose: (
     window.addEventListener('keydown', h);
     return () => window.removeEventListener('keydown', h);
   }, [onClose]);
-  return (
+  return createPortal(
     <div className="drawer-backdrop no-print" onClick={onClose}>
       <aside className="drawer" onClick={(e) => e.stopPropagation()} role="dialog" aria-label={title}>
         <div className="modal-head sticky-head">
@@ -135,6 +137,7 @@ export function Drawer({ title, onClose, children }: { title: string; onClose: (
         </div>
         <div className="drawer-body">{children}</div>
       </aside>
-    </div>
+    </div>,
+    document.body,
   );
 }

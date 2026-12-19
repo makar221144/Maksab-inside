@@ -682,7 +682,7 @@ body.modal-open { overflow: hidden; }
 @keyframes iconPop { from { transform: scale(.55) rotate(-25deg); opacity: 0; } to { transform: none; opacity: 1; } }
 @keyframes softPop { from { transform: scale(.8); opacity: 0; } to { transform: none; opacity: 1; } }
 
-.main > div:not(.spinner) { animation: pageIn .34s cubic-bezier(.22, 1, .36, 1) both; }
+.main > div:not(.spinner) { animation: pageIn .34s cubic-bezier(.22, 1, .36, 1) backwards; }
 
 /* staggered entrances */
 .stats-grid > * { animation: fadeUp .5s cubic-bezier(.22, 1, .36, 1) both; }
@@ -865,4 +865,6 @@ tbody tr:nth-child(n+9) { animation-delay: .24s; }
   .map-preview iframe { height: 170px; }
   .modal-body { padding: 16px; }
   .modal-head { padding: 16px 18px; }
+  .modal-backdrop { padding: 12px; }
+  .modal { max-height: calc(100vh - 24px); max-height: calc(100svh - 24px); }
 }
