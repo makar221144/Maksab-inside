@@ -118,7 +118,8 @@ export function EmployersView({ api, profile, openCall, onWhatsAppCall, notify }
                   <div className="hcard-info">
                     <strong>{e.name}</strong>
                     {e.company_name && <span className="sub">{e.company_name}</span>}
-                    <span className="mono" dir="ltr">{e.phone}{e.phone2 && <> · {e.phone2}</>}</span>
+                    <span className="code-pill mono" dir="ltr">{e.phone}</span>
+                    {e.phone2 && <span className="sub mono" dir="ltr">{e.phone2}</span>}
                   </div>
                 </div>
                 <div className="hcard-meta">
@@ -129,19 +130,23 @@ export function EmployersView({ api, profile, openCall, onWhatsAppCall, notify }
                   <div className="hm"><span className="hm-l">مكالمات هذا الشهر</span><CallMonthBadge count={c} /></div>
                 </div>
                 <div className="hcard-actions">
-                  <button type="button" className="btn btn-whatsapp btn-sm" onClick={() => onWhatsAppCall({ employerId: e.id, employer: e })}><PhoneIcon size={13} /> واتساب</button>
-                  <button type="button" className="btn btn-sm" onClick={() => setDetail(e)}>عرض</button>
-                  <button type="button" className="btn btn-lapis btn-sm" onClick={() => setEditing(e)}><PencilIcon size={13} /> تعديل</button>
-                  {hasLocation(e) && (
-                    <a className="btn btn-sm" href={mapsUrl(e)} target="_blank" rel="noreferrer">الخريطة</a>
-                  )}
-                  <button type="button" className="btn btn-sm" onClick={async () => {
-                    const ok = await copyText(`${e.name}\nالهاتف: ${e.phone}\nالعنوان: ${e.address_text}\nاللوكيشن: ${mapsUrl(e)}`);
-                    notify(ok ? 'تم النسخ' : 'تعذّر النسخ', ok);
-                  }}>نسخ</button>
-                  {isManager && (
-                    <button type="button" className="btn btn-danger btn-sm" onClick={() => setConfirmDelete(e)}>حذف</button>
-                  )}
+                  <div className="hcard-actions-row">
+                    <button type="button" className="btn btn-whatsapp btn-sm grow" onClick={() => onWhatsAppCall({ employerId: e.id, employer: e })}><PhoneIcon size={13} /> واتساب</button>
+                    <button type="button" className="btn btn-sm" onClick={() => setDetail(e)}>عرض</button>
+                  </div>
+                  <div className="hcard-actions-row">
+                    <button type="button" className="btn btn-lapis btn-sm" onClick={() => setEditing(e)}><PencilIcon size={13} /> تعديل</button>
+                    {hasLocation(e) && (
+                      <a className="btn btn-sm" href={mapsUrl(e)} target="_blank" rel="noreferrer">الخريطة</a>
+                    )}
+                    <button type="button" className="btn btn-sm" onClick={async () => {
+                      const ok = await copyText(`${e.name}\nالهاتف: ${e.phone}\nالعنوان: ${e.address_text}\nاللوكيشن: ${mapsUrl(e)}`);
+                      notify(ok ? 'تم النسخ' : 'تعذّر النسخ', ok);
+                    }}>نسخ</button>
+                    {isManager && (
+                      <button type="button" className="btn btn-danger btn-sm" onClick={() => setConfirmDelete(e)}>حذف</button>
+                    )}
+                  </div>
                 </div>
               </article>
             );

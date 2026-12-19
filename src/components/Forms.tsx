@@ -217,7 +217,7 @@ export function FormsView({ api, profile, openQr, printForm, notify }: {
                   : <span className="avatar-init avatar-init-lg" aria-hidden>{(f.applicant_name || '؟').trim().charAt(0)}</span>}
                 <div className="hcard-info">
                   <strong>{f.applicant_name}</strong>
-                  <span className="mono" dir="ltr">{f.form_code}</span>
+                  <span className="code-pill mono" dir="ltr">{f.form_code}</span>
                   <span className="sub">{f.area}</span>
                 </div>
               </div>
@@ -230,12 +230,16 @@ export function FormsView({ api, profile, openQr, printForm, notify }: {
                 <div className="hm"><span className="hm-l">تاريخ الإنشاء</span><span>{fmtDate(f.created_at)}</span></div>
               </div>
               <div className="hcard-actions">
-                <button type="button" className="btn btn-primary btn-sm" onClick={() => setDetailId(f.id)}>فتح الفرص ({remainingOf(f)} متبقي)</button>
-                <button type="button" className="btn btn-sm" onClick={() => setAssignFor(f)}>+ فرصة جديدة</button>
-                <button type="button" className="btn btn-sm" onClick={() => openQr(formToQr(f))}>QR</button>
-                <button type="button" className="btn btn-sm" onClick={() => printForm(f)}>طباعة</button>
-                <button type="button" className="btn btn-lapis btn-sm" onClick={() => { setEditing(f); setPickJobId(''); }}><PencilIcon size={13} /> تعديل</button>
-                {isManager && <button type="button" className="btn btn-danger btn-sm" onClick={() => setConfirmDelete(f)}>حذف</button>}
+                <div className="hcard-actions-row">
+                  <button type="button" className="btn btn-primary btn-sm grow" onClick={() => setDetailId(f.id)}>فتح الفرص ({remainingOf(f)} متبقي)</button>
+                </div>
+                <div className="hcard-actions-row">
+                  <button type="button" className="btn btn-sm" onClick={() => setAssignFor(f)}>+ فرصة جديدة</button>
+                  <button type="button" className="btn btn-sm" onClick={() => openQr(formToQr(f))}>QR</button>
+                  <button type="button" className="btn btn-sm" onClick={() => printForm(f)}>طباعة</button>
+                  <button type="button" className="btn btn-lapis btn-sm" onClick={() => { setEditing(f); setPickJobId(''); }}><PencilIcon size={13} /> تعديل</button>
+                  {isManager && <button type="button" className="btn btn-danger btn-sm" onClick={() => setConfirmDelete(f)}>حذف</button>}
+                </div>
               </div>
             </article>
           ))}
