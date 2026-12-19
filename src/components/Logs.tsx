@@ -221,3 +221,34 @@ export function TeamView({ api, profile, notify }: {
     </div>
   );
 }
+
+export function LogsView({ api, profile, openCall, notify }: {
+  api: Api; profile: Profile;
+  openCall: (t: CallTarget) => void;
+  notify: (m: string, ok?: boolean) => void;
+}) {
+  const [tab, setTab] = useState<'calls' | 'audit' | 'team'>('calls');
+  const tabs = [
+    { key: 'calls' as const, label: 'سجل المكالمات' },
+    { key: 'audit' as const, label: 'سجل التدقيق' },
+    { key: 'team' as const, label: 'الفريق والأدوار' },
+  ];
+  return (
+    <div>
+      <div className="logs-tabs" role="tablist" aria-label="أقسام السجلات">
+        {tabs.map((t) => (
+          <button
+            key={t.key} type="button" role="tab" aria-selected={tab === t.key}
+            className={`logs-tab ${tab === t.key ? 'active' : ''}`}
+            onClick={() => setTab(t.key)}
+          >
+            {t.label}
+          </button>
+        ))}
+      </div>
+      {tab === 'calls' && <CallLogsView api={api} openCall={openCall} />}
+      {tab === 'audit' && <AuditLogsView api={api} />}
+      {tab === 'team' && <TeamView api={api} profile={profile} notify={notify} />}
+    </div>
+  );
+}

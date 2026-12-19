@@ -3,20 +3,18 @@ import type { Profile } from '../lib/types';
 import type { SyncState } from '../hooks/useInternalData';
 import {
   BriefcaseIcon, BuildingIcon, FileTextIcon, GridIcon, LogoutIcon, MoonIcon,
-  PhoneIcon, RefreshIcon, ScrollTextIcon, SearchIcon, SunIcon, UsersIcon,
+  RefreshIcon, ScrollTextIcon, SearchIcon, SunIcon,
   type IconProps,
 } from './icons';
 
-export type ViewKey = 'dashboard' | 'jobs' | 'employers' | 'forms' | 'calls' | 'audit' | 'team';
+export type ViewKey = 'dashboard' | 'jobs' | 'employers' | 'forms' | 'logs';
 
 export const VIEW_LABELS: Record<ViewKey, string> = {
   dashboard: 'نظرة عامة',
   jobs: 'الوظائف',
   employers: 'أصحاب العمل',
   forms: 'الاستمارات',
-  calls: 'سجل المكالمات',
-  audit: 'سجل التدقيق',
-  team: 'الفريق والأدوار',
+  logs: 'السجلات',
 };
 
 const VIEW_ICONS: Record<ViewKey, ComponentType<IconProps>> = {
@@ -24,9 +22,7 @@ const VIEW_ICONS: Record<ViewKey, ComponentType<IconProps>> = {
   jobs: BriefcaseIcon,
   employers: BuildingIcon,
   forms: FileTextIcon,
-  calls: PhoneIcon,
-  audit: ScrollTextIcon,
-  team: UsersIcon,
+  logs: ScrollTextIcon,
 };
 
 const SYNC_LABEL: Record<SyncState, string> = {
