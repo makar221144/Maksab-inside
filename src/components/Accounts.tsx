@@ -38,6 +38,8 @@ export function boxBalanceOf(box: Cashbox, data: InternalData): number {
 export const boxNameOf = (data: InternalData, id: string | null): string =>
   data.cashboxes.find((b) => b.id === id)?.name ?? 'بدون صندوق';
 
+export const receiptLabel = (p: PaymentRecord): string => (p.receipt_no > 0 ? `#${p.receipt_no}` : '#—');
+
 export function paymentPayerLabel(data: InternalData, p: PaymentRecord): string {
   if (p.kind === 'form') {
     const f = data.forms.find((x) => x.id === p.form_id);
@@ -187,7 +189,7 @@ export function AccountsView({ api, profile, preset, onPresetConsumed, onPrintRe
       {tab === 'payments' && (
         <PaymentsTab api={api} isManager={isManager} notify={notify}
           onAdd={() => openPayment()} buildReceipt={buildReceipt} onPrintReceipt={onPrintReceipt}
-          onDelete={(p) => setConfirmDel({ kind: 'payment', id: p.id, label: `وصل #${p.receipt_no} — ${fmtMoney(Number(p.amount))}` })} />
+          onDelete={(p) => setConfirmDel({ kind: 'payment', id: p.id, label: `وصل ${receiptLabel(p)} — ${fmtMoney(Number(p.amount))}` })} />
       )}
       {tab === 'receivables' && (
         <ReceivablesTab api={api} notify={notify}
@@ -380,7 +382,7 @@ function OverviewTab({ api, profile, isManager, notify, onOpenPayments, buildRec
               <div key={p.id} className="mini-card row-between">
                 <div>
                   <strong>{paymentPayerLabel(data, p)}</strong>
-                  <span className="sub">وصل #{p.receipt_no} · {fmtDate(p.paid_at)} · {p.received_by_name}</span>
+                  <span className="sub">وصل {receiptLabel(p)} · {fmtDate(p.paid_at)} · {p.received_by_name}</span>
                 </div>
                 <span className="acc-amount-in">{fmtMoney(Number(p.amount))}</span>
                 <button type="button" className="btn btn-sm" onClick={() => onPrintReceipt(buildReceipt(p))}>الوصل</button>
@@ -471,7 +473,7 @@ function PaymentsTab({ api, isManager, notify, onAdd, buildReceipt, onPrintRecei
           <article key={p.id} className="hcard">
             <div className="hcard-main">
               <div className="hcard-title-row">
-                <span className="code-pill mono" dir="ltr">#{p.receipt_no}</span>
+                <span className="code-pill mono" dir="ltr">{receiptLabel(p)}</span>
                 <strong>{paymentPayerLabel(data, p)}</strong>
                 <Badge tone={METHOD_TONE[p.method] ?? 'gray'}>{p.method}</Badge>
               </div>
@@ -772,7 +774,7 @@ function StatementTab({ api, target, onTargetChange, onPrintStatement }: {
       const fb = formBalance(f, data.payments);
       if (fb.price > 0) raw.push({ date: f.created_at, label: `سعر الاستمارة — باقة ${f.package_type}`, amount: fb.price, seq: seq++ });
       data.payments.filter((p) => p.form_id === f.id).forEach((p) => {
-        raw.push({ date: p.paid_at, label: `دفعة — وصل #${p.receipt_no} (${p.method})`, amount: -Number(p.amount), seq: seq++ });
+        raw.push({ date: p.paid_at, label: `دفعة — وصل ${receiptLabel(p)} (${p.method})`, amount: -Number(p.amount), seq: seq++ });
       });
       raw.sort((a, b) => a.date.localeCompare(b.date) || a.seq - b.seq);
       let bal = 0;
@@ -786,7 +788,7 @@ function StatementTab({ api, target, onTargetChange, onPrintStatement }: {
       raw.push({ date: c.charged_at, label: `${c.title}${j ? ` — ${j.job_code}` : ''}`, amount: Number(c.amount), seq: seq++ });
     });
     data.payments.filter((p) => p.employer_id === e.id).forEach((p) => {
-      raw.push({ date: p.paid_at, label: `دفعة — وصل #${p.receipt_no} (${p.method})`, amount: -Number(p.amount), seq: seq++ });
+      raw.push({ date: p.paid_at, label: `دفعة — وصل ${receiptLabel(p)} (${p.method})`, amount: -Number(p.amount), seq: seq++ });
     });
     raw.sort((a, b) => a.date.localeCompare(b.date) || a.seq - b.seq);
     let bal = 0;

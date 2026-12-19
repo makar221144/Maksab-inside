@@ -4,7 +4,7 @@ import { callsThisMonthFor, copyText, downloadCsv, fmtDate, hasLocation, include
 import { Badge, CallMonthBadge, EmptyState, Field, FilterBar, Modal, jobStatusTone } from './ui';
 import type { useInternalData } from '../hooks/useInternalData';
 import type { CallTarget } from './CallModal';
-import { PencilIcon, PhoneIcon } from './icons';
+import { BriefcaseIcon, ClockIcon, MapPinIcon, PencilIcon, PhoneIcon } from './icons';
 
 type Api = ReturnType<typeof useInternalData>;
 
@@ -116,47 +116,47 @@ export function EmployersView({ api, profile, openCall, onWhatsAppCall, onRegist
           <button type="button" className="btn btn-primary" onClick={() => setEditing(blank())}>+ صاحب عمل جديد</button>
         } />
       ) : (
-        <div className="hcard-list">
+        <div className="emp-list">
           {rows.map((e) => {
             const c = callsThisMonthFor(data.callLogs, 'employer_id', e.id);
             const jobsCount = data.jobs.filter((j) => j.employer_id === e.id).length;
             const availCount = data.jobs.filter((j) => j.employer_id === e.id && j.status === 'متاحة').length;
             return (
-              <article key={e.id} className={`hcard${c === 0 ? ' hcard-danger' : ''}`}>
-                <div className="hcard-main">
+              <article key={e.id} className={`emp-card${c === 0 ? ' emp-card-warn' : ''}`}>
+                <div className="emp-card-top">
                   <span className="avatar-init avatar-init-lg" aria-hidden>{(e.name || '؟').trim().charAt(0)}</span>
-                  <div className="hcard-info">
+                  <div className="emp-card-headinfo">
                     <strong>{e.name}</strong>
                     {e.company_name && <span className="sub">{e.company_name}</span>}
-                    <span className="code-pill mono" dir="ltr">{e.phone}</span>
-                    {e.phone2 && <span className="sub mono" dir="ltr">{e.phone2}</span>}
                   </div>
+                  {hasLocation(e)
+                    ? <Badge tone="green">لديه لوكيشن</Badge>
+                    : <Badge tone="red">بدون لوكيشن</Badge>}
                 </div>
-                <div className="hcard-meta">
-                  <div className="hm"><span className="hm-l">المنطقة / العنوان</span><span>{e.area || '—'}<span className="sub">{e.address_text}</span></span></div>
-                  <div className="hm"><span className="hm-l">وظائفه</span><strong>{jobsCount}</strong>{availCount > 0 && <span className="sub">متاحة: {availCount}</span>}</div>
-                  <div className="hm"><span className="hm-l">لديه لوكيشن</span>{hasLocation(e) ? <Badge tone="green">نعم</Badge> : <Badge tone="red">لا</Badge>}</div>
-                  <div className="hm"><span className="hm-l">آخر اتصال</span><span>{fmtDate(e.last_contacted_at)}</span></div>
-                  <div className="hm"><span className="hm-l">مكالمات هذا الشهر</span><CallMonthBadge count={c} /></div>
+                <div className="emp-phones">
+                  <span className="code-pill mono" dir="ltr">{e.phone}</span>
+                  {e.phone2 && <span className="code-pill mono code-pill-soft" dir="ltr">{e.phone2}</span>}
                 </div>
-                <div className="hcard-actions">
-                  <div className="hcard-actions-row">
-                    <button type="button" className="btn btn-whatsapp btn-sm grow" onClick={() => onWhatsAppCall({ employerId: e.id, employer: e })}><PhoneIcon size={13} /> واتساب</button>
-                    <button type="button" className="btn btn-sm" onClick={() => setDetail(e)}>عرض</button>
-                  </div>
-                  <div className="hcard-actions-row">
-                    <button type="button" className="btn btn-lapis btn-sm" onClick={() => setEditing(e)}><PencilIcon size={13} /> تعديل</button>
-                    {hasLocation(e) && (
-                      <a className="btn btn-sm" href={mapsUrl(e)} target="_blank" rel="noreferrer">الخريطة</a>
-                    )}
-                    <button type="button" className="btn btn-sm" onClick={async () => {
-                      const ok = await copyText(`${e.name}\nالهاتف: ${e.phone}\nالعنوان: ${e.address_text}\nاللوكيشن: ${mapsUrl(e)}`);
-                      notify(ok ? 'تم النسخ' : 'تعذّر النسخ', ok);
-                    }}>نسخ</button>
-                    {isManager && (
-                      <button type="button" className="btn btn-danger btn-sm" onClick={() => setConfirmDelete(e)}>حذف</button>
-                    )}
-                  </div>
+                <div className="emp-lines">
+                  <div className="emp-line"><MapPinIcon size={15} /><span>{[e.area, e.address_text].filter(Boolean).join(' — ') || 'بدون عنوان'}</span></div>
+                  <div className="emp-line"><BriefcaseIcon size={15} /><span>{jobsCount} وظيفة{availCount > 0 && <> · <strong>{availCount} متاحة</strong></>}</span></div>
+                  <div className="emp-line"><ClockIcon size={15} /><span>آخر اتصال: {fmtDate(e.last_contacted_at)}</span></div>
+                  <div className="emp-line"><PhoneIcon size={15} /><span><CallMonthBadge count={c} /></span></div>
+                </div>
+                <button type="button" className="btn btn-whatsapp emp-cta" onClick={() => onWhatsAppCall({ employerId: e.id, employer: e })}><PhoneIcon size={16} /> تواصل واتساب</button>
+                <div className="emp-actions">
+                  <button type="button" className="btn btn-sm grow" onClick={() => setDetail(e)}>عرض</button>
+                  <button type="button" className="btn btn-lapis btn-sm" onClick={() => setEditing(e)}><PencilIcon size={13} /> تعديل</button>
+                  {hasLocation(e) && (
+                    <a className="btn btn-sm" href={mapsUrl(e)} target="_blank" rel="noreferrer">الخريطة</a>
+                  )}
+                  <button type="button" className="btn btn-sm" onClick={async () => {
+                    const ok = await copyText(`${e.name}\nالهاتف: ${e.phone}\nالعنوان: ${e.address_text}\nاللوكيشن: ${mapsUrl(e)}`);
+                    notify(ok ? 'تم النسخ' : 'تعذّر النسخ', ok);
+                  }}>نسخ</button>
+                  {isManager && (
+                    <button type="button" className="btn btn-danger btn-sm" onClick={() => setConfirmDelete(e)}>حذف</button>
+                  )}
                 </div>
               </article>
             );
