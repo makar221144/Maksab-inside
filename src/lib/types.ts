@@ -52,6 +52,7 @@ export interface Job {
   longitude: number | null;
   status: JobStatus;
   archived_at?: string | null;
+  pinned_at?: string | null;
   image_url: string;
   gender_required: string;
   vacancies: number;

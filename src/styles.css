@@ -1041,6 +1041,67 @@ tbody tr:nth-child(n+9) { animation-delay: .24s; }
 .sync-err-table { background: rgba(0,0,0,.18); padding: 2px 8px; border-radius: 6px; font-size: 11.5px; }
 .sync-err-msg { overflow-wrap: anywhere; }
 
+/* ---------- jobs: quick chips, fill bar, badges, pin, list mode ---------- */
+.job-quick-row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; margin-bottom: 14px; }
+.job-quick-row .spacer { flex: 1; }
+.job-chips { display: flex; gap: 7px; flex-wrap: wrap; }
+.job-chip {
+  padding: 7px 14px; border-radius: 999px; font-family: 'Cairo', sans-serif; font-weight: 800; font-size: 12.5px;
+  background: var(--surface); color: var(--muted); border: 1px solid var(--line-soft); cursor: pointer; transition: all .2s ease;
+}
+.job-chip:hover { color: var(--heading); border-color: var(--gold); }
+.job-chip.active { background: var(--lapis); color: var(--gold-2); border-color: var(--lapis); }
+.job-sort-sel { width: auto; min-width: 132px; padding: 7px 10px; border-radius: 10px; font-size: 12.5px; font-weight: 700; }
+.job-view-toggle { display: inline-flex; background: var(--surface-2); border: 1px solid var(--line-soft); border-radius: 999px; padding: 3px; gap: 3px; }
+.job-view-toggle button {
+  border: 0; background: transparent; cursor: pointer; padding: 6px 14px; border-radius: 999px;
+  font-family: 'Cairo', sans-serif; font-weight: 800; font-size: 12.5px; color: var(--muted);
+}
+.job-view-toggle button.active { background: var(--lapis); color: var(--gold-2); }
+.job-status-select {
+  appearance: none; -webkit-appearance: none; border: 0; cursor: pointer; font-family: inherit;
+  padding-left: 20px;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M1 1l4 4 4-4' stroke='%2316304F' stroke-width='1.7' fill='none' stroke-linecap='round'/%3E%3C/svg%3E");
+  background-repeat: no-repeat; background-position: left 7px center; background-size: 10px 6px;
+}
+.job-status-select:focus-visible { outline: 2px solid var(--lapis); outline-offset: 1px; }
+.job-media-stack { position: absolute; bottom: 10px; inset-inline-start: 10px; display: flex; flex-direction: column; gap: 6px; align-items: flex-start; }
+.job-age-badge {
+  background: rgba(6,13,31,.72); color: #fff; font-size: 10.5px; font-weight: 800;
+  padding: 3px 9px; border-radius: 99px;
+}
+.job-wait-badge {
+  background: #B3261E; color: #fff; font-size: 10.5px; font-weight: 800;
+  padding: 3px 9px; border-radius: 99px; box-shadow: 0 2px 8px rgba(0,0,0,.3);
+}
+.job-pin-btn {
+  position: absolute; top: 10px; inset-inline-end: 10px; width: 30px; height: 30px; border-radius: 50%;
+  display: grid; place-items: center; border: 1px solid rgba(255,255,255,.35); cursor: pointer;
+  background: rgba(6,13,31,.55); color: rgba(255,255,255,.85); transition: all .2s ease; padding: 0;
+}
+.job-pin-btn:hover { background: rgba(6,13,31,.8); color: #fff; }
+.job-pin-btn.pinned { background: linear-gradient(135deg, var(--gold), var(--gold-2)); color: #241A05; border-color: transparent; }
+.job-card-pinned { border-color: rgba(200,162,74,.65); box-shadow: 0 0 0 1px rgba(200,162,74,.3), var(--shadow-sm); }
+.job-card-title {
+  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+  min-height: calc(2 * 1.5em);
+}
+.loc-ico svg { color: var(--muted); opacity: .55; }
+.loc-ico.has svg { color: var(--green, #1E8E4D); opacity: 1; }
+.job-fill { display: flex; flex-direction: column; gap: 4px; margin-top: 2px; }
+.job-fill-head { display: flex; justify-content: space-between; font-size: 11.5px; font-weight: 800; color: var(--muted); }
+.job-fill-head .job-fill-done { color: var(--green, #1E8E4D); }
+.job-fill-track { height: 7px; border-radius: 99px; background: var(--surface-2); border: 1px solid var(--line-soft); overflow: hidden; }
+.job-fill-bar { height: 100%; border-radius: 99px; background: linear-gradient(90deg, var(--gold), var(--gold-2)); transition: width .5s ease; }
+.job-grid.list-mode { grid-template-columns: 1fr; }
+.job-grid.list-mode .job-card { flex-direction: row; }
+.job-grid.list-mode .job-card-media { width: 168px; flex: none; aspect-ratio: auto; }
+.job-grid.list-mode .job-card-body { min-width: 0; }
+@media (max-width: 640px) {
+  .job-grid.list-mode .job-card { flex-direction: column; }
+  .job-grid.list-mode .job-card-media { width: 100%; aspect-ratio: 10 / 7; }
+}
+
 @page { size: A4 portrait; margin: 8mm; }
 @media print {
   body { background: #fff; background-image: none; }

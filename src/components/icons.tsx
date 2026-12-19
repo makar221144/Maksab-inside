@@ -318,3 +318,12 @@ export function ChartIcon(props: IconProps) {
     </Base>
   );
 }
+
+export function PinIcon(props: IconProps) {
+  return (
+    <Base {...props}>
+      <path d="M9 4h6v6l3 4H6l3-4Z" />
+      <path d="M12 14v7" />
+    </Base>
+  );
+}
