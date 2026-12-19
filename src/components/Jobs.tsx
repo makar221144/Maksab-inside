@@ -1,7 +1,7 @@
 import { useMemo, useRef, useState } from 'react';
 import type { Job, JobStatus, Profile } from '../lib/types';
 import { callsThisMonthFor, copyText, downloadCsv, fmtDate, hasLocation, includesQ, inRange, mapsUrl, nextJobCode, nowIso, uid } from '../lib/utils';
-import { Badge, CallMonthBadge, EmptyState, Field, Modal, jobStatusTone } from './ui';
+import { Badge, CallMonthBadge, EmptyState, Field, FilterBar, Modal, jobStatusTone } from './ui';
 import type { useInternalData } from '../hooks/useInternalData';
 import type { CallTarget } from './CallModal';
 import type { QrPayload } from './QrModal';
@@ -179,6 +179,8 @@ export function JobsView({ api, profile, openCall, openQr, notify }: {
   const [callFilter, setCallFilter] = useState<'all' | 'zero' | 'called'>('all');
   const [from, setFrom] = useState('');
   const [to, setTo] = useState('');
+  const [showFilters, setShowFilters] = useState(false);
+  const advancedActive = [categoryF, genderF, shiftF, area, from, to].filter(Boolean).length + (locFilter !== 'all' ? 1 : 0) + (callFilter !== 'all' ? 1 : 0);
   const [editing, setEditing] = useState<Job | null>(null);
   const [jobImg, setJobImg] = useState<JobImgState | null>(null);
   const [salaryMin, setSalaryMin] = useState('');
@@ -331,16 +333,16 @@ export function JobsView({ api, profile, openCall, openQr, notify }: {
         <button type="button" className={`status-chip chip-amber ${status === 'موقوفة' ? 'active' : ''}`} onClick={() => setStatus('موقوفة')}>موقوفة <b>{statusCounts['موقوفة']}</b></button>
       </div>
 
-      <div className="filters">
-        <Field label="بحث">
-          <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="JOB-1001 أو اسم..." />
-        </Field>
-        <Field label="الحالة">
-          <select value={status} onChange={(e) => setStatus(e.target.value)}>
-            <option value="">كل الحالات</option>
-            <option>متاحة</option><option>مشغولة</option><option>موقوفة</option>
-          </select>
-        </Field>
+      <FilterBar
+        open={showFilters}
+        onToggle={() => setShowFilters((v) => !v)}
+        activeCount={advancedActive}
+        search={(
+          <Field label="بحث">
+            <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="JOB-1001 أو اسم..." />
+          </Field>
+        )}
+      >
         <Field label="التصنيف">
           <select value={categoryF} onChange={(e) => setCategoryF(e.target.value)}>
             <option value="">كل التصنيفات</option>
@@ -379,7 +381,7 @@ export function JobsView({ api, profile, openCall, openQr, notify }: {
         </Field>
         <Field label="من تاريخ"><input type="date" value={from} onChange={(e) => setFrom(e.target.value)} /></Field>
         <Field label="إلى تاريخ"><input type="date" value={to} onChange={(e) => setTo(e.target.value)} /></Field>
-      </div>
+      </FilterBar>
 
       {rows.length === 0 ? (
         <EmptyState title="لا وظائف مطابقة" sub="جرّب تغيير الفلاتر أو أضف وظيفة جديدة." action={
@@ -387,7 +389,7 @@ export function JobsView({ api, profile, openCall, openQr, notify }: {
         } />
       ) : (
         <div className="table-wrap">
-          <table>
+          <table className="tbl-jobs">
             <thead>
               <tr><th>الكود / العنوان</th><th>صاحب العمل</th><th>الراتب / الساعات</th><th>الموقع</th><th>الحالة</th><th>آخر اتصال</th><th>اتصالات الشهر</th><th>إجراءات</th></tr>
             </thead>
