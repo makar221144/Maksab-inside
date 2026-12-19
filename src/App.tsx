@@ -56,6 +56,7 @@ export default function App() {
   const [qrPayload, setQrPayload] = useState<QrPayload | null>(null);
   const [phoneSearch, setPhoneSearch] = useState<string | null>(null);
   const [accountPreset, setAccountPreset] = useState<AccountPreset | null>(null);
+  const [showSyncDetails, setShowSyncDetails] = useState(false);
   const [printState, setPrintState] = useState<PrintState>(null);
   const [toast, setToast] = useState<{ msg: string; ok: boolean } | null>(null);
   const toastTimer = useRef<number | undefined>(undefined);
@@ -266,8 +267,28 @@ export default function App() {
         )}
         {syncErrors.length > 0 && (
           <div className="alert alert-error no-print" role="alert">
-            فشلت مزامنة {syncErrors.length} عملية.{' '}
-            <button type="button" className="btn btn-sm" onClick={() => void api.syncNow()}>مزامنة الآن</button>
+            <strong>فشلت مزامنة {syncErrors.length} عملية.</strong>{' '}
+            <button type="button" className="btn btn-sm" onClick={() => void api.syncNow()}>إعادة المحاولة</button>{' '}
+            <button type="button" className="btn btn-sm btn-outline" onClick={() => setShowSyncDetails((v) => !v)} aria-expanded={showSyncDetails}>
+              {showSyncDetails ? 'إخفاء التفاصيل' : 'التفاصيل والحل'}
+            </button>
+            {showSyncDetails && (
+              <ul className="sync-error-list">
+                {syncErrors.map((op) => (
+                  <li key={op.opId}>
+                    <span className="mono sync-err-table" dir="ltr">{op.table}</span>
+                    <span className="sync-err-msg">{op.lastError}</span>
+                    <span className="sub">({op.attempts} محاولة)</span>{' '}
+                    <button
+                      type="button" className="btn btn-sm btn-danger"
+                      onClick={() => { void api.discardSyncOp(op.opId); notify('تم حذف العملية الفاشلة من طابور المزامنة'); }}
+                    >
+                      حذف من الطابور
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            )}
           </div>
         )}
         {demoMode && (

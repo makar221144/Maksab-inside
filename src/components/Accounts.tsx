@@ -359,7 +359,7 @@ function OverviewTab({ api, profile, isManager, notify, onOpenPayments, buildRec
         >
           <Field label="سعر الاستمارة الافتراضي (د.ع)" hint="يُطبَّق على الاستمارات الجديدة فقط — الاستمارات القديمة تحتفظ بسعرها.">
             <input
-              type="number" min={0} step={250} inputMode="numeric"
+              type="number" min={0} step="any" inputMode="numeric"
               value={priceDraft ?? String(currentPrice)}
               onChange={(e) => setPriceDraft(e.target.value)}
             />
@@ -1060,7 +1060,7 @@ function PaymentModal({ api, profile, preset, onClose, notify }: {
     if (!entityId) { notify(kind === 'form' ? 'اختر استمارة أولاً' : 'اختر صاحب عمل أولاً', false); return; }
     if (!(amt > 0)) { notify('أدخل مبلغاً صحيحاً أكبر من صفر', false); return; }
     const rec: PaymentRecord = {
-      id: uid(), receipt_no: 0,
+      id: uid(), receipt_no: undefined as unknown as number, // DB sequence assigns on sync (cleanPayload strips undefined)
       kind, form_id: kind === 'form' ? entityId : null,
       employer_id: kind === 'employer' ? entityId : null,
       job_id: kind === 'employer' ? (jobId || null) : null,
@@ -1107,7 +1107,7 @@ function PaymentModal({ api, profile, preset, onClose, notify }: {
             </Field>
           )}
           <Field label="المبلغ (د.ع) *">
-            <input type="number" min={1} step={250} inputMode="numeric" value={amount} onChange={(e) => setAmount(e.target.value)} placeholder="10,000" required />
+            <input type="number" min={1} step="any" inputMode="numeric" value={amount} onChange={(e) => setAmount(e.target.value)} placeholder="10,000" required />
           </Field>
           <Field label="طريقة الدفع">
             <select value={method} onChange={(e) => setMethod(e.target.value)}>
@@ -1201,7 +1201,7 @@ function ExpenseModal({ api, profile, onClose, notify }: {
             </select>
           </Field>
           <Field label="المبلغ (د.ع) *">
-            <input type="number" min={1} step={250} inputMode="numeric" value={amount} onChange={(e) => setAmount(e.target.value)} required />
+            <input type="number" min={1} step="any" inputMode="numeric" value={amount} onChange={(e) => setAmount(e.target.value)} required />
           </Field>
           <Field label="من صندوق">
             <select value={cashboxId} onChange={(e) => setCashboxId(e.target.value)}>
@@ -1290,7 +1290,7 @@ function ChargeModal({ api, profile, preset, onClose, notify }: {
             </datalist>
           </Field>
           <Field label="المبلغ (د.ع) *">
-            <input type="number" min={1} step={250} inputMode="numeric" value={amount} onChange={(e) => setAmount(e.target.value)} required />
+            <input type="number" min={1} step="any" inputMode="numeric" value={amount} onChange={(e) => setAmount(e.target.value)} required />
           </Field>
           <Field label="تاريخ التحميل">
             <input type="date" value={date} onChange={(e) => setDate(e.target.value)} />
@@ -1351,7 +1351,7 @@ function BoxModal({ api, profile, onClose, notify }: {
             </select>
           </Field>
           <Field label="الرصيد الافتتاحي (د.ع)">
-            <input type="number" min={0} step={250} inputMode="numeric" value={opening} onChange={(e) => setOpening(e.target.value)} placeholder="0" />
+            <input type="number" min={0} step="any" inputMode="numeric" value={opening} onChange={(e) => setOpening(e.target.value)} placeholder="0" />
           </Field>
           <Field label="ملاحظات">
             <input value={notes} onChange={(e) => setNotes(e.target.value)} />
@@ -1412,7 +1412,7 @@ function TransferModal({ api, profile, onClose, notify }: {
             </select>
           </Field>
           <Field label="المبلغ (د.ع) *">
-            <input type="number" min={1} step={250} inputMode="numeric" value={amount} onChange={(e) => setAmount(e.target.value)} required />
+            <input type="number" min={1} step="any" inputMode="numeric" value={amount} onChange={(e) => setAmount(e.target.value)} required />
           </Field>
           <Field label="التاريخ">
             <input type="date" value={date} onChange={(e) => setDate(e.target.value)} />

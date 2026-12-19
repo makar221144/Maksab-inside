@@ -148,7 +148,7 @@ export function EmployersView({ api, profile, openCall, onWhatsAppCall, onRegist
                   <button type="button" className="btn btn-sm grow" onClick={() => setDetail(e)}>عرض</button>
                   <button type="button" className="btn btn-lapis btn-sm" onClick={() => setEditing(e)}><PencilIcon size={13} /> تعديل</button>
                   {hasLocation(e) && (
-                    <a className="btn btn-sm" href={mapsUrl(e)} target="_blank" rel="noreferrer">الخريطة</a>
+                    <a className="btn btn-sm" href={mapsUrl(e)} target="_blank" rel="noreferrer">الموقع</a>
                   )}
                   <button type="button" className="btn btn-sm" onClick={async () => {
                     const ok = await copyText(`${e.name}\nالهاتف: ${e.phone}\nالعنوان: ${e.address_text}\nاللوكيشن: ${mapsUrl(e)}`);

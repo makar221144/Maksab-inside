@@ -403,7 +403,7 @@ export function FormsView({ api, profile, openQr, printForm, onRegisterPayment, 
                 <input type="number" min={0} value={editing.allowed_opportunities} onChange={(e) => setEditing({ ...editing, allowed_opportunities: Math.max(0, Number(e.target.value) || 0) })} />
               </Field>
               <Field label="سعر الاستمارة (د.ع)" hint="المبلغ المستحق على الزبون — يُتابع بقسم الحسابات">
-                <input type="number" min={0} step={250} inputMode="numeric" value={editing.form_price ?? 0} onChange={(e) => setEditing({ ...editing, form_price: Math.max(0, Number(e.target.value) || 0) })} />
+                <input type="number" min={0} step="any" inputMode="numeric" value={editing.form_price ?? 0} onChange={(e) => setEditing({ ...editing, form_price: Math.max(0, Number(e.target.value) || 0) })} />
               </Field>
               <Field label="الموظف المسؤول">
                 <select value={editing.assigned_employee_id ?? ''} onChange={(e) => {
