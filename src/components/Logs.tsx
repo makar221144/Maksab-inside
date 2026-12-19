@@ -1,13 +1,13 @@
 import { useMemo, useState } from 'react';
 import { CALL_OUTCOMES, type Profile } from '../lib/types';
-import { downloadCsv, fmtDate, inRange } from '../lib/utils';
+import { downloadCsv, fmtDate, inRange, nowIso } from '../lib/utils';
 import { Badge, EmptyState, Field, FilterBar } from './ui';
 import type { useInternalData } from '../hooks/useInternalData';
 import type { CallTarget } from './CallModal';
 
 type Api = ReturnType<typeof useInternalData>;
 
-export function CallLogsView({ api, openCall }: { api: Api; openCall: (t: CallTarget) => void }) {
+export function CallLogsView({ api, profile, notify, openCall }: { api: Api; profile: Profile; notify: (m: string, ok?: boolean) => void; openCall: (t: CallTarget) => void }) {
   const { data } = api;
   const [employee, setEmployee] = useState('');
   const [employer, setEmployer] = useState('');
@@ -91,7 +91,20 @@ export function CallLogsView({ api, openCall }: { api: Api; openCall: (t: CallTa
                 </div>
               </div>
               <div className="hcard-meta">
-                <div className="hm"><span className="hm-l">النتيجة</span><Badge tone={c.outcome.includes('مهتم') || c.outcome === 'تواصل واتساب' ? 'green' : c.outcome === 'لا رد' || c.outcome === 'رقم خاطئ' ? 'red' : 'amber'}>{c.outcome}</Badge></div>
+                <div className="hm"><span className="hm-l">النتيجة</span><Badge tone={c.outcome.includes('مهتم') || c.outcome === 'تواصل واتساب' ? 'green' : c.outcome === 'لا رد' || c.outcome === 'رقم خاطئ' ? 'red' : 'amber'}>{c.outcome}</Badge>
+                  <select
+                    className="outcome-select" aria-label="تعديل نتيجة المكالمة" value={c.outcome}
+                    onChange={(e) => {
+                      const v = e.target.value;
+                      api.upsertLocal('callLogs', { ...c, outcome: v, updated_at: nowIso() }, 'internal_call_logs');
+                      api.writeAudit(profile, 'update_call', 'internal_call_logs', c.id, `تحديث نتيجة المكالمة: ${v}`);
+                      notify('تم تحديث نتيجة المكالمة');
+                    }}
+                  >
+                    {CALL_OUTCOMES.map((o) => <option key={o}>{o}</option>)}
+                    {!(CALL_OUTCOMES as readonly string[]).includes(c.outcome) && <option>{c.outcome}</option>}
+                  </select>
+                </div>
                 <div className="hm"><span className="hm-l">التاريخ</span><span>{fmtDate(c.contacted_at)}</span></div>
                 <div className="hm hm-grow"><span className="hm-l">الملاحظات</span><span>{c.notes || '—'}</span></div>
               </div>
@@ -258,7 +271,7 @@ export function LogsView({ api, profile, openCall, notify }: {
           </button>
         ))}
       </div>
-      {tab === 'calls' && <CallLogsView api={api} openCall={openCall} />}
+      {tab === 'calls' && <CallLogsView api={api} profile={profile} notify={notify} openCall={openCall} />}
       {tab === 'audit' && <AuditLogsView api={api} />}
       {tab === 'team' && <TeamView api={api} profile={profile} notify={notify} />}
     </div>

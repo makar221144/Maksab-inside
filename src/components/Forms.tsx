@@ -1,11 +1,11 @@
 import { useMemo, useRef, useState } from 'react';
-import type { Employer, FormRecord, FormStatus, Job, OpportunityStatus, Profile } from '../lib/types';
-import { downloadCsv, fmtDate, hasLocation, includesQ, inRange, mapsUrl, nextFormCode, nowIso, remainingOf, uid } from '../lib/utils';
+import type { Employer, FormAttachment, FormRecord, FormStatus, Job, OpportunityStatus, Profile } from '../lib/types';
+import { downloadCsv, fmtDate, hasLocation, includesQ, inRange, mapsUrl, nextFormCode, nowIso, phoneDigits, remainingOf, uid } from '../lib/utils';
 import { Badge, Drawer, EmptyState, Field, FilterBar, Modal, QuotaBar, formQuotaTone, jobStatusTone } from './ui';
 import type { useInternalData } from '../hooks/useInternalData';
 import type { QrPayload } from './QrModal';
 import { CameraIcon, PencilIcon } from './icons';
-import { CameraModal, compressImageFile, photoErrorMessage } from './CameraCapture';
+import { CameraModal, MAX_PHOTO_BYTES, compressImageFile, photoErrorMessage } from './CameraCapture';
 
 type Api = ReturnType<typeof useInternalData>;
 
@@ -18,7 +18,30 @@ const blank = (code: string, profile: Profile): FormRecord => ({
   promoter_name: '', created_by_name: profile.full_name || profile.email, photo_url: '',
   created_by: profile.id.startsWith('demo-') ? null : profile.id,
   created_at: nowIso(), updated_at: nowIso(),
+  attachments: [], archived_at: null,
 });
+
+export const attachmentsOf = (f: FormRecord): FormAttachment[] => (Array.isArray(f.attachments) ? f.attachments : []);
+
+function readDataUrl(file: File): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const r = new FileReader();
+    r.onerror = () => reject(new Error('read'));
+    r.onload = () => resolve(String(r.result));
+    r.readAsDataURL(file);
+  });
+}
+
+async function fileToAttachment(file: File): Promise<FormAttachment> {
+  if (file.size > MAX_PHOTO_BYTES) throw new Error('size');
+  if (file.type.startsWith('image/')) {
+    return { name: file.name, url: await compressImageFile(file, 1280), kind: 'image', size: file.size };
+  }
+  if (file.type === 'application/pdf') {
+    return { name: file.name, url: await readDataUrl(file), kind: 'pdf', size: file.size };
+  }
+  throw new Error('type');
+}
 
 export function formToQr(f: FormRecord): QrPayload {
   return {
@@ -46,14 +69,16 @@ export function FormsView({ api, profile, openQr, printForm, notify }: {
   const [employerF, setEmployerF] = useState('');
   const [from, setFrom] = useState('');
   const [to, setTo] = useState('');
+  const [showArchived, setShowArchived] = useState(false);
   const [showFilters, setShowFilters] = useState(false);
-  const advancedActive = [pkg, employee, jobF, employerF, status, from, to].filter(Boolean).length + (quotaFilter !== 'all' ? 1 : 0);
+  const advancedActive = [pkg, employee, jobF, employerF, status, from, to].filter(Boolean).length + (quotaFilter !== 'all' ? 1 : 0) + (showArchived ? 1 : 0);
   const [editing, setEditing] = useState<FormRecord | null>(null);
   const [detailId, setDetailId] = useState<string | null>(null);
   const [assignFor, setAssignFor] = useState<FormRecord | null>(null);
   const [confirmDelete, setConfirmDelete] = useState<FormRecord | null>(null);
   const [camOpen, setCamOpen] = useState(false);
   const photoFileRef = useRef<HTMLInputElement>(null);
+  const attachFileRef = useRef<HTMLInputElement>(null);
   const [pickJobId, setPickJobId] = useState('');
 
   const pickedJob = data.jobs.find((j) => j.id === pickJobId) ?? null;
@@ -71,6 +96,7 @@ export function FormsView({ api, profile, openQr, printForm, notify }: {
     || '—';
 
   const rows = useMemo(() => data.forms.filter((f) => {
+    if (!showArchived && f.archived_at) return false;
     const linkedJobs = data.opportunities
       .filter((o) => o.form_id === f.id)
       .map((o) => data.jobs.find((j) => j.id === o.job_id))
@@ -93,7 +119,7 @@ export function FormsView({ api, profile, openQr, printForm, notify }: {
     if (status && f.status !== status) return false;
     if (!inRange(f.created_at, from, to)) return false;
     return true;
-  }), [data.forms, data.opportunities, data.jobs, data.profiles, q, quotaFilter, pkg, employee, status, jobF, employerF, from, to]);
+  }), [data.forms, data.opportunities, data.jobs, data.profiles, q, quotaFilter, pkg, employee, status, jobF, employerF, showArchived, from, to]);
 
   const save = (ev: React.FormEvent) => {
     ev.preventDefault();
@@ -106,6 +132,11 @@ export function FormsView({ api, profile, openQr, printForm, notify }: {
       remaining_opportunities: Math.max(0, editing.allowed_opportunities - editing.used_opportunities),
       updated_at: nowIso(),
     };
+    const phoneKey = phoneDigits(editing.phone);
+    if (phoneKey.length >= 9) {
+      const dup = data.forms.find((f) => f.id !== editing.id && !f.archived_at && phoneDigits(f.phone) === phoneKey);
+      if (dup && !window.confirm(`تنبيه: رقم الهاتف مستخدم في استمارة سابقة (${dup.form_code} — ${dup.applicant_name}).\nهل تريد المتابعة وحفظ هذه الاستمارة؟`)) return;
+    }
     api.saveForm(normalized, profile, isNew);
     if (isNew && pickJobId) {
       const job = data.jobs.find((j) => j.id === pickJobId);
@@ -199,6 +230,12 @@ export function FormsView({ api, profile, openQr, printForm, notify }: {
             <option>جديدة</option><option>قيد المتابعة</option><option>تم التوظيف</option><option>ملغاة</option><option>موقوفة</option>
           </select>
         </Field>
+        <Field label="المؤرشفة">
+          <select value={showArchived ? 'yes' : 'no'} onChange={(e) => setShowArchived(e.target.value === 'yes')}>
+            <option value="no">إخفاء المؤرشفة</option>
+            <option value="yes">إظهار المؤرشفة</option>
+          </select>
+        </Field>
         <Field label="من تاريخ"><input type="date" value={from} onChange={(e) => setFrom(e.target.value)} /></Field>
         <Field label="إلى تاريخ"><input type="date" value={to} onChange={(e) => setTo(e.target.value)} /></Field>
       </FilterBar>
@@ -210,7 +247,7 @@ export function FormsView({ api, profile, openQr, printForm, notify }: {
       ) : (
         <div className="hcard-list">
           {rows.map((f) => (
-            <article key={f.id} className={`hcard${remainingOf(f) <= 0 ? ' hcard-danger' : ''}`}>
+            <article key={f.id} className={`hcard${remainingOf(f) <= 0 ? ' hcard-danger' : ''}${f.archived_at ? ' is-archived' : ''}`}>
               <div className="hcard-main">
                 {f.photo_url
                   ? <img className="avatar-thumb avatar-thumb-lg" src={f.photo_url} alt="" />
@@ -218,6 +255,7 @@ export function FormsView({ api, profile, openQr, printForm, notify }: {
                 <div className="hcard-info">
                   <strong>{f.applicant_name}</strong>
                   <span className="code-pill mono" dir="ltr">{f.form_code}</span>
+                  {f.archived_at && <Badge tone="gray">مؤرشفة</Badge>}
                   <span className="sub">{f.area}</span>
                 </div>
               </div>
@@ -238,6 +276,9 @@ export function FormsView({ api, profile, openQr, printForm, notify }: {
                   <button type="button" className="btn btn-sm" onClick={() => openQr(formToQr(f))}>QR</button>
                   <button type="button" className="btn btn-sm" onClick={() => printForm(f)}>طباعة</button>
                   <button type="button" className="btn btn-lapis btn-sm" onClick={() => { setEditing(f); setPickJobId(''); }}><PencilIcon size={13} /> تعديل</button>
+                  {f.archived_at
+                    ? <button type="button" className="btn btn-sm" onClick={() => { api.saveForm({ ...f, archived_at: null, updated_at: nowIso() }, profile, false); notify('تمت استعادة الاستمارة'); }}>استعادة</button>
+                    : <button type="button" className="btn btn-sm" onClick={() => { api.saveForm({ ...f, archived_at: nowIso(), updated_at: nowIso() }, profile, false); notify('تمت أرشفة الاستمارة'); }}>أرشفة</button>}
                   {isManager && <button type="button" className="btn btn-danger btn-sm" onClick={() => setConfirmDelete(f)}>حذف</button>}
                 </div>
               </div>
@@ -297,6 +338,39 @@ export function FormsView({ api, profile, openQr, printForm, notify }: {
                     }
                   }}
                 />
+              </Field>
+              <Field label="مرفقات الزبون (مستمسكات — صور أو PDF حتى 25MB)">
+                <div>
+                  <div className="attach-list">
+                    {attachmentsOf(editing).length === 0 && <span className="sub">لا مرفقات بعد — أضف هوية/شهادة/CV</span>}
+                    {attachmentsOf(editing).map((a, i) => (
+                      <span key={i} className="attach-chip">
+                        <a href={a.url} target="_blank" rel="noreferrer">{a.name}</a>
+                        <span className="sub">{a.kind === 'pdf' ? 'PDF' : 'صورة'}</span>
+                        <button type="button" className="btn btn-sm btn-danger attach-x" aria-label="إزالة المرفق"
+                          onClick={(e) => { e.preventDefault(); setEditing({ ...editing, attachments: attachmentsOf(editing).filter((_, xi) => xi !== i) }); }}>✕</button>
+                      </span>
+                    ))}
+                  </div>
+                  <button type="button" className="btn btn-sm" onClick={(e) => { e.preventDefault(); attachFileRef.current?.click(); }}>إضافة مرفق</button>
+                  <input
+                    ref={attachFileRef} type="file" accept="image/*,application/pdf" multiple hidden
+                    onChange={async (e) => {
+                      const files = [...(e.target.files ?? [])];
+                      e.target.value = '';
+                      if (!files.length) return;
+                      const added: FormAttachment[] = [];
+                      for (const file of files) {
+                        try { added.push(await fileToAttachment(file)); }
+                        catch (err) { notify(photoErrorMessage(err), false); }
+                      }
+                      if (added.length) {
+                        setEditing({ ...editing, attachments: [...attachmentsOf(editing), ...added] });
+                        notify(`تمت إضافة ${added.length} مرفق`);
+                      }
+                    }}
+                  />
+                </div>
               </Field>
               <Field label="كود الاستمارة"><input value={editing.form_code} onChange={(e) => setEditing({ ...editing, form_code: e.target.value })} dir="ltr" style={{ textAlign: 'left' }} /></Field>
               <Field label="اسم المتقدم *"><input required value={editing.applicant_name} onChange={(e) => setEditing({ ...editing, applicant_name: e.target.value })} /></Field>
@@ -470,6 +544,20 @@ function FormDetail({ api, profile, form, onClose, onAssign, onPrint, onQr, noti
         <dt>ملاحظات</dt><dd>{form.notes || '—'}</dd>
       </dl>
 
+      {attachmentsOf(form).length > 0 && (
+        <>
+          <h4 className="section-title">مرفقات الزبون ({attachmentsOf(form).length})</h4>
+          <div className="attach-list">
+            {attachmentsOf(form).map((a, i) => (
+              <span key={i} className="attach-chip">
+                <a href={a.url} target="_blank" rel="noreferrer">{a.name}</a>
+                <span className="sub">{a.kind === 'pdf' ? 'PDF' : 'صورة'}</span>
+              </span>
+            ))}
+          </div>
+        </>
+      )}
+
       <h4 className="section-title">الفرص المسندة ({opps.length})</h4>
       {remaining <= 0 && (
         <div className="alert alert-error" role="alert">
@@ -515,6 +603,19 @@ function FormDetail({ api, profile, form, onClose, onAssign, onPrint, onQr, noti
             {o.override_reason && <p>سبب التجاوز: {o.override_reason}</p>}
             {o.notes && <p>{o.notes}</p>}
             <div style={{ marginTop: 8, maxWidth: 260 }}>
+              <Field label="موعد المتابعة التالية">
+                <input
+                  type="date"
+                  value={o.next_follow_up_at ? o.next_follow_up_at.slice(0, 10) : ''}
+                  onChange={(e) => {
+                    const v = e.target.value;
+                    api.updateOpportunity({ ...o, next_follow_up_at: v ? new Date(v).toISOString() : null, updated_at: nowIso() }, profile);
+                    notify(v ? 'تم حفظ موعد المتابعة' : 'تم مسح موعد المتابعة');
+                  }}
+                />
+              </Field>
+            </div>
+            <div style={{ marginTop: 8, maxWidth: 260 }}>
               <Field label="تحديث حالة الفرصة">
                 <select
                   value={o.status}
@@ -553,6 +654,7 @@ function AssignModal({ api, profile, form, onClose, notify }: {
   const blocked = remaining <= 0;
   const [jobId, setJobId] = useState('');
   const [notes, setNotes] = useState('');
+  const [followUp, setFollowUp] = useState('');
   const [override, setOverride] = useState(false);
   const [reason, setReason] = useState('');
 
@@ -570,7 +672,8 @@ function AssignModal({ api, profile, form, onClose, notify }: {
       status: 'مُسندة', counts_toward_quota: true,
       is_quota_override: blocked && override,
       override_reason: blocked && override ? reason.trim() : '',
-      notes: notes.trim(), created_at: nowIso(), updated_at: nowIso(),
+      notes: notes.trim(), next_follow_up_at: followUp ? new Date(followUp).toISOString() : null,
+      created_at: nowIso(), updated_at: nowIso(),
     }, profile);
     notify(blocked && override ? 'تم الإسناد (تجاوز مدير مسجل)' : 'تم إسناد الفرصة');
     onClose();
@@ -607,6 +710,11 @@ function AssignModal({ api, profile, form, onClose, notify }: {
                   <option key={j.id} value={j.id}>{j.job_code} — {j.title} · {j.employer_name} · {j.status}</option>
                 ))}
               </select>
+            </Field>
+          </div>
+          <div className="full">
+            <Field label="موعد المتابعة التالية (اختياري)">
+              <input type="date" value={followUp} onChange={(e) => setFollowUp(e.target.value)} />
             </Field>
           </div>
           <div className="full">

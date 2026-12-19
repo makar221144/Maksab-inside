@@ -5,8 +5,8 @@ export const MAX_PHOTO_MB = 25;
 export const MAX_PHOTO_BYTES = MAX_PHOTO_MB * 1024 * 1024;
 
 /** Downscale any image source to a ≤720px JPEG data URL (keeps storage light). */
-function toDataUrl(src: HTMLImageElement | HTMLVideoElement, w: number, h: number): string {
-  const scale = Math.min(1, 720 / w);
+function toDataUrl(src: HTMLImageElement | HTMLVideoElement, w: number, h: number, maxDim = 720): string {
+  const scale = Math.min(1, maxDim / w);
   const c = document.createElement('canvas');
   c.width = Math.max(1, Math.round(w * scale));
   c.height = Math.max(1, Math.round(h * scale));
@@ -21,7 +21,7 @@ function toDataUrl(src: HTMLImageElement | HTMLVideoElement, w: number, h: numbe
  * downscales so storage stays light). Rejects with Error('size') above
  * the limit and Error('type') for non-image files.
  */
-export function compressImageFile(file: File): Promise<string> {
+export function compressImageFile(file: File, maxDim = 720): Promise<string> {
   return new Promise((resolve, reject) => {
     if (!file.type.startsWith('image/')) { reject(new Error('type')); return; }
     if (file.size > MAX_PHOTO_BYTES) { reject(new Error('size')); return; }
@@ -31,7 +31,7 @@ export function compressImageFile(file: File): Promise<string> {
       const img = new Image();
       img.onerror = () => reject(new Error('decode'));
       img.onload = () => {
-        const url = toDataUrl(img, img.naturalWidth, img.naturalHeight);
+        const url = toDataUrl(img, img.naturalWidth, img.naturalHeight, maxDim);
         if (url) resolve(url); else reject(new Error('decode'));
       };
       img.src = String(reader.result);
