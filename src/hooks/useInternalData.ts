@@ -163,7 +163,8 @@ export function useInternalData() {
               continue; // drop our stale op; reload below
             }
           }
-          const { error } = await supabase.from(op.table).upsert(payload, { onConflict: 'id' });
+          const conflictKey = op.table === 'internal_app_settings' ? 'key' : 'id';
+          const { error } = await supabase.from(op.table).upsert(payload, { onConflict: conflictKey });
           if (error) throw error;
         }
       } catch (e) {
@@ -182,6 +183,15 @@ export function useInternalData() {
       } catch { /* keep local */ }
     }
   }, [loadFromRemote]);
+
+  const discardSyncOp = useCallback(async (opId: string) => {
+    try {
+      const q = await loadQueue();
+      const next = q.filter((o) => o.opId !== opId);
+      await saveQueue(next);
+      setPending(next);
+    } catch { /* ignore */ }
+  }, []);
 
   // Auto-sync when connectivity returns or the queue changes while online.
   useEffect(() => {
@@ -431,7 +441,7 @@ export function useInternalData() {
     upsertLocal, deleteLocal, writeAudit,
     saveEmployer, saveJob, saveForm,
     addOpportunity, updateOpportunity, addCallLog,
-    deleteWithAudit, changeRole, saveSetting,
+    deleteWithAudit, changeRole, saveSetting, discardSyncOp,
   };
 }
 
