@@ -229,6 +229,25 @@ export function ExternalLinkIcon(props: IconProps) {
   );
 }
 
+export function ClockIcon(props: IconProps) {
+  return (
+    <Base {...props}>
+      <circle cx="12" cy="12" r="8.5" />
+      <path d="M12 7.5V12l3 2" />
+    </Base>
+  );
+}
+
+export function MoneyIcon(props: IconProps) {
+  return (
+    <Base {...props}>
+      <rect x="2.5" y="6" width="19" height="12" rx="2.5" />
+      <circle cx="12" cy="12" r="3" />
+      <path d="M6 9.5h.01M18 14.5h.01" />
+    </Base>
+  );
+}
+
 export function CameraIcon(props: IconProps) {
   return (
     <Base {...props}>

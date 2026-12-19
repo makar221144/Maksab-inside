@@ -5,7 +5,7 @@ import { Badge, CallMonthBadge, EmptyState, Field, FilterBar, Modal, jobStatusTo
 import type { useInternalData } from '../hooks/useInternalData';
 import type { CallTarget } from './CallModal';
 import type { QrPayload } from './QrModal';
-import { BriefcaseIcon, ImageIcon, MapPinIcon, PencilIcon, PhoneIcon } from './icons';
+import { BriefcaseIcon, BuildingIcon, ClockIcon, ImageIcon, MapPinIcon, MoneyIcon, PencilIcon, PhoneIcon, UsersIcon } from './icons';
 
 type Api = ReturnType<typeof useInternalData>;
 
@@ -392,50 +392,45 @@ export function JobsView({ api, profile, openCall, onWhatsAppCall, openQr, notif
         <div className="job-grid">
           {rows.map((j) => {
             const c = callsThisMonthFor(data.callLogs, 'job_id', j.id);
-            const empJobs = j.employer_id ? data.jobs.filter((x) => x.employer_id === j.employer_id).length : 0;
+            const tone = jobStatusTone(j.status);
             return (
               <article key={j.id} className={`job-card${c === 0 && j.status === 'متاحة' ? ' job-card-warn' : ''}`}>
                 <div className="job-card-media">
                   {j.image_url
                     ? <img src={j.image_url} alt="" loading="lazy" />
                     : <span className="job-card-media-ph" aria-hidden><BriefcaseIcon size={46} /></span>}
-                  <Badge tone={jobStatusTone(j.status)}>{j.status}</Badge>
+                  <span className={`job-status-pill st-${tone}`}>{j.status}</span>
                   <span className="job-card-code mono">{j.job_code}</span>
-                  <div className="job-quick">
-                    <button type="button" className="btn btn-sm" onClick={() => setDetail(j)}>عرض سريع</button>
-                    <button type="button" className="btn btn-sm" onClick={() => openQr(jobToQr(j))}>QR</button>
-                    <a className="btn btn-sm" href={mapsUrl(j)} target="_blank" rel="noreferrer">الخريطة</a>
-                  </div>
                 </div>
                 <div className="job-card-body">
                   <h3 className="job-card-title">{j.title}</h3>
-                  <span className="sub">{j.category || 'بدون تصنيف'}</span>
-                  <div className="job-price">{j.salary_text || 'بدون راتب محدد'}</div>
-                  {j.employer_name && (
-                    <div className="job-supplier">
-                      <span className="avatar-init" aria-hidden>{j.employer_name.trim().charAt(0)}</span>
-                      <span className="job-supplier-info">
-                        <strong>{j.employer_name}</strong>
-                        <span className="sub">{empJobs > 0 ? `لدى صاحب العمل ${empJobs} وظيفة منشورة` : 'صاحب عمل'}</span>
-                      </span>
-                      {j.employer_phone && <span className="mono job-supplier-phone" dir="ltr">{j.employer_phone}</span>}
-                    </div>
-                  )}
-                  <div className="job-card-meta">
-                    <span><b>المنطقة:</b> {j.area || j.address_text || '—'}</span>
-                    <span>{hasLocation(j) ? 'لديه لوكيشن' : 'بدون لوكيشن'}</span>
+                  <div className="job-line">
+                    <BuildingIcon size={14} />
+                    <span>{j.category || 'عام'} · {j.gender_required || 'لا فرق'}</span>
+                    <span className="mono job-line-code">{j.job_code}</span>
                   </div>
-                  <div className="job-chips">
-                    <span className="mini-chip">{j.working_hours || '—'}</span>
-                    <span className="mini-chip">{j.gender_required || 'لا فرق'}</span>
-                    <span className="mini-chip">شواغر: {j.vacancies ?? 1}</span>
+                  <div className="job-line job-salary">
+                    <MoneyIcon size={14} />
+                    <span>{j.salary_text || 'بدون راتب محدد'}</span>
+                  </div>
+                  <div className="job-line">
+                    <ClockIcon size={14} />
+                    <span>{j.working_hours || '—'}</span>
+                  </div>
+                  <div className="job-line">
+                    <UsersIcon size={14} />
+                    <span>الشواغر: {j.vacancies ?? 1} · {hasLocation(j) ? 'لديه لوكيشن' : 'بدون لوكيشن'}</span>
+                  </div>
+                  <div className="job-line">
+                    <MapPinIcon size={14} />
+                    <span>{j.area || j.address_text || '—'}{j.employer_name ? ` · ${j.employer_name}` : ''}</span>
                   </div>
                   <div className="job-card-foot">
-                    <span className="sub">آخر اتصال: {fmtDate(j.last_contacted_at)}</span>
+                    <span>آخر اتصال: {fmtDate(j.last_contacted_at)}</span>
                     <CallMonthBadge count={c} />
                   </div>
-                  <div className="job-card-actions">
-                    <button type="button" className="btn btn-whatsapp btn-sm grow" onClick={() => onWhatsAppCall({ jobId: j.id, job: j, employerId: j.employer_id })}><PhoneIcon size={13} /> واتساب</button>
+                  <button type="button" className="btn btn-whatsapp job-cta" onClick={() => onWhatsAppCall({ jobId: j.id, job: j, employerId: j.employer_id })}><PhoneIcon size={15} /> واتساب <span aria-hidden>↑</span></button>
+                  <div className="job-sub-actions">
                     <button type="button" className="btn btn-sm" onClick={() => setDetail(j)}>عرض</button>
                     <button type="button" className="btn btn-sm" onClick={() => openQr(jobToQr(j))}>QR</button>
                     <a type="button" className="btn btn-sm" href={mapsUrl(j)} target="_blank" rel="noreferrer">الخريطة</a>
