@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import type { FormRecord, Job, Profile } from './lib/types';
 import { supabase } from './lib/supabase';
 import { useInternalData } from './hooks/useInternalData';
-import { fmtDate, hasLocation, mapsUrl, remainingOf } from './lib/utils';
+import { fmtDate, hasLocation, mapsUrl, nowIso, remainingOf, uid, whatsappUrl } from './lib/utils';
 import { Header, type ViewKey } from './components/Header';
 import { Dashboard } from './components/Dashboard';
 import { JobsView, jobToQr } from './components/Jobs';
@@ -148,6 +148,37 @@ export default function App() {
     setPrintState({ type: 'qr', payload: p });
     window.setTimeout(() => window.print(), 700);
   };
+  const whatsappCall = (target: CallTarget) => {
+    if (!profile) return;
+    const job = target.job ?? (target.jobId ? data.jobs.find((j) => j.id === target.jobId) ?? null : null);
+    const employer = target.employer
+      ?? (target.employerId ? data.employers.find((e) => e.id === target.employerId) ?? null : null)
+      ?? (job?.employer_id ? data.employers.find((e) => e.id === job.employer_id) ?? null : null);
+    const phone = employer?.phone || job?.employer_phone || '';
+    const url = whatsappUrl(phone, job ? `السلام عليكم، بخصوص وظيفة «${job.title}» (${job.job_code})` : undefined);
+    if (!url) {
+      notify('لا يوجد رقم هاتف صالح لهذا صاحب العمل — سجّل المكالمة يدوياً', false);
+      setCallTarget(target);
+      return;
+    }
+    window.open(url, '_blank', 'noopener');
+    const when = nowIso();
+    api.addCallLog({
+      id: uid(),
+      employer_id: employer?.id ?? job?.employer_id ?? null,
+      job_id: job?.id ?? null,
+      form_id: null,
+      caller_id: profile.id.startsWith('demo-') ? null : profile.id,
+      caller_name: profile.full_name || profile.email,
+      contacted_at: when,
+      outcome: 'تواصل واتساب',
+      notes: job ? `فتح محادثة واتساب بخصوص ${job.job_code} — ${job.title}` : 'فتح محادثة واتساب مع صاحب العمل',
+      created_at: when,
+      updated_at: when,
+    }, profile);
+    notify('تم فتح واتساب وتسجيل المكالمة بالسجلات');
+  };
+
   const doPrintForm = (f: FormRecord) => {
     setPrintState({ type: 'form', form: f });
     window.setTimeout(() => window.print(), 250);
@@ -221,14 +252,14 @@ export default function App() {
         ) : view === 'dashboard' ? (
           <Dashboard
             api={api} profile={profile} go={setView}
-            openCall={setCallTarget}
+            onWhatsAppCall={whatsappCall}
             openQrJob={(id) => { const j = data.jobs.find((x) => x.id === id); if (j) setQrPayload(jobToQr(j)); }}
             openQrForm={(id) => { const f = data.forms.find((x) => x.id === id); if (f) setQrPayload(formToQr(f)); }}
           />
         ) : view === 'jobs' ? (
-          <JobsView api={api} profile={profile} openCall={setCallTarget} openQr={setQrPayload} notify={notify} />
+          <JobsView api={api} profile={profile} openCall={setCallTarget} onWhatsAppCall={whatsappCall} openQr={setQrPayload} notify={notify} />
         ) : view === 'employers' ? (
-          <EmployersView api={api} profile={profile} openCall={setCallTarget} notify={notify} />
+          <EmployersView api={api} profile={profile} openCall={setCallTarget} onWhatsAppCall={whatsappCall} notify={notify} />
         ) : view === 'forms' ? (
           <FormsView api={api} profile={profile} openQr={setQrPayload} printForm={doPrintForm} notify={notify} />
         ) : (

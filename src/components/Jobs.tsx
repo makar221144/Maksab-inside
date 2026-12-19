@@ -5,7 +5,7 @@ import { Badge, CallMonthBadge, EmptyState, Field, FilterBar, Modal, jobStatusTo
 import type { useInternalData } from '../hooks/useInternalData';
 import type { CallTarget } from './CallModal';
 import type { QrPayload } from './QrModal';
-import { ImageIcon, MapPinIcon, PencilIcon, PhoneIcon } from './icons';
+import { BriefcaseIcon, ImageIcon, MapPinIcon, PencilIcon, PhoneIcon } from './icons';
 
 type Api = ReturnType<typeof useInternalData>;
 
@@ -161,9 +161,10 @@ function JobImageEditor({ state, setState }: { state: JobImgState | null; setSta
   );
 }
 
-export function JobsView({ api, profile, openCall, openQr, notify }: {
+export function JobsView({ api, profile, openCall, onWhatsAppCall, openQr, notify }: {
   api: Api; profile: Profile;
   openCall: (t: CallTarget) => void;
+  onWhatsAppCall: (t: CallTarget) => void;
   openQr: (p: QrPayload) => void;
   notify: (msg: string, ok?: boolean) => void;
 }) {
@@ -388,42 +389,53 @@ export function JobsView({ api, profile, openCall, openQr, notify }: {
           <button type="button" className="btn btn-primary" onClick={() => openNewJob()}>+ وظيفة جديدة</button>
         } />
       ) : (
-        <div className="table-wrap">
-          <table className="tbl-jobs">
-            <thead>
-              <tr><th>الكود / العنوان</th><th>صاحب العمل</th><th>الراتب / الساعات</th><th>الموقع</th><th>الحالة</th><th>آخر اتصال</th><th>اتصالات الشهر</th><th>إجراءات</th></tr>
-            </thead>
-            <tbody>
-              {rows.map((j) => {
-                const c = callsThisMonthFor(data.callLogs, 'job_id', j.id);
-                return (
-                  <tr key={j.id} className={c === 0 && j.status === 'متاحة' ? 'row-warn' : ''}>
-                    <td><span className="mono">{j.job_code}</span><br /><strong>{j.title}</strong>{j.category && <span className="sub">{j.category}</span>}</td>
-                    <td>{j.employer_name || '—'}<span className="sub mono">{j.employer_phone}</span></td>
-                    <td>{j.salary_text || '—'}<span className="sub">{j.working_hours}</span></td>
-                    <td>{j.area || j.address_text || '—'}{hasLocation(j) ? <span className="sub">📍 لديه لوكيشن</span> : <span className="sub">بدون لوكيشن</span>}</td>
-                    <td><Badge tone={jobStatusTone(j.status)}>{j.status}</Badge></td>
-                    <td>{fmtDate(j.last_contacted_at)}</td>
-                    <td><CallMonthBadge count={c} /></td>
-                    <td>
-                      <div className="row-actions">
-                        <button type="button" className="btn btn-primary btn-sm" onClick={() => openCall({ jobId: j.id, job: j, employerId: j.employer_id })}><PhoneIcon size={13} /> مكالمة</button>
-                        <button type="button" className="btn btn-sm" onClick={() => setDetail(j)}>عرض</button>
-                        <button type="button" className="btn btn-sm" onClick={() => openQr(jobToQr(j))}>QR</button>
-                        <a type="button" className="btn btn-sm" href={mapsUrl(j)} target="_blank" rel="noreferrer">فتح اللوكيشن في الخرائط</a>
-                        <button type="button" className="btn btn-sm" onClick={async () => {
-                          const ok = await copyText(jobCopyText(j));
-                          notify(ok ? 'تم نسخ اللوكيشن والتفاصيل' : 'تعذّر النسخ', ok);
-                        }}>نسخ اللوكيشن والتفاصيل</button>
-                        <button type="button" className="btn btn-lapis btn-sm" onClick={() => openEditJob(j)}><PencilIcon size={13} /> تعديل</button>
-                        {isManager && <button type="button" className="btn btn-danger btn-sm" onClick={() => setConfirmDelete(j)}>حذف</button>}
-                      </div>
-                    </td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
+        <div className="job-grid">
+          {rows.map((j) => {
+            const c = callsThisMonthFor(data.callLogs, 'job_id', j.id);
+            return (
+              <article key={j.id} className={`job-card${c === 0 && j.status === 'متاحة' ? ' job-card-warn' : ''}`}>
+                <div className="job-card-media">
+                  {j.image_url
+                    ? <img src={j.image_url} alt="" loading="lazy" />
+                    : <span className="job-card-media-ph" aria-hidden><BriefcaseIcon size={46} /></span>}
+                  <Badge tone={jobStatusTone(j.status)}>{j.status}</Badge>
+                  <span className="job-card-code mono">{j.job_code}</span>
+                </div>
+                <div className="job-card-body">
+                  <h3 className="job-card-title">{j.title}</h3>
+                  <span className="sub">{j.category || 'بدون تصنيف'}</span>
+                  <div className="job-price">{j.salary_text || 'بدون راتب محدد'}</div>
+                  <div className="job-card-meta">
+                    <span><b>صاحب العمل:</b> {j.employer_name || '—'}</span>
+                    {j.employer_phone && <span className="mono" dir="ltr">{j.employer_phone}</span>}
+                    <span><b>المنطقة:</b> {j.area || j.address_text || '—'}</span>
+                    <span>{hasLocation(j) ? 'لديه لوكيشن' : 'بدون لوكيشن'}</span>
+                  </div>
+                  <div className="job-chips">
+                    <span className="mini-chip">{j.working_hours || '—'}</span>
+                    <span className="mini-chip">{j.gender_required || 'لا فرق'}</span>
+                    <span className="mini-chip">شواغر: {j.vacancies ?? 1}</span>
+                  </div>
+                  <div className="job-card-foot">
+                    <span className="sub">آخر اتصال: {fmtDate(j.last_contacted_at)}</span>
+                    <CallMonthBadge count={c} />
+                  </div>
+                  <div className="job-card-actions">
+                    <button type="button" className="btn btn-whatsapp btn-sm grow" onClick={() => onWhatsAppCall({ jobId: j.id, job: j, employerId: j.employer_id })}><PhoneIcon size={13} /> واتساب</button>
+                    <button type="button" className="btn btn-sm" onClick={() => setDetail(j)}>عرض</button>
+                    <button type="button" className="btn btn-sm" onClick={() => openQr(jobToQr(j))}>QR</button>
+                    <a type="button" className="btn btn-sm" href={mapsUrl(j)} target="_blank" rel="noreferrer">الخريطة</a>
+                    <button type="button" className="btn btn-sm" onClick={async () => {
+                      const ok = await copyText(jobCopyText(j));
+                      notify(ok ? 'تم نسخ اللوكيشن والتفاصيل' : 'تعذّر النسخ', ok);
+                    }}>نسخ التفاصيل</button>
+                    <button type="button" className="btn btn-lapis btn-sm" onClick={() => openEditJob(j)}><PencilIcon size={13} /> تعديل</button>
+                    {isManager && <button type="button" className="btn btn-danger btn-sm" onClick={() => setConfirmDelete(j)}>حذف</button>}
+                  </div>
+                </div>
+              </article>
+            );
+          })}
         </div>
       )}
 
@@ -643,7 +655,8 @@ export function JobsView({ api, profile, openCall, openQr, notify }: {
 
           <div className="form-actions">
             <button type="button" className="btn btn-lapis" onClick={() => { setDetail(null); openEditJob(detail); }}><PencilIcon size={15} /> تعديل الوظيفة</button>
-            <button type="button" className="btn btn-primary" onClick={() => { openCall({ jobId: detail.id, job: detail, employerId: detail.employer_id }); setDetail(null); }}>تسجيل مكالمة</button>
+            <button type="button" className="btn btn-whatsapp" onClick={() => onWhatsAppCall({ jobId: detail.id, job: detail, employerId: detail.employer_id })}><PhoneIcon size={15} /> اتصال واتساب</button>
+            <button type="button" className="btn" onClick={() => { openCall({ jobId: detail.id, job: detail, employerId: detail.employer_id }); setDetail(null); }}>تسجيل نتيجة مكالمة</button>
             <button type="button" className="btn" onClick={() => openQr(jobToQr(detail))}>عرض QR</button>
             {isManager && (
               <button type="button" className="btn btn-danger" onClick={() => { setDetail(null); setConfirmDelete(detail); }}>حذف</button>

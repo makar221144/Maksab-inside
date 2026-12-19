@@ -29,11 +29,11 @@ function CountUp({ value }: { value: number }) {
   return <>{n}</>;
 }
 
-export function Dashboard({ api, profile, go, openCall, openQrJob, openQrForm }: {
+export function Dashboard({ api, profile, go, onWhatsAppCall, openQrJob, openQrForm }: {
   api: Api;
   profile: Profile;
   go: (v: ViewKey) => void;
-  openCall: (t: CallTarget) => void;
+  onWhatsAppCall: (t: CallTarget) => void;
   openQrJob: (jobId: string) => void;
   openQrForm: (formId: string) => void;
 }) {
@@ -115,8 +115,8 @@ export function Dashboard({ api, profile, go, openCall, openQrJob, openQrForm }:
                   <span className="sub">{e.phone} · {e.area || '—'}</span>
                   <CallMonthBadge count={0} />
                 </div>
-                <button type="button" className="btn btn-gold btn-sm" onClick={() => openCall({ employerId: e.id, employer: e })}>
-                  تسجيل مكالمة
+                <button type="button" className="btn btn-whatsapp btn-sm" onClick={() => onWhatsAppCall({ employerId: e.id, employer: e })}>
+                  <PhoneIcon size={13} /> اتصال واتساب
                 </button>
               </div>
             ))}
