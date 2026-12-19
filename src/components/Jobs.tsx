@@ -93,8 +93,8 @@ function JobImageEditor({ state, setState }: { state: JobImgState | null; setSta
       alert('يرجى اختيار صورة بصيغة JPG أو PNG');
       return;
     }
-    if (f.size > 2 * 1024 * 1024) {
-      alert('حجم الصورة يتجاوز 2MB');
+    if (f.size > 25 * 1024 * 1024) {
+      alert('حجم الصورة يتجاوز 25MB');
       return;
     }
     const r = new FileReader();
@@ -128,7 +128,7 @@ function JobImageEditor({ state, setState }: { state: JobImgState | null; setSta
 
   const hint = state
     ? 'اسحب الصورة لتحريكها داخل الإطار · استخدم + و− للتكبير'
-    : 'JPG/PNG حتى 2MB — ستُقصّ تلقائياً بنسبة 10:7 عند الحفظ';
+    : 'JPG/PNG حتى 25MB — ستُقصّ تلقائياً بنسبة 10:7 عند الحفظ';
 
   return (
     <div className="full">
