@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
-import type { FormRecord, FormStatus, OpportunityStatus, Profile } from '../lib/types';
-import { downloadCsv, fmtDate, includesQ, inRange, nextFormCode, nowIso, remainingOf, uid } from '../lib/utils';
-import { Badge, Drawer, EmptyState, Field, Modal, QuotaBar, formQuotaTone } from './ui';
+import type { Employer, FormRecord, FormStatus, Job, OpportunityStatus, Profile } from '../lib/types';
+import { downloadCsv, fmtDate, hasLocation, includesQ, inRange, mapsUrl, nextFormCode, nowIso, remainingOf, uid } from '../lib/utils';
+import { Badge, Drawer, EmptyState, Field, Modal, QuotaBar, formQuotaTone, jobStatusTone } from './ui';
 import type { useInternalData } from '../hooks/useInternalData';
 import type { QrPayload } from './QrModal';
 import { PencilIcon } from './icons';
@@ -14,6 +14,8 @@ const blank = (code: string, profile: Profile): FormRecord => ({
   allowed_opportunities: 2, used_opportunities: 0, remaining_opportunities: 2,
   assigned_employee_id: profile.id.startsWith('demo-') ? null : profile.id,
   assigned_employee_name: profile.full_name || profile.email, status: 'جديدة', notes: '',
+  promoter_name: '', created_by_name: profile.full_name || profile.email,
+  created_by: profile.id.startsWith('demo-') ? null : profile.id,
   created_at: nowIso(), updated_at: nowIso(),
 });
 
@@ -39,6 +41,8 @@ export function FormsView({ api, profile, openQr, printForm, notify }: {
   const [pkg, setPkg] = useState('');
   const [employee, setEmployee] = useState('');
   const [status, setStatus] = useState('');
+  const [jobF, setJobF] = useState('');
+  const [employerF, setEmployerF] = useState('');
   const [from, setFrom] = useState('');
   const [to, setTo] = useState('');
   const [editing, setEditing] = useState<FormRecord | null>(null);
@@ -48,8 +52,25 @@ export function FormsView({ api, profile, openQr, printForm, notify }: {
 
   const detail = detailId ? data.forms.find((f) => f.id === detailId) ?? null : null;
 
+  const creatorName = (f: FormRecord) =>
+    f.created_by_name
+    || (f.created_by ? (data.profiles.find((pr) => pr.id === f.created_by)?.full_name || data.profiles.find((pr) => pr.id === f.created_by)?.email || '') : '')
+    || '—';
+
   const rows = useMemo(() => data.forms.filter((f) => {
-    if (q && !(includesQ(f.applicant_name, q) || includesQ(f.phone, q) || includesQ(f.form_code, q) || includesQ(f.skills, q))) return false;
+    const linkedJobs = data.opportunities
+      .filter((o) => o.form_id === f.id)
+      .map((o) => data.jobs.find((j) => j.id === o.job_id))
+      .filter((j): j is Job => !!j);
+    if (q) {
+      const hay = [f.applicant_name, f.phone, f.form_code, f.skills, f.promoter_name, f.created_by_name,
+        ...linkedJobs.flatMap((j) => [j.title, j.job_code, j.employer_name])]
+        .join(' ');
+      if (!includesQ(hay, q)) return false;
+    }
+    if (jobF && !data.opportunities.some((o) => o.form_id === f.id && o.job_id === jobF)) return false;
+    if (employerF && !data.opportunities.some((o) => o.form_id === f.id
+      && (o.employer_id === employerF || data.jobs.find((j) => j.id === o.job_id)?.employer_id === employerF))) return false;
     const rem = remainingOf(f);
     if (quotaFilter === 'has' && rem <= 0) return false;
     if (quotaFilter === 'exhausted' && rem > 0) return false;
@@ -59,7 +80,7 @@ export function FormsView({ api, profile, openQr, printForm, notify }: {
     if (status && f.status !== status) return false;
     if (!inRange(f.created_at, from, to)) return false;
     return true;
-  }), [data.forms, q, quotaFilter, pkg, employee, status, from, to]);
+  }), [data.forms, data.opportunities, data.jobs, data.profiles, q, quotaFilter, pkg, employee, status, jobF, employerF, from, to]);
 
   const save = (ev: React.FormEvent) => {
     ev.preventDefault();
@@ -67,6 +88,8 @@ export function FormsView({ api, profile, openQr, printForm, notify }: {
     const isNew = !data.forms.some((f) => f.id === editing.id);
     const normalized: FormRecord = {
       ...editing,
+      created_by_name: editing.created_by_name || profile.full_name || profile.email,
+      created_by: editing.created_by ?? (profile.id.startsWith('demo-') ? null : profile.id),
       remaining_opportunities: Math.max(0, editing.allowed_opportunities - editing.used_opportunities),
       updated_at: nowIso(),
     };
@@ -78,7 +101,7 @@ export function FormsView({ api, profile, openQr, printForm, notify }: {
   const exportCsv = () => downloadCsv(`forms-${new Date().toISOString().slice(0, 10)}.csv`, rows.map((f) => ({
     'كود الاستمارة': f.form_code, 'الاسم': f.applicant_name, 'الهاتف': f.phone, 'المنطقة': f.area,
     'الباقة': f.package_type, 'الفرص المسموحة': f.allowed_opportunities, 'المستخدم': f.used_opportunities,
-    'المتبقي': remainingOf(f), 'الموظف المسؤول': f.assigned_employee_name, 'الحالة': f.status,
+    'المتبقي': remainingOf(f), 'الموظف المسؤول': f.assigned_employee_name, 'المجهّز': creatorName(f), 'المروّج': f.promoter_name, 'الحالة': f.status,
     'التاريخ': fmtDate(f.created_at),
   })));
 
@@ -121,6 +144,18 @@ export function FormsView({ api, profile, openQr, printForm, notify }: {
               .map((n) => <option key={n} value={n}>{n}</option>)}
           </select>
         </Field>
+        <Field label="الوظيفة">
+          <select value={jobF} onChange={(e) => setJobF(e.target.value)}>
+            <option value="">كل الوظائف</option>
+            {data.jobs.map((j) => <option key={j.id} value={j.id}>{j.job_code} — {j.title}</option>)}
+          </select>
+        </Field>
+        <Field label="صاحب العمل">
+          <select value={employerF} onChange={(e) => setEmployerF(e.target.value)}>
+            <option value="">كل أصحاب العمل</option>
+            {data.employers.map((e) => <option key={e.id} value={e.id}>{e.name}</option>)}
+          </select>
+        </Field>
         <Field label="الحالة">
           <select value={status} onChange={(e) => setStatus(e.target.value)}>
             <option value="">كل الحالات</option>
@@ -139,7 +174,7 @@ export function FormsView({ api, profile, openQr, printForm, notify }: {
         <div className="table-wrap">
           <table>
             <thead>
-              <tr><th>الكود / المتقدم</th><th>الهاتف</th><th>الباقة والرصيد</th><th>الموظف المسؤول</th><th>الحالة</th><th>تاريخ الإنشاء</th><th>إجراءات</th></tr>
+              <tr><th>الكود / المتقدم</th><th>الهاتف</th><th>الباقة والرصيد</th><th>الموظف المسؤول</th><th>المجهّز / المروّج</th><th>الحالة</th><th>تاريخ الإنشاء</th><th>إجراءات</th></tr>
             </thead>
             <tbody>
               {rows.map((f) => (
@@ -151,6 +186,7 @@ export function FormsView({ api, profile, openQr, printForm, notify }: {
                     <div style={{ marginTop: 5 }}><QuotaBar used={f.used_opportunities} allowed={f.allowed_opportunities} /></div>
                   </td>
                   <td>{f.assigned_employee_name || '—'}</td>
+                  <td>{creatorName(f)}{f.promoter_name && <span className="sub">المروّج: {f.promoter_name}</span>}</td>
                   <td><Badge tone={formQuotaTone(remainingOf(f))}>{f.status}</Badge></td>
                   <td>{fmtDate(f.created_at)}</td>
                   <td>
@@ -204,6 +240,12 @@ export function FormsView({ api, profile, openQr, printForm, notify }: {
                   <option value="">— بدون إسناد —</option>
                   {data.profiles.map((p) => <option key={p.id} value={p.id}>{p.full_name || p.email}</option>)}
                 </select>
+              </Field>
+              <Field label="اسم المروّج">
+                <input value={editing.promoter_name} onChange={(e) => setEditing({ ...editing, promoter_name: e.target.value })} placeholder="من دلّ المتقدم على الاستمارة" />
+              </Field>
+              <Field label="المجهّز (منشئ الاستمارة)">
+                <input value={editing.created_by_name || profile.full_name || profile.email} disabled />
               </Field>
               <Field label="الحالة">
                 <select value={editing.status} onChange={(e) => setEditing({ ...editing, status: e.target.value as FormStatus })}>
@@ -270,6 +312,10 @@ function FormDetail({ api, profile, form, onClose, onAssign, onPrint, onQr, noti
   notify: (m: string, ok?: boolean) => void;
 }) {
   const { data } = api;
+  const creator = form.created_by_name
+    || data.profiles.find((pr) => pr.id === form.created_by)?.full_name
+    || data.profiles.find((pr) => pr.id === form.created_by)?.email
+    || '—';
   const opps = data.opportunities.filter((o) => o.form_id === form.id);
   const remaining = remainingOf(form);
   const jobLabel = (id: string | null) => {
@@ -295,6 +341,8 @@ function FormDetail({ api, profile, form, onClose, onAssign, onPrint, onQr, noti
         <dt>الخبرة</dt><dd>{form.experience || '—'}</dd>
         <dt>المهارات</dt><dd>{form.skills || '—'}</dd>
         <dt>المسؤول</dt><dd>{form.assigned_employee_name || '—'}</dd>
+        <dt>المجهّز</dt><dd>{creator}</dd>
+        <dt>المروّج</dt><dd>{form.promoter_name || '—'}</dd>
         <dt>أنشئت</dt><dd>{fmtDate(form.created_at)}</dd>
         <dt>ملاحظات</dt><dd>{form.notes || '—'}</dd>
       </dl>
@@ -321,6 +369,26 @@ function FormDetail({ api, profile, form, onClose, onAssign, onPrint, onQr, noti
               {o.counts_toward_quota ? ' · تُحسب من الرصيد' : ' · لا تُحسب من الرصيد'}
               {o.is_quota_override ? ' · تجاوز مدير' : ''}
             </span>
+            {(() => {
+              const j = data.jobs.find((x) => x.id === o.job_id);
+              if (!j) return null;
+              return (
+                <div className="opp-detail">
+                  <div className="opp-row">
+                    <strong>{j.job_code} — {j.title}</strong>
+                    <Badge tone={jobStatusTone(j.status)}>{j.status}</Badge>
+                  </div>
+                  <div className="sub">{j.category || '—'} · {j.salary_text || 'بدون راتب محدد'} · {j.working_hours || '—'} · {j.gender_required || 'لا فرق'} · الشواغر: {j.vacancies ?? 1}</div>
+                  <div className="opp-row" style={{ marginTop: 4 }}>
+                    <span>صاحب العمل: <strong>{j.employer_name || '—'}</strong>{j.employer_phone && <> · <span className="mono">{j.employer_phone}</span></>}</span>
+                  </div>
+                  <div className="sub">
+                    {[j.area, j.address_text].filter(Boolean).join(' — ') || 'بدون عنوان'}
+                    {hasLocation(j) && <> · <a href={mapsUrl(j)} target="_blank" rel="noreferrer">الموقع على الخريطة</a></>}
+                  </div>
+                </div>
+              );
+            })()}
             {o.override_reason && <p>سبب التجاوز: {o.override_reason}</p>}
             {o.notes && <p>{o.notes}</p>}
             <div style={{ marginTop: 8, maxWidth: 260 }}>

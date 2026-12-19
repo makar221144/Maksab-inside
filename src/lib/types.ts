@@ -87,6 +87,8 @@ export interface FormRecord {
   assigned_employee_name: string;
   status: FormStatus;
   notes: string;
+  promoter_name: string;
+  created_by_name: string;
   created_by?: string | null;
   created_at: string;
   updated_at: string;
