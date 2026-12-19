@@ -392,6 +392,7 @@ export function JobsView({ api, profile, openCall, onWhatsAppCall, openQr, notif
         <div className="job-grid">
           {rows.map((j) => {
             const c = callsThisMonthFor(data.callLogs, 'job_id', j.id);
+            const empJobs = j.employer_id ? data.jobs.filter((x) => x.employer_id === j.employer_id).length : 0;
             return (
               <article key={j.id} className={`job-card${c === 0 && j.status === 'متاحة' ? ' job-card-warn' : ''}`}>
                 <div className="job-card-media">
@@ -400,14 +401,27 @@ export function JobsView({ api, profile, openCall, onWhatsAppCall, openQr, notif
                     : <span className="job-card-media-ph" aria-hidden><BriefcaseIcon size={46} /></span>}
                   <Badge tone={jobStatusTone(j.status)}>{j.status}</Badge>
                   <span className="job-card-code mono">{j.job_code}</span>
+                  <div className="job-quick">
+                    <button type="button" className="btn btn-sm" onClick={() => setDetail(j)}>عرض سريع</button>
+                    <button type="button" className="btn btn-sm" onClick={() => openQr(jobToQr(j))}>QR</button>
+                    <a className="btn btn-sm" href={mapsUrl(j)} target="_blank" rel="noreferrer">الخريطة</a>
+                  </div>
                 </div>
                 <div className="job-card-body">
                   <h3 className="job-card-title">{j.title}</h3>
                   <span className="sub">{j.category || 'بدون تصنيف'}</span>
                   <div className="job-price">{j.salary_text || 'بدون راتب محدد'}</div>
+                  {j.employer_name && (
+                    <div className="job-supplier">
+                      <span className="avatar-init" aria-hidden>{j.employer_name.trim().charAt(0)}</span>
+                      <span className="job-supplier-info">
+                        <strong>{j.employer_name}</strong>
+                        <span className="sub">{empJobs > 0 ? `لدى صاحب العمل ${empJobs} وظيفة منشورة` : 'صاحب عمل'}</span>
+                      </span>
+                      {j.employer_phone && <span className="mono job-supplier-phone" dir="ltr">{j.employer_phone}</span>}
+                    </div>
+                  )}
                   <div className="job-card-meta">
-                    <span><b>صاحب العمل:</b> {j.employer_name || '—'}</span>
-                    {j.employer_phone && <span className="mono" dir="ltr">{j.employer_phone}</span>}
                     <span><b>المنطقة:</b> {j.area || j.address_text || '—'}</span>
                     <span>{hasLocation(j) ? 'لديه لوكيشن' : 'بدون لوكيشن'}</span>
                   </div>
