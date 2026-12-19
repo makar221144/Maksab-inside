@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import type { Employer, Profile } from '../lib/types';
 import { callsThisMonthFor, copyText, downloadCsv, fmtDate, hasLocation, includesQ, mapsUrl, nowIso, uid } from '../lib/utils';
-import { Badge, CallMonthBadge, EmptyState, Field, Modal } from './ui';
+import { Badge, CallMonthBadge, EmptyState, Field, Modal, jobStatusTone } from './ui';
 import type { useInternalData } from '../hooks/useInternalData';
 import type { CallTarget } from './CallModal';
 import { PencilIcon, PhoneIcon } from './icons';
@@ -13,6 +13,14 @@ const blank = (): Employer => ({
   location_url: '', latitude: null, longitude: null, notes: '', last_contacted_at: null,
   calls_this_month: 0, calls_month_key: '', created_at: nowIso(), updated_at: nowIso(),
 });
+
+function empMapUrl(e: Employer): string {
+  if (e.latitude != null && e.longitude != null) {
+    return `https://www.google.com/maps?q=${e.latitude},${e.longitude}&z=15&output=embed`;
+  }
+  const q = [e.area, e.address_text].filter(Boolean).join(' ');
+  return q ? `https://www.google.com/maps?q=${encodeURIComponent(q)}&z=14&output=embed` : '';
+}
 
 export function EmployersView({ api, profile, openCall, notify }: {
   api: Api; profile: Profile;
@@ -92,7 +100,7 @@ export function EmployersView({ api, profile, openCall, notify }: {
         <div className="table-wrap">
           <table>
             <thead>
-              <tr><th>صاحب العمل</th><th>الهاتف</th><th>المنطقة / العنوان</th><th>لوكيشن</th><th>آخر اتصال</th><th>مكالمات الشهر</th><th>إجراءات</th></tr>
+              <tr><th>صاحب العمل</th><th>الهاتف</th><th>المنطقة / العنوان</th><th>وظائفه</th><th>لوكيشن</th><th>آخر اتصال</th><th>مكالمات الشهر</th><th>إجراءات</th></tr>
             </thead>
             <tbody>
               {rows.map((e) => {
@@ -102,6 +110,12 @@ export function EmployersView({ api, profile, openCall, notify }: {
                     <td><strong>{e.name}</strong>{e.company_name && <span className="sub">{e.company_name}</span>}</td>
                     <td className="mono">{e.phone}{e.phone2 && <span className="sub">{e.phone2}</span>}</td>
                     <td>{e.area || '—'}<span className="sub">{e.address_text}</span></td>
+                    <td>
+                      <strong>{data.jobs.filter((j) => j.employer_id === e.id).length}</strong>
+                      {data.jobs.some((j) => j.employer_id === e.id && j.status === 'متاحة') && (
+                        <span className="sub">متاحة: {data.jobs.filter((j) => j.employer_id === e.id && j.status === 'متاحة').length}</span>
+                      )}
+                    </td>
                     <td>{hasLocation(e) ? <Badge tone="green">نعم</Badge> : <Badge tone="red">لا</Badge>}</td>
                     <td>{fmtDate(e.last_contacted_at)}</td>
                     <td><CallMonthBadge count={c} /></td>
@@ -146,6 +160,13 @@ export function EmployersView({ api, profile, openCall, notify }: {
               </Field></div>
               <Field label="Latitude"><input type="number" step="any" value={editing.latitude ?? ''} onChange={(e) => setEditing({ ...editing, latitude: e.target.value === '' ? null : Number(e.target.value) })} dir="ltr" style={{ textAlign: 'left' }} /></Field>
               <Field label="Longitude"><input type="number" step="any" value={editing.longitude ?? ''} onChange={(e) => setEditing({ ...editing, longitude: e.target.value === '' ? null : Number(e.target.value) })} dir="ltr" style={{ textAlign: 'left' }} /></Field>
+              {(editing.latitude != null || editing.longitude != null || editing.address_text) && empMapUrl(editing) && (
+                <div className="full">
+                  <div className="map-preview">
+                    <iframe title="معاينة موقع صاحب العمل" src={empMapUrl(editing)} loading="lazy" style={{ height: 180 }} />
+                  </div>
+                </div>
+              )}
               <div className="full"><Field label="ملاحظات"><textarea value={editing.notes} onChange={(e) => setEditing({ ...editing, notes: e.target.value })} /></Field></div>
             </div>
             <div className="form-actions">
@@ -157,16 +178,66 @@ export function EmployersView({ api, profile, openCall, notify }: {
       )}
 
       {detail && (
-        <Modal title={detail.name} onClose={() => setDetail(null)}>
-          <dl className="kv">
-            <dt>الشركة / المحل</dt><dd>{detail.company_name || '—'}</dd>
-            <dt>الهاتف</dt><dd className="mono">{detail.phone} {detail.phone2}</dd>
-            <dt>البريد</dt><dd>{detail.email || '—'}</dd>
-            <dt>العنوان</dt><dd>{detail.area} — {detail.address_text}</dd>
-            <dt>آخر اتصال</dt><dd>{fmtDate(detail.last_contacted_at)}</dd>
-            <dt>اتصالات الشهر</dt><dd><CallMonthBadge count={callsThisMonthFor(data.callLogs, 'employer_id', detail.id)} /></dd>
-            <dt>ملاحظات</dt><dd>{detail.notes || '—'}</dd>
-          </dl>
+        <Modal title={detail.name} subtitle={detail.company_name || 'صاحب عمل'} onClose={() => setDetail(null)} wide>
+          <div className="detail-head">
+            <span className="avatar-init avatar-init-lg" aria-hidden>{(detail.name || '؟').trim().charAt(0)}</span>
+            <div>
+              <strong style={{ fontSize: 17 }}>{detail.name}</strong>
+              <span className="sub">{detail.company_name || 'بدون اسم شركة'}</span>
+            </div>
+            <span style={{ flex: 1 }} />
+            <Badge tone={hasLocation(detail) ? 'green' : 'red'}>{hasLocation(detail) ? 'لديه لوكيشن' : 'بدون لوكيشن'}</Badge>
+          </div>
+
+          <div className="detail-grid">
+            <div className="detail-cell"><span className="dc-lbl">الهاتف</span><span className="dc-val mono">{detail.phone || '—'}</span></div>
+            <div className="detail-cell"><span className="dc-lbl">هاتف ثانوي</span><span className="dc-val mono">{detail.phone2 || '—'}</span></div>
+            <div className="detail-cell"><span className="dc-lbl">البريد الإلكتروني</span><span className="dc-val">{detail.email || '—'}</span></div>
+            <div className="detail-cell"><span className="dc-lbl">المنطقة</span><span className="dc-val">{detail.area || '—'}</span></div>
+            <div className="detail-cell"><span className="dc-lbl">آخر اتصال</span><span className="dc-val">{fmtDate(detail.last_contacted_at)}</span></div>
+            <div className="detail-cell"><span className="dc-lbl">اتصالات هذا الشهر</span><span className="dc-val"><CallMonthBadge count={callsThisMonthFor(data.callLogs, 'employer_id', detail.id)} /></span></div>
+          </div>
+
+          {detail.notes && (
+            <>
+              <h4 className="section-title">ملاحظات</h4>
+              <p style={{ margin: 0 }}>{detail.notes}</p>
+            </>
+          )}
+
+          <h4 className="section-title">لوكيشن الشركة</h4>
+          <p className="sub" style={{ fontSize: 13.5, display: 'block' }}>
+            {[detail.area, detail.address_text].filter(Boolean).join(' — ') || 'لا يوجد عنوان مسجل بعد.'}
+          </p>
+          {empMapUrl(detail) ? (
+            <div className="map-preview">
+              <iframe title="لوكيشن صاحب العمل" src={empMapUrl(detail)} loading="lazy" />
+            </div>
+          ) : (
+            <div className="map-preview map-empty">لا يوجد موقع محدد بعد — أضف رابط اللوكيشن أو الإحداثيات من زر «تعديل».</div>
+          )}
+          <div className="form-actions" style={{ marginTop: 10 }}>
+            <a className="btn btn-gold btn-sm" href={mapsUrl(detail)} target="_blank" rel="noreferrer">فتح في خرائط جوجل</a>
+            <button type="button" className="btn btn-sm" onClick={async () => {
+              const ok = await copyText(`${detail.name}\nالهاتف: ${detail.phone}\nالعنوان: ${detail.address_text}\nاللوكيشن: ${mapsUrl(detail)}`);
+              notify(ok ? 'تم النسخ' : 'تعذّر النسخ', ok);
+            }}>نسخ البيانات واللوكيشن</button>
+          </div>
+
+          <h4 className="section-title">وظائفه ({data.jobs.filter((j) => j.employer_id === detail.id).length})</h4>
+          <div className="list-stack">
+            {data.jobs.filter((j) => j.employer_id === detail.id).length === 0 && <p className="sub">لا وظائف مرتبطة بعد — أضف وظيفة واختر هذا صاحب العمل من نموذج الوظيفة.</p>}
+            {data.jobs.filter((j) => j.employer_id === detail.id).map((j) => (
+              <div key={j.id} className="mini-card row-between">
+                <div>
+                  <span className="mono">{j.job_code}</span> — <strong>{j.title}</strong>
+                  <span className="sub">{j.salary_text || 'بدون راتب'} · {j.working_hours || '—'}</span>
+                </div>
+                <Badge tone={jobStatusTone(j.status)}>{j.status}</Badge>
+              </div>
+            ))}
+          </div>
+
           <h4 className="section-title">سجل مكالماته</h4>
           <div className="list-stack">
             {data.callLogs.filter((c) => c.employer_id === detail.id).length === 0 && <p className="sub">لا مكالمات مسجلة.</p>}
@@ -177,10 +248,10 @@ export function EmployersView({ api, profile, openCall, notify }: {
               </div>
             ))}
           </div>
+
           <div className="form-actions">
-            {hasLocation(detail) && <a className="btn btn-primary" href={mapsUrl(detail)} target="_blank" rel="noreferrer">فتح اللوكيشن في الخرائط</a>}
-            <button type="button" className="btn btn-primary" onClick={() => { openCall({ employerId: detail.id, employer: detail }); setDetail(null); }}>تسجيل مكالمة</button>
             <button type="button" className="btn btn-lapis" onClick={() => { setDetail(null); setEditing(detail); }}><PencilIcon size={15} /> تعديل</button>
+            <button type="button" className="btn btn-primary" onClick={() => { openCall({ employerId: detail.id, employer: detail }); setDetail(null); }}>تسجيل مكالمة</button>
             <button type="button" className="btn" onClick={() => setDetail(null)}>إغلاق</button>
           </div>
         </Modal>

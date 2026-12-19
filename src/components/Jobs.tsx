@@ -509,6 +509,16 @@ export function JobsView({ api, profile, openCall, openQr, notify }: {
               </div>
 
               <div className="full form-group-title">صاحب العمل (داخلي)</div>
+              <div className="full">
+                <Field label="اختيار صاحب عمل مسجل" hint="اختياره يعبّي الاسم والهاتف والعنوان واللوكيشن تلقائياً — وتقدر تعدّلهم بعدها">
+                  <select value={editing.employer_id ?? ''} onChange={(e) => setEditing(applyEmployer(editing, e.target.value))}>
+                    <option value="">— بدون اختيار (اكتب البيانات يدوياً) —</option>
+                    {data.employers.map((e) => (
+                      <option key={e.id} value={e.id}>{e.name}{e.company_name ? ` — ${e.company_name}` : ''} · {e.phone}</option>
+                    ))}
+                  </select>
+                </Field>
+              </div>
               <Field label="اسم صاحب العمل (داخلي) *">
                 <input required value={editing.employer_name} onChange={(e) => setEditing({ ...editing, employer_name: e.target.value })} dir="auto" />
               </Field>
