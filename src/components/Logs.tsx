@@ -79,21 +79,24 @@ export function CallLogsView({ api, openCall }: { api: Api; openCall: (t: CallTa
       {rows.length === 0 ? (
         <EmptyState title="لا مكالمات مطابقة" sub="سجّل مكالمة وستظهر هنا." />
       ) : (
-        <div className="table-wrap">
-          <table className="tbl-calls">
-            <thead><tr><th>التاريخ</th><th>صاحب العمل / الوظيفة</th><th>الموظف</th><th>النتيجة</th><th>الملاحظات</th></tr></thead>
-            <tbody>
-              {rows.map((c) => (
-                <tr key={c.id}>
-                  <td>{fmtDate(c.contacted_at)}</td>
-                  <td><strong>{empName(c.employer_id)}</strong><span className="sub">{jobLabel(c.job_id)}</span></td>
-                  <td>{c.caller_name || '—'}</td>
-                  <td><Badge tone={c.outcome.includes('مهتم') ? 'green' : c.outcome === 'لا رد' || c.outcome === 'رقم خاطئ' ? 'red' : 'amber'}>{c.outcome}</Badge></td>
-                  <td>{c.notes || '—'}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+        <div className="hcard-list">
+          {rows.map((c) => (
+            <article key={c.id} className="hcard">
+              <div className="hcard-main">
+                <span className="avatar-init avatar-init-lg" aria-hidden>{(c.caller_name || '؟').trim().charAt(0)}</span>
+                <div className="hcard-info">
+                  <strong>{empName(c.employer_id)}</strong>
+                  <span className="sub">{jobLabel(c.job_id)}</span>
+                  <span className="sub">المتصل: {c.caller_name || '—'}</span>
+                </div>
+              </div>
+              <div className="hcard-meta">
+                <div className="hm"><span className="hm-l">النتيجة</span><Badge tone={c.outcome.includes('مهتم') || c.outcome === 'تواصل واتساب' ? 'green' : c.outcome === 'لا رد' || c.outcome === 'رقم خاطئ' ? 'red' : 'amber'}>{c.outcome}</Badge></div>
+                <div className="hm"><span className="hm-l">التاريخ</span><span>{fmtDate(c.contacted_at)}</span></div>
+                <div className="hm hm-grow"><span className="hm-l">الملاحظات</span><span>{c.notes || '—'}</span></div>
+              </div>
+            </article>
+          ))}
         </div>
       )}
     </div>
@@ -158,21 +161,23 @@ export function AuditLogsView({ api }: { api: Api }) {
       {rows.length === 0 ? (
         <EmptyState title="لا إدخالات تدقيق مطابقة" sub="تظهر هنا الإجراءات الموثقة تلقائياً." />
       ) : (
-        <div className="table-wrap">
-          <table className="tbl-audit">
-            <thead><tr><th>التاريخ</th><th>الإجراء</th><th>العنصر</th><th>المنفّذ</th><th>السبب / التفاصيل</th></tr></thead>
-            <tbody>
-              {rows.map((a) => (
-                <tr key={a.id}>
-                  <td>{fmtDate(a.created_at)}</td>
-                  <td><Badge tone={a.action === 'quota_override' ? 'red' : a.action.startsWith('delete') ? 'red' : a.action === 'role_change' ? 'violet' : 'blue'}>{ACTION_LABELS[a.action] ?? a.action}</Badge></td>
-                  <td>{a.entity_label || a.entity_id}<span className="sub">{a.entity_type}</span></td>
-                  <td>{a.actor_name} <span className="sub">{a.actor_role}</span></td>
-                  <td>{a.reason || '—'}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+        <div className="hcard-list">
+          {rows.map((a) => (
+            <article key={a.id} className="hcard">
+              <div className="hcard-main">
+                <div className="hcard-info">
+                  <strong>{a.entity_label || a.entity_id}</strong>
+                  <span className="sub">{a.entity_type}</span>
+                </div>
+              </div>
+              <div className="hcard-meta">
+                <div className="hm"><span className="hm-l">الإجراء</span><Badge tone={a.action === 'quota_override' ? 'red' : a.action.startsWith('delete') ? 'red' : a.action === 'role_change' ? 'violet' : 'blue'}>{ACTION_LABELS[a.action] ?? a.action}</Badge></div>
+                <div className="hm"><span className="hm-l">المنفّذ</span><span>{a.actor_name}<span className="sub">{a.actor_role}</span></span></div>
+                <div className="hm hm-grow"><span className="hm-l">السبب / التفاصيل</span><span>{a.reason || '—'}</span></div>
+                <div className="hm"><span className="hm-l">التاريخ</span><span>{fmtDate(a.created_at)}</span></div>
+              </div>
+            </article>
+          ))}
         </div>
       )}
     </div>
@@ -191,37 +196,40 @@ export function TeamView({ api, profile, notify }: {
       {isManager && (
         <div className="alert alert-ok">كل تغيير دور يُسجَّل فوراً في سجل التدقيق.</div>
       )}
-      <div className="table-wrap">
-        <table className="tbl-team">
-          <thead><tr><th>الاسم</th><th>البريد</th><th>الدور الحالي</th><th>الحالة</th><th>إجراء المدير</th></tr></thead>
-          <tbody>
-            {data.profiles.length === 0 && (
-              <tr><td colSpan={5}>لا أعضاء بعد — يُنشأ ملف الموظف تلقائياً عند أول دخول.</td></tr>
-            )}
-            {data.profiles.map((p) => (
-              <tr key={p.id}>
-                <td><strong>{p.full_name || '—'}</strong></td>
-                <td className="mono">{p.email}</td>
-                <td><Badge tone={p.role === 'manager' ? 'violet' : 'blue'}>{p.role === 'manager' ? 'مدير' : 'موظف'}</Badge></td>
-                <td>{p.is_active ? <Badge tone="green">مفعّل</Badge> : <Badge tone="red">معطّل</Badge>}</td>
-                <td>
-                  {isManager && p.id !== profile.id ? (
-                    p.role === 'manager' ? (
-                      <button type="button" className="btn btn-sm" onClick={() => { api.changeRole(p, 'employee', profile); notify('تم التحويل إلى موظف'); }}>
-                        تحويل إلى موظف
-                      </button>
-                    ) : (
-                      <button type="button" className="btn btn-gold btn-sm" onClick={() => { api.changeRole(p, 'manager', profile); notify('تمت الترقية إلى مدير'); }}>
-                        ترقية إلى مدير
-                      </button>
-                    )
-                  ) : <span className="sub">{p.id === profile.id ? 'أنت' : '—'}</span>}
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
+      {data.profiles.length === 0 ? (
+        <EmptyState title="لا أعضاء بعد" sub="يُنشأ ملف الموظف تلقائياً عند أول دخول." />
+      ) : (
+        <div className="hcard-list">
+          {data.profiles.map((p) => (
+            <article key={p.id} className="hcard">
+              <div className="hcard-main">
+                <span className="avatar-init avatar-init-lg" aria-hidden>{(p.full_name || p.email || '؟').trim().charAt(0)}</span>
+                <div className="hcard-info">
+                  <strong>{p.full_name || '—'}</strong>
+                  <span className="sub mono" dir="ltr">{p.email}</span>
+                </div>
+              </div>
+              <div className="hcard-meta">
+                <div className="hm"><span className="hm-l">الدور الحالي</span><Badge tone={p.role === 'manager' ? 'violet' : 'blue'}>{p.role === 'manager' ? 'مدير' : 'موظف'}</Badge></div>
+                <div className="hm"><span className="hm-l">الحالة</span>{p.is_active ? <Badge tone="green">مفعّل</Badge> : <Badge tone="red">معطّل</Badge>}</div>
+              </div>
+              <div className="hcard-actions">
+                {isManager && p.id !== profile.id ? (
+                  p.role === 'manager' ? (
+                    <button type="button" className="btn btn-sm" onClick={() => { api.changeRole(p, 'employee', profile); notify('تم التحويل إلى موظف'); }}>
+                      تحويل إلى موظف
+                    </button>
+                  ) : (
+                    <button type="button" className="btn btn-gold btn-sm" onClick={() => { api.changeRole(p, 'manager', profile); notify('تمت الترقية إلى مدير'); }}>
+                      ترقية إلى مدير
+                    </button>
+                  )
+                ) : <span className="sub">{p.id === profile.id ? 'أنت' : '—'}</span>}
+              </div>
+            </article>
+          ))}
+        </div>
+      )}
     </div>
   );
 }
