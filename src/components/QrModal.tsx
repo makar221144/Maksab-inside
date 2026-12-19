@@ -13,6 +13,11 @@ export interface QrPayload {
 }
 
 export function qrText(p: QrPayload): string {
+  // Job QR encodes a deep link: scanning it opens the app straight
+  // on the printable job sheet (see the #job= handler in App.tsx).
+  if (p.kind === 'job' && typeof window !== 'undefined') {
+    return `${window.location.origin}${window.location.pathname}#job=${encodeURIComponent(p.code)}`;
+  }
   return [
     'MAKSAB-INTERNAL',
     p.kind.toUpperCase(),
