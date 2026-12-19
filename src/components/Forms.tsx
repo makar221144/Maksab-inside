@@ -1,11 +1,11 @@
-import { useMemo, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import type { Employer, FormRecord, FormStatus, Job, OpportunityStatus, Profile } from '../lib/types';
 import { downloadCsv, fmtDate, hasLocation, includesQ, inRange, mapsUrl, nextFormCode, nowIso, remainingOf, uid } from '../lib/utils';
 import { Badge, Drawer, EmptyState, Field, FilterBar, Modal, QuotaBar, formQuotaTone, jobStatusTone } from './ui';
 import type { useInternalData } from '../hooks/useInternalData';
 import type { QrPayload } from './QrModal';
 import { CameraIcon, PencilIcon } from './icons';
-import { CameraModal } from './CameraCapture';
+import { CameraModal, compressImageFile, photoErrorMessage } from './CameraCapture';
 
 type Api = ReturnType<typeof useInternalData>;
 
@@ -53,6 +53,7 @@ export function FormsView({ api, profile, openQr, printForm, notify }: {
   const [assignFor, setAssignFor] = useState<FormRecord | null>(null);
   const [confirmDelete, setConfirmDelete] = useState<FormRecord | null>(null);
   const [camOpen, setCamOpen] = useState(false);
+  const photoFileRef = useRef<HTMLInputElement>(null);
   const [pickJobId, setPickJobId] = useState('');
 
   const pickedJob = data.jobs.find((j) => j.id === pickJobId) ?? null;
@@ -270,14 +271,37 @@ export function FormsView({ api, profile, openQr, printForm, notify }: {
                     ? <img src={editing.photo_url} alt="صورة الزبون" />
                     : <><CameraIcon size={28} /><span>اضغط للتصوير</span></>}
                 </button>
-                {editing.photo_url && (
+                <div className="photo-actions">
                   <button
-                    type="button" className="btn btn-sm btn-danger"
-                    onClick={() => setEditing({ ...editing, photo_url: '' })}
+                    type="button" className="btn btn-sm"
+                    onClick={(e) => { e.preventDefault(); photoFileRef.current?.click(); }}
                   >
-                    إزالة الصورة
+                    رفع صورة من الجهاز
                   </button>
-                )}
+                  {editing.photo_url && (
+                    <button
+                      type="button" className="btn btn-sm btn-danger"
+                      onClick={() => setEditing({ ...editing, photo_url: '' })}
+                    >
+                      إزالة الصورة
+                    </button>
+                  )}
+                </div>
+                <input
+                  ref={photoFileRef} type="file" accept="image/*" hidden
+                  onChange={async (e) => {
+                    const f = e.target.files?.[0];
+                    e.target.value = '';
+                    if (!f) return;
+                    try {
+                      const url = await compressImageFile(f);
+                      setEditing({ ...editing, photo_url: url });
+                      notify('تم رفع الصورة');
+                    } catch (err) {
+                      notify(photoErrorMessage(err), false);
+                    }
+                  }}
+                />
               </Field>
               <Field label="كود الاستمارة"><input value={editing.form_code} onChange={(e) => setEditing({ ...editing, form_code: e.target.value })} dir="ltr" style={{ textAlign: 'left' }} /></Field>
               <Field label="اسم المتقدم *"><input required value={editing.applicant_name} onChange={(e) => setEditing({ ...editing, applicant_name: e.target.value })} /></Field>
