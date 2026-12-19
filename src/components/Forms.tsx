@@ -208,46 +208,37 @@ export function FormsView({ api, profile, openQr, printForm, notify }: {
           <button type="button" className="btn btn-primary" onClick={openNewForm}>+ استمارة جديدة</button>
         } />
       ) : (
-        <div className="table-wrap">
-          <table className="tbl-forms">
-            <thead>
-              <tr><th>الكود / المتقدم</th><th>الهاتف</th><th>الباقة والرصيد</th><th>الموظف المسؤول</th><th>المجهّز / المروّج</th><th>الحالة</th><th>تاريخ الإنشاء</th><th>إجراءات</th></tr>
-            </thead>
-            <tbody>
-              {rows.map((f) => (
-                <tr key={f.id} className={remainingOf(f) <= 0 ? 'row-danger' : ''}>
-                  <td>
-                    <span className="mono">{f.form_code}</span>
-                    <div className="cell-user">
-                      {f.photo_url
-                        ? <img className="avatar-thumb" src={f.photo_url} alt="" />
-                        : <span className="avatar-init" aria-hidden>{(f.applicant_name || '؟').trim().charAt(0)}</span>}
-                      <span><strong>{f.applicant_name}</strong><span className="sub">{f.area}</span></span>
-                    </div>
-                  </td>
-                  <td className="mono">{f.phone}</td>
-                  <td>
-                    <Badge tone="blue">{f.package_type}</Badge>
-                    <div style={{ marginTop: 5 }}><QuotaBar used={f.used_opportunities} allowed={f.allowed_opportunities} /></div>
-                  </td>
-                  <td>{f.assigned_employee_name || '—'}</td>
-                  <td>{creatorName(f)}{f.promoter_name && <span className="sub">المروّج: {f.promoter_name}</span>}</td>
-                  <td><Badge tone={formQuotaTone(remainingOf(f))}>{f.status}</Badge></td>
-                  <td>{fmtDate(f.created_at)}</td>
-                  <td>
-                    <div className="row-actions">
-                      <button type="button" className="btn btn-primary btn-sm" onClick={() => setDetailId(f.id)}>فتح الفرص ({remainingOf(f)} متبقي)</button>
-                      <button type="button" className="btn btn-sm" onClick={() => setAssignFor(f)}>+ فرصة جديدة</button>
-                      <button type="button" className="btn btn-sm" onClick={() => openQr(formToQr(f))}>QR</button>
-                      <button type="button" className="btn btn-sm" onClick={() => printForm(f)}>طباعة</button>
-                      <button type="button" className="btn btn-lapis btn-sm" onClick={() => { setEditing(f); setPickJobId(''); }}><PencilIcon size={13} /> تعديل</button>
-                      {isManager && <button type="button" className="btn btn-danger btn-sm" onClick={() => setConfirmDelete(f)}>حذف</button>}
-                    </div>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+        <div className="hcard-list">
+          {rows.map((f) => (
+            <article key={f.id} className={`hcard${remainingOf(f) <= 0 ? ' hcard-danger' : ''}`}>
+              <div className="hcard-main">
+                {f.photo_url
+                  ? <img className="avatar-thumb avatar-thumb-lg" src={f.photo_url} alt="" />
+                  : <span className="avatar-init avatar-init-lg" aria-hidden>{(f.applicant_name || '؟').trim().charAt(0)}</span>}
+                <div className="hcard-info">
+                  <strong>{f.applicant_name}</strong>
+                  <span className="mono" dir="ltr">{f.form_code}</span>
+                  <span className="sub">{f.area}</span>
+                </div>
+              </div>
+              <div className="hcard-meta">
+                <div className="hm"><span className="hm-l">الهاتف</span><span className="mono" dir="ltr">{f.phone}</span></div>
+                <div className="hm"><span className="hm-l">الباقة والرصيد</span><Badge tone="blue">{f.package_type}</Badge><QuotaBar used={f.used_opportunities} allowed={f.allowed_opportunities} /></div>
+                <div className="hm"><span className="hm-l">الموظف المسؤول</span><span>{f.assigned_employee_name || '—'}</span></div>
+                <div className="hm"><span className="hm-l">المجهّز / المروّج</span><span>{creatorName(f)}{f.promoter_name && <span className="sub">المروّج: {f.promoter_name}</span>}</span></div>
+                <div className="hm"><span className="hm-l">الحالة</span><Badge tone={formQuotaTone(remainingOf(f))}>{f.status}</Badge></div>
+                <div className="hm"><span className="hm-l">تاريخ الإنشاء</span><span>{fmtDate(f.created_at)}</span></div>
+              </div>
+              <div className="hcard-actions">
+                <button type="button" className="btn btn-primary btn-sm" onClick={() => setDetailId(f.id)}>فتح الفرص ({remainingOf(f)} متبقي)</button>
+                <button type="button" className="btn btn-sm" onClick={() => setAssignFor(f)}>+ فرصة جديدة</button>
+                <button type="button" className="btn btn-sm" onClick={() => openQr(formToQr(f))}>QR</button>
+                <button type="button" className="btn btn-sm" onClick={() => printForm(f)}>طباعة</button>
+                <button type="button" className="btn btn-lapis btn-sm" onClick={() => { setEditing(f); setPickJobId(''); }}><PencilIcon size={13} /> تعديل</button>
+                {isManager && <button type="button" className="btn btn-danger btn-sm" onClick={() => setConfirmDelete(f)}>حذف</button>}
+              </div>
+            </article>
+          ))}
         </div>
       )}
 

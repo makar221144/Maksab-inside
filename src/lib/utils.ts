@@ -52,6 +52,17 @@ export function mapsUrl(job: { location_url?: string; latitude?: number | null; 
   return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(q)}`;
 }
 
+/** Build a wa.me deep link from a local phone (07... -> 9647...). '' if invalid. */
+export function whatsappUrl(phone?: string | null, text?: string): string {
+  let d = (phone ?? '').replace(/\D/g, '');
+  if (d.startsWith('00')) d = d.slice(2);
+  if (d.startsWith('0')) d = `964${d.slice(1)}`;
+  else if (d.length === 10 && d.startsWith('7')) d = `964${d}`;
+  if (!d || d.length < 10) return '';
+  const q = text ? `?text=${encodeURIComponent(text)}` : '';
+  return `https://wa.me/${d}${q}`;
+}
+
 export const hasLocation = (j: { location_url?: string; latitude?: number | null; longitude?: number | null }) =>
   Boolean((j.location_url && j.location_url.trim()) || (j.latitude != null && j.longitude != null));
 
