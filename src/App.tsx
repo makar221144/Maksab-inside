@@ -404,7 +404,7 @@ export default function App() {
                     <div className="print-brand">مكسب — وصل قبض</div>
                     <div className="print-sub">شركة التوظيف · نظام الإدارة الداخلية</div>
                   </div>
-                  <div className="print-code">#{pay.receipt_no}</div>
+                  <div className="print-code">{pay.receipt_no > 0 ? `#${pay.receipt_no}` : 'وصل قبض'}</div>
                 </div>
                 <div className="receipt-amount">{fmtMoney(Number(pay.amount))}</div>
                 <dl className="print-kv">
