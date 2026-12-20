@@ -1,13 +1,15 @@
 import { useEffect, useState } from 'react';
-import type { Profile } from '../lib/types';
-import { callsThisMonthFor, downloadCsv, fmtDate, hasLocation, isThisMonth, monthKey, relAge } from '../lib/utils';
+import type { FormRecord, Job, Profile } from '../lib/types';
+import { avatarClsOf, callsThisMonthFor, dayKeyOf, downloadCsv, fmtDate, fmtMoney, hasLocation, isThisMonth, monthKey, relAge } from '../lib/utils';
 import { Badge, CallMonthBadge, QuotaBar } from './ui';
 import type { useInternalData } from '../hooks/useInternalData';
 import type { ViewKey } from './Header';
 import type { CallTarget } from './CallModal';
 import {
-  AlertIcon, BriefcaseIcon, BuildingIcon, FileTextIcon, PhoneIcon, TargetIcon, UsersIcon,
+  AlertIcon, BriefcaseIcon, BuildingIcon, ChartIcon, FileTextIcon, PhoneIcon, TargetIcon, UsersIcon, WalletIcon,
 } from './icons';
+import { buildTodayTasks } from '../lib/tasks';
+import { employerTotals, formBalance } from './Accounts';
 
 type Api = ReturnType<typeof useInternalData>;
 
@@ -36,13 +38,15 @@ function nowIsoDateKey(): string {
   return `${d.getFullYear()}-${m}-${day}`;
 }
 
-export function Dashboard({ api, profile, go, onWhatsAppCall, openQrJob, openQrForm }: {
+export function Dashboard({ api, profile, go, onWhatsAppCall, openQrJob, openQrForm, onOpenJob, onOpenForm }: {
   api: Api;
   profile: Profile;
   go: (v: ViewKey) => void;
   onWhatsAppCall: (t: CallTarget) => void;
   openQrJob: (jobId: string) => void;
   openQrForm: (formId: string) => void;
+  onOpenJob: (j: Job) => void;
+  onOpenForm: (f: FormRecord) => void;
 }) {
   const { data } = api;
   const availableJobs = data.jobs.filter((j) => j.status === 'متاحة');
@@ -101,6 +105,46 @@ export function Dashboard({ api, profile, go, onWhatsAppCall, openQrJob, openQrF
   ]);
   const formOf = (id: string) => data.forms.find((f) => f.id === id);
 
+  const todayTasks = buildTodayTasks(data);
+
+  const DAY_NAMES = ['الأحد', 'الإثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'];
+  const weekBars = Array.from({ length: 7 }, (_, i) => {
+    const d = new Date();
+    d.setDate(d.getDate() - (6 - i));
+    const key = dayKeyOf(d.toISOString());
+    return { key, label: DAY_NAMES[d.getDay()], today: i === 6, count: data.callLogs.filter((c) => dayKeyOf(c.contacted_at) === key).length };
+  });
+  const weekMax = Math.max(1, ...weekBars.map((b) => b.count));
+  const weekAgo7 = new Date(Date.now() - 7 * 86400000).toISOString();
+  const outcomeCounts = new Map<string, number>();
+  data.callLogs.filter((c) => c.contacted_at >= weekAgo7).forEach((c) => outcomeCounts.set(c.outcome, (outcomeCounts.get(c.outcome) ?? 0) + 1));
+  const weekOutcomes = [...outcomeCounts.entries()].sort((a, b) => b[1] - a[1]).slice(0, 5);
+  const weekOutcomeTotal = [...outcomeCounts.values()].reduce((a, b) => a + b, 0);
+
+  const leaderboard = data.profiles
+    .map((pr) => {
+      const nm = pr.full_name || pr.email;
+      const calls = data.callLogs.filter((c) => isThisMonth(c.contacted_at) && (c.caller_id === pr.id || c.caller_name === nm)).length;
+      const formsMade = data.forms.filter((f) => isThisMonth(f.created_at) && (f.created_by === pr.id || f.created_by_name === nm)).length;
+      const hires = data.opportunities.filter((o) => isThisMonth(o.created_at) && o.status === 'تم التوظيف' && (o.assigned_by === pr.id || o.assigned_by_name === nm)).length;
+      return { pr, nm, calls, formsMade, hires };
+    })
+    .sort((a, b) => (b.calls + b.hires * 3) - (a.calls + a.hires * 3));
+  const leaderMax = Math.max(1, ...leaderboard.map((x) => x.calls));
+
+  const monthIn = data.payments.filter((x) => isThisMonth(x.paid_at)).reduce((a, x) => a + Number(x.amount || 0), 0);
+  const monthOut = data.expenses.filter((x) => isThisMonth(x.spent_at)).reduce((a, x) => a + Number(x.amount || 0), 0);
+  const topDebts = data.employers
+    .map((e) => ({ e, remaining: employerTotals(e.id, data.charges, data.payments).remaining }))
+    .filter((x) => x.remaining > 0)
+    .sort((a, b) => b.remaining - a.remaining)
+    .slice(0, 3);
+  const topFormDebts = data.forms
+    .map((f) => ({ f, remaining: formBalance(f, data.payments).remaining }))
+    .filter((x) => x.remaining > 0)
+    .sort((a, b) => b.remaining - a.remaining)
+    .slice(0, 3);
+
   const todayLong = new Intl.DateTimeFormat('ar-IQ', {
     weekday: 'long', day: 'numeric', month: 'long', year: 'numeric',
   }).format(new Date());
@@ -150,7 +194,45 @@ export function Dashboard({ api, profile, go, onWhatsAppCall, openQrJob, openQrF
         ))}
       </div>
 
-      {dueFollowUps.length > 0 && (
+            <section className="card dash-tasks-card">
+        <div className="panel-head">
+          <span className="panel-ico red" aria-hidden><TargetIcon size={20} /></span>
+          <h3>مهامي اليوم ({todayTasks.length})</h3>
+          <span className="spacer" />
+          <span className="sub">مرتبة بالأولوية — ابدأ من الأعلى</span>
+        </div>
+        {todayTasks.length === 0 ? (
+          <p className="sub">كل شي تمام اليوم — لا مهام مستحقة.</p>
+        ) : (
+          <div className="list-stack">
+            {todayTasks.slice(0, 6).map((t) => {
+              const emp = t.whatsappEmployerId ? data.employers.find((e) => e.id === t.whatsappEmployerId) ?? null : null;
+              const frm = t.formId ? data.forms.find((f) => f.id === t.formId) ?? null : null;
+              const jb = t.jobId ? data.jobs.find((j) => j.id === t.jobId) ?? null : null;
+              return (
+                <div key={t.id} className="mini-card row-between task-row">
+                  <span className={`task-prio p${t.priority}`} aria-hidden>{t.priority}</span>
+                  <div className="task-main">
+                    <strong>{t.title}</strong>
+                    <span className="sub">{t.sub}</span>
+                  </div>
+                  <Badge tone={t.tone}>{t.priority === 1 ? 'فوري' : t.priority === 2 ? 'مهم' : 'متابعة'}</Badge>
+                  {emp && <button type="button" className="btn btn-whatsapp btn-sm" onClick={() => onWhatsAppCall({ employerId: emp.id, employer: emp })}><PhoneIcon size={13} /> واتساب</button>}
+                  <button type="button" className="btn btn-sm" onClick={() => {
+                    if (frm) onOpenForm(frm);
+                    else if (jb) onOpenJob(jb);
+                    else if (t.employerId) go('accounts');
+                    else go('logs');
+                  }}>فتح</button>
+                </div>
+              );
+            })}
+          </div>
+        )}
+        {todayTasks.length > 6 && <p className="sub">و {todayTasks.length - 6} مهمة أخرى — تفاصيلها بالأقسام أدناه وبجرس التنبيهات بالأعلى.</p>}
+      </section>
+
+{dueFollowUps.length > 0 && (
         <section className="card dash-alert-card">
           <div className="panel-head">
             <span className="panel-ico red" aria-hidden><PhoneIcon size={20} /></span>
@@ -258,7 +340,63 @@ export function Dashboard({ api, profile, go, onWhatsAppCall, openQrJob, openQrF
         </section>
       </div>
 
-      <div className="grid-2">
+            <div className="grid-2">
+        <section className="card">
+          <div className="panel-head">
+            <span className="panel-ico gold" aria-hidden><ChartIcon size={20} /></span>
+            <h3>مكالمات آخر 7 أيام</h3>
+          </div>
+          <div className="week-bars">
+            {weekBars.map((b) => (
+              <div key={b.key} className="wb-col">
+                <span className="wb-n">{b.count || ''}</span>
+                <div className={`wb-bar${b.today ? ' today' : ''}`} style={{ height: `${Math.max(4, Math.round((b.count / weekMax) * 100))}%` }} title={`${b.label}: ${b.count} مكالمة`} />
+                <span className="wb-l">{b.today ? 'اليوم' : b.label}</span>
+              </div>
+            ))}
+          </div>
+          {weekOutcomes.length > 0 && (
+            <>
+              <h4 className="section-title">نتائج آخر 7 أيام</h4>
+              <div className="outcome-dist dash-od">
+                {weekOutcomes.map(([label, n]) => {
+                  const pct = weekOutcomeTotal ? Math.round((n / weekOutcomeTotal) * 100) : 0;
+                  return (
+                    <div key={label} className="od-row dash-od-row">
+                      <span className="od-lbl">{label}</span>
+                      <span className="od-bar"><span className="od-fill" style={{ width: `${pct}%` }} /></span>
+                      <span className="od-n">{n} · {pct}%</span>
+                    </div>
+                  );
+                })}
+              </div>
+            </>
+          )}
+        </section>
+
+        <section className="card">
+          <div className="panel-head">
+            <span className="panel-ico blue" aria-hidden><UsersIcon size={20} /></span>
+            <h3>أداء الفريق هذا الشهر</h3>
+          </div>
+          {leaderboard.length === 0 ? <p className="sub">لا أعضاء بالفريق بعد.</p> : (
+            <div className="list-stack">
+              {leaderboard.map((x) => (
+                <div key={x.pr.id} className="mini-card leader-row">
+                  <span className={`avatar-init ${avatarClsOf(x.nm)}`} aria-hidden>{(x.nm || '؟').trim().charAt(0)}</span>
+                  <div className="leader-main">
+                    <div className="leader-top"><strong>{x.nm}</strong><span className="sub">{x.pr.role === 'manager' ? 'مدير' : 'موظف'}</span></div>
+                    <span className="sub">مكالمات: {x.calls} · استمارات فتحها: {x.formsMade} · توظيفات: {x.hires}</span>
+                    <span className="od-bar leader-bar"><span className="od-fill" style={{ width: `${Math.round((x.calls / leaderMax) * 100)}%` }} /></span>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+        </section>
+      </div>
+
+<div className="grid-2">
         <section className="card">
           <div className="panel-head">
             <span className="panel-ico" aria-hidden><TargetIcon size={20} /></span>
@@ -324,8 +462,52 @@ export function Dashboard({ api, profile, go, onWhatsAppCall, openQrJob, openQrF
         </section>
       </div>
 
+<section className="card">
+        <div className="panel-head">
+          <span className="panel-ico gold" aria-hidden><WalletIcon size={20} /></span>
+          <h3>لقطة مالية — هذا الشهر</h3>
+          <span className="spacer" />
+          <button type="button" className="btn btn-ghost btn-sm" onClick={() => go('accounts')}>قسم الحسابات</button>
+        </div>
+        <div className="logs-stats fin-stats">
+          <div className="log-stat-cell"><span className="dc-lbl">تحصيلات الشهر</span><strong className="acc-amount-in">{fmtMoney(monthIn)}</strong></div>
+          <div className="log-stat-cell"><span className="dc-lbl">مصروفات الشهر</span><strong className="acc-amount-out">{fmtMoney(monthOut)}</strong></div>
+          <div className="log-stat-cell"><span className="dc-lbl">الصافي</span><strong className={monthIn - monthOut >= 0 ? 'acc-amount-in' : 'acc-amount-out'}>{fmtMoney(monthIn - monthOut)}</strong></div>
+        </div>
+        <div className="grid-2">
+          <div>
+            <h4 className="section-title">أكبر ديون أصحاب العمل</h4>
+            {topDebts.length === 0 ? <p className="sub">لا ديون على أصحاب العمل.</p> : (
+              <div className="list-stack">
+                {topDebts.map(({ e, remaining }) => (
+                  <div key={e.id} className="mini-card row-between">
+                    <strong>{e.name}</strong>
+                    <Badge tone="red">{fmtMoney(remaining)}</Badge>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+          <div>
+            <h4 className="section-title">أكبر مستحقات الزبائن</h4>
+            {topFormDebts.length === 0 ? <p className="sub">لا مستحقات على الزبائن.</p> : (
+              <div className="list-stack">
+                {topFormDebts.map(({ f, remaining }) => (
+                  <div key={f.id} className="mini-card row-between">
+                    <div><span className="mono">{f.form_code}</span> — <strong>{f.applicant_name}</strong></div>
+                    <Badge tone="amber">{fmtMoney(remaining)}</Badge>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        </div>
+      </section>
+
       {exhaustedForms.length > 0 && (
-        <section className="card dash-alert-card">
+              
+
+<section className="card dash-alert-card">
           <div className="panel-head">
             <span className="panel-ico red" aria-hidden><AlertIcon size={20} /></span>
             <h3>استمارات مكتملة — تحتاج تدخل المدير قبل أي إسناد جديد</h3>

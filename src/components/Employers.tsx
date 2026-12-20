@@ -38,7 +38,7 @@ function waTemplatesForEmployer(e: Employer) {
   ];
 }
 
-export function EmployersView({ api, profile, openCall, onWhatsAppCall, onRegisterPayment, onAddCharge, onOpenAccounts, onOpenJob, onAddJobFor, onOpenStatement, focusEmployerId, onFocusConsumed, notify }: {
+export function EmployersView({ api, profile, openCall, onWhatsAppCall, onRegisterPayment, onAddCharge, onOpenAccounts, onOpenJob, onAddJobFor, onOpenStatement, focusEmployerId, onFocusConsumed, createNonce, onCreateConsumed, notify }: {
   api: Api; profile: Profile;
   openCall: (t: CallTarget) => void;
   onWhatsAppCall: (t: CallTarget, text?: string, note?: string) => void;
@@ -50,6 +50,8 @@ export function EmployersView({ api, profile, openCall, onWhatsAppCall, onRegist
   onOpenStatement: (e: Employer) => void;
   focusEmployerId: string | null;
   onFocusConsumed: () => void;
+  createNonce: number;
+  onCreateConsumed: () => void;
   notify: (msg: string, ok?: boolean) => void;
 }) {
   const { data } = api;
@@ -72,6 +74,14 @@ export function EmployersView({ api, profile, openCall, onWhatsAppCall, onRegist
     onFocusConsumed();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [focusEmployerId]);
+
+  // Quick-add deep link: open a blank employer form.
+  useEffect(() => {
+    if (!createNonce) return;
+    setEditing(blank());
+    onCreateConsumed();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [createNonce]);
   const [confirmDelete, setConfirmDelete] = useState<Employer | null>(null);
 
   const areas = useMemo(() => [...new Set(data.employers.map((e) => e.area).filter(Boolean))], [data.employers]);

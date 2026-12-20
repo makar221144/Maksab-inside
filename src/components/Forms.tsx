@@ -85,7 +85,7 @@ export function formToQr(f: FormRecord): QrPayload {
   };
 }
 
-export function FormsView({ api, profile, openQr, printForm, onRegisterPayment, onWhatsAppForm, focusFormId, onFocusConsumed, notify }: {
+export function FormsView({ api, profile, openQr, printForm, onRegisterPayment, onWhatsAppForm, focusFormId, onFocusConsumed, createNonce, onCreateConsumed, notify }: {
   api: Api; profile: Profile;
   openQr: (p: QrPayload) => void;
   printForm: (f: FormRecord) => void;
@@ -93,6 +93,8 @@ export function FormsView({ api, profile, openQr, printForm, onRegisterPayment, 
   onWhatsAppForm: (f: FormRecord, text?: string, note?: string) => void;
   focusFormId: string | null;
   onFocusConsumed: () => void;
+  createNonce: number;
+  onCreateConsumed: () => void;
   notify: (msg: string, ok?: boolean) => void;
 }) {
   const { data } = api;
@@ -137,6 +139,14 @@ export function FormsView({ api, profile, openQr, printForm, onRegisterPayment, 
     setEditing(b);
     setPickJobId('');
   };
+
+  // Quick-add deep link: open a blank form.
+  useEffect(() => {
+    if (!createNonce) return;
+    openNewForm();
+    onCreateConsumed();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [createNonce]);
 
   const detail = detailId ? data.forms.find((f) => f.id === detailId) ?? null : null;
 
