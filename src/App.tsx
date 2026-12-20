@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import type { Employer, FormRecord, Job, Profile } from './lib/types';
 import { supabase } from './lib/supabase';
 import { useInternalData } from './hooks/useInternalData';
@@ -265,7 +265,9 @@ export default function App() {
     ? data.callLogs.filter((c) => phoneMatchEmployers.some((e) => e.id === c.employer_id)).slice(0, 5)
     : [];
 
-  const todayAlerts = useMemo(() => (api.loading ? [] : buildTodayTasks(data)), [data, api.loading]);
+  // NOTE: plain computation (not useMemo) — this sits after the `if (!profile)`
+  // early return, so no Hooks may be called here.
+  const todayAlerts = api.loading ? [] : buildTodayTasks(data);
 
   const openTaskDeep = (t: TodayTask) => {
     if (t.formId) { const f = data.forms.find((x) => x.id === t.formId); if (f) { openFormDeep(f); return; } }
