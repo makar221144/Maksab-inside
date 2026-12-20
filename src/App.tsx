@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import type { FormRecord, Job, Profile } from './lib/types';
+import type { Employer, FormRecord, Job, Profile } from './lib/types';
 import { supabase } from './lib/supabase';
 import { useInternalData } from './hooks/useInternalData';
 import { fmtDate, fmtMoney, hasLocation, mapsUrl, nowIso, phoneDigits, remainingOf, uid, whatsappUrl } from './lib/utils';
@@ -56,6 +56,8 @@ export default function App() {
   const [qrPayload, setQrPayload] = useState<QrPayload | null>(null);
   const [phoneSearch, setPhoneSearch] = useState<string | null>(null);
   const [accountPreset, setAccountPreset] = useState<AccountPreset | null>(null);
+  const [focusJobId, setFocusJobId] = useState<string | null>(null);
+  const [jobPresetEmployer, setJobPresetEmployer] = useState<Employer | null>(null);
   const [showSyncDetails, setShowSyncDetails] = useState(false);
   const [printState, setPrintState] = useState<PrintState>(null);
   const [toast, setToast] = useState<{ msg: string; ok: boolean } | null>(null);
@@ -204,6 +206,9 @@ export default function App() {
   const payForForm = (f: FormRecord) => { setAccountPreset({ kind: 'form', formId: f.id }); setView('accounts'); };
   const payForEmployer = (e: { id: string }) => { setAccountPreset({ kind: 'employer', employerId: e.id }); setView('accounts'); };
   const chargeForEmployer = (e: { id: string }) => { setAccountPreset({ kind: 'employer', employerId: e.id, charge: true }); setView('accounts'); };
+  const openJobFromEmployer = (j: Job) => { setFocusJobId(j.id); setView('jobs'); };
+  const addJobForEmployer = (e: Employer) => { setJobPresetEmployer(e); setView('jobs'); };
+  const openStatementForEmployer = (e: Employer) => { setAccountPreset({ kind: 'employer', employerId: e.id, statement: true }); setView('accounts'); };
 
   /* deep link from a scanned job QR (#job=JOB-####) -> open printable sheet */
   useEffect(() => {
@@ -341,9 +346,9 @@ export default function App() {
             openQrForm={(id) => { const f = data.forms.find((x) => x.id === id); if (f) setQrPayload(formToQr(f)); }}
           />
         ) : view === 'jobs' ? (
-          <JobsView api={api} profile={profile} openCall={setCallTarget} onWhatsAppCall={whatsappCall} openQr={setQrPayload} printStickers={printStickers} notify={notify} />
+          <JobsView api={api} profile={profile} openCall={setCallTarget} onWhatsAppCall={whatsappCall} openQr={setQrPayload} printStickers={printStickers} focusJobId={focusJobId} onFocusConsumed={() => setFocusJobId(null)} jobPresetEmployer={jobPresetEmployer} onJobPresetConsumed={() => setJobPresetEmployer(null)} notify={notify} />
         ) : view === 'employers' ? (
-          <EmployersView api={api} profile={profile} openCall={setCallTarget} onWhatsAppCall={whatsappCall} onRegisterPayment={payForEmployer} onAddCharge={chargeForEmployer} notify={notify} />
+          <EmployersView api={api} profile={profile} openCall={setCallTarget} onWhatsAppCall={whatsappCall} onRegisterPayment={payForEmployer} onAddCharge={chargeForEmployer} onOpenAccounts={() => setView('accounts')} onOpenJob={openJobFromEmployer} onAddJobFor={addJobForEmployer} onOpenStatement={openStatementForEmployer} notify={notify} />
         ) : view === 'forms' ? (
           <FormsView api={api} profile={profile} openQr={setQrPayload} printForm={doPrintForm} onRegisterPayment={payForForm} notify={notify} />
         ) : view === 'accounts' ? (

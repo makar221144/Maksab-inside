@@ -64,7 +64,7 @@ export interface ReceiptPrintData { payment: PaymentRecord; payerLabel: string; 
 export interface StatementRow { date: string; label: string; amount: number; balance: number }
 export interface StatementPrintData { title: string; subtitle: string; rows: StatementRow[]; closing: number }
 export interface ReportPrintData { title: string; rangeLabel: string; lines: { label: string; value: string; strong?: boolean }[] }
-export interface AccountPreset { kind?: 'form' | 'employer'; formId?: string; employerId?: string; jobId?: string; charge?: boolean }
+export interface AccountPreset { kind?: 'form' | 'employer'; formId?: string; employerId?: string; jobId?: string; charge?: boolean; statement?: boolean }
 
 const METHOD_TONE: Record<string, 'green' | 'violet' | 'blue' | 'amber' | 'gray'> = {
   'نقد': 'green', 'زين كاش': 'violet', 'حوالة مصرفية': 'blue', 'شيك': 'amber',
@@ -120,7 +120,10 @@ export function AccountsView({ api, profile, preset, onPresetConsumed, onPrintRe
 
   useEffect(() => {
     if (!preset) return;
-    if (preset.charge) {
+    if (preset.statement && preset.employerId) {
+      setStmtTarget({ kind: 'employer', id: preset.employerId });
+      setTab('statement');
+    } else if (preset.charge) {
       setChargePreset({ employerId: preset.employerId, jobId: preset.jobId });
       setChargeOpen(true);
     } else {

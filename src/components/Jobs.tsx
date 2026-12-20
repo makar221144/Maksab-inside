@@ -1,5 +1,5 @@
-import { useMemo, useRef, useState } from 'react';
-import type { Job, JobStatus, Profile } from '../lib/types';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import type { Employer, Job, JobStatus, Profile } from '../lib/types';
 import { callsThisMonthFor, copyText, downloadCsv, fmtDate, hasLocation, includesQ, inRange, mapsUrl, nextJobCode, nowIso, relAge, uid } from '../lib/utils';
 import { Badge, CallMonthBadge, EmptyState, Field, FilterBar, Modal, jobStatusTone } from './ui';
 import type { useInternalData } from '../hooks/useInternalData';
@@ -183,12 +183,16 @@ function waTemplatesFor(j: Job) {
   ];
 }
 
-export function JobsView({ api, profile, openCall, onWhatsAppCall, openQr, printStickers, notify }: {
+export function JobsView({ api, profile, openCall, onWhatsAppCall, openQr, printStickers, focusJobId, onFocusConsumed, jobPresetEmployer, onJobPresetConsumed, notify }: {
   api: Api; profile: Profile;
   openCall: (t: CallTarget) => void;
   onWhatsAppCall: (t: CallTarget, text?: string, note?: string) => void;
   openQr: (p: QrPayload) => void;
   printStickers: (jobs: Job[]) => void;
+  focusJobId: string | null;
+  onFocusConsumed: () => void;
+  jobPresetEmployer: Employer | null;
+  onJobPresetConsumed: () => void;
   notify: (msg: string, ok?: boolean) => void;
 }) {
   const { data } = api;
@@ -245,6 +249,32 @@ export function JobsView({ api, profile, openCall, onWhatsAppCall, openQr, print
     setFormError('');
   };
   const [detail, setDetail] = useState<Job | null>(null);
+
+  // Deep-link from employers: open a specific job's details.
+  useEffect(() => {
+    if (!focusJobId) return;
+    const j = data.jobs.find((x) => x.id === focusJobId);
+    if (j) setDetail(j);
+    onFocusConsumed();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [focusJobId]);
+
+  // Deep-link from employers: new job prefilled with that employer.
+  useEffect(() => {
+    if (!jobPresetEmployer) return;
+    const b = blank(nextJobCode(data.jobs));
+    b.employer_id = jobPresetEmployer.id;
+    b.employer_name = jobPresetEmployer.name;
+    b.employer_phone = jobPresetEmployer.phone;
+    b.area = jobPresetEmployer.area;
+    b.address_text = jobPresetEmployer.address_text;
+    b.location_url = jobPresetEmployer.location_url;
+    b.latitude = jobPresetEmployer.latitude;
+    b.longitude = jobPresetEmployer.longitude;
+    setEditing(b);
+    onJobPresetConsumed();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [jobPresetEmployer]);
   const [confirmDelete, setConfirmDelete] = useState<Job | null>(null);
 
   const areas = useMemo(() => [...new Set(data.jobs.map((j) => j.area).filter(Boolean))], [data.jobs]);
