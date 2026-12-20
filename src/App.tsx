@@ -58,6 +58,8 @@ export default function App() {
   const [accountPreset, setAccountPreset] = useState<AccountPreset | null>(null);
   const [focusJobId, setFocusJobId] = useState<string | null>(null);
   const [jobPresetEmployer, setJobPresetEmployer] = useState<Employer | null>(null);
+  const [focusEmployerId, setFocusEmployerId] = useState<string | null>(null);
+  const [focusFormId, setFocusFormId] = useState<string | null>(null);
   const [showSyncDetails, setShowSyncDetails] = useState(false);
   const [printState, setPrintState] = useState<PrintState>(null);
   const [toast, setToast] = useState<{ msg: string; ok: boolean } | null>(null);
@@ -353,13 +355,13 @@ export default function App() {
         ) : view === 'jobs' ? (
           <JobsView api={api} profile={profile} openCall={setCallTarget} onWhatsAppCall={whatsappCall} openQr={setQrPayload} printStickers={printStickers} focusJobId={focusJobId} onFocusConsumed={() => setFocusJobId(null)} jobPresetEmployer={jobPresetEmployer} onJobPresetConsumed={() => setJobPresetEmployer(null)} notify={notify} />
         ) : view === 'employers' ? (
-          <EmployersView api={api} profile={profile} openCall={setCallTarget} onWhatsAppCall={whatsappCall} onRegisterPayment={payForEmployer} onAddCharge={chargeForEmployer} onOpenAccounts={() => setView('accounts')} onOpenJob={openJobFromEmployer} onAddJobFor={addJobForEmployer} onOpenStatement={openStatementForEmployer} notify={notify} />
+          <EmployersView api={api} profile={profile} openCall={setCallTarget} onWhatsAppCall={whatsappCall} onRegisterPayment={payForEmployer} onAddCharge={chargeForEmployer} onOpenAccounts={() => setView('accounts')} onOpenJob={openJobFromEmployer} onAddJobFor={addJobForEmployer} onOpenStatement={openStatementForEmployer} focusEmployerId={focusEmployerId} onFocusConsumed={() => setFocusEmployerId(null)} notify={notify} />
         ) : view === 'forms' ? (
-          <FormsView api={api} profile={profile} openQr={setQrPayload} printForm={doPrintForm} onRegisterPayment={payForForm} onWhatsAppForm={(f, text, note) => whatsappCall({ form: f, formId: f.id }, text, note)} notify={notify} />
+          <FormsView api={api} profile={profile} openQr={setQrPayload} printForm={doPrintForm} onRegisterPayment={payForForm} onWhatsAppForm={(f, text, note) => whatsappCall({ form: f, formId: f.id }, text, note)} focusFormId={focusFormId} onFocusConsumed={() => setFocusFormId(null)} notify={notify} />
         ) : view === 'accounts' ? (
           <AccountsView api={api} profile={profile} preset={accountPreset} onPresetConsumed={() => setAccountPreset(null)} onPrintReceipt={printReceipt} onPrintStatement={printStatement} onPrintReport={printReport} notify={notify} />
         ) : (
-          <LogsView api={api} profile={profile} openCall={setCallTarget} notify={notify} />
+          <LogsView api={api} profile={profile} openCall={setCallTarget} onWhatsAppCall={whatsappCall} onOpenEmployer={(e) => { setFocusEmployerId(e.id); setView('employers'); }} onOpenJob={(j) => { setFocusJobId(j.id); setView('jobs'); }} onOpenForm={(f) => { setFocusFormId(f.id); setView('forms'); }} notify={notify} />
         )}
       </main>
 

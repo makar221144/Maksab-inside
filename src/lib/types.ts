@@ -152,6 +152,7 @@ export interface CallLog {
   caller_name: string;
   contacted_at: string;
   outcome: string;
+  duration_min?: number | null;
   notes: string;
   created_at: string;
   updated_at: string;

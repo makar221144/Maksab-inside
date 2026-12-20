@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import type { Employer, FormAttachment, FormRecord, FormStatus, Job, OpportunityStatus, Profile } from '../lib/types';
 import { avatarClsOf, copyText, dayKeyOf, downloadCsv, fmtDate, fmtMoney, hasLocation, includesQ, inRange, isValidIqPhone, mapsUrl, nextFormCode, nowIso, phoneDigits, relAge, remainingOf, uid } from '../lib/utils';
 import { Badge, Drawer, EmptyState, Field, FilterBar, Modal, QuotaBar, formQuotaTone, jobStatusTone } from './ui';
@@ -85,12 +85,14 @@ export function formToQr(f: FormRecord): QrPayload {
   };
 }
 
-export function FormsView({ api, profile, openQr, printForm, onRegisterPayment, onWhatsAppForm, notify }: {
+export function FormsView({ api, profile, openQr, printForm, onRegisterPayment, onWhatsAppForm, focusFormId, onFocusConsumed, notify }: {
   api: Api; profile: Profile;
   openQr: (p: QrPayload) => void;
   printForm: (f: FormRecord) => void;
   onRegisterPayment: (f: FormRecord) => void;
   onWhatsAppForm: (f: FormRecord, text?: string, note?: string) => void;
+  focusFormId: string | null;
+  onFocusConsumed: () => void;
   notify: (msg: string, ok?: boolean) => void;
 }) {
   const { data } = api;
@@ -112,6 +114,14 @@ export function FormsView({ api, profile, openQr, printForm, onRegisterPayment, 
   const advancedActive = [pkg, employee, jobF, employerF, status, from, to].filter(Boolean).length + (quotaFilter !== 'all' ? 1 : 0) + (showArchived ? 1 : 0) + (quick !== 'all' ? 1 : 0);
   const [editing, setEditing] = useState<FormRecord | null>(null);
   const [detailId, setDetailId] = useState<string | null>(null);
+
+  // Deep-link from logs: open a specific applicant's drawer.
+  useEffect(() => {
+    if (!focusFormId) return;
+    if (data.forms.some((f) => f.id === focusFormId)) setDetailId(focusFormId);
+    onFocusConsumed();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [focusFormId]);
   const [assignFor, setAssignFor] = useState<FormRecord | null>(null);
   const [confirmDelete, setConfirmDelete] = useState<FormRecord | null>(null);
   const [camOpen, setCamOpen] = useState(false);
