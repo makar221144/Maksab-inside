@@ -1,10 +1,10 @@
 import { useMemo, useRef, useState } from 'react';
 import type { Employer, FormAttachment, FormRecord, FormStatus, Job, OpportunityStatus, Profile } from '../lib/types';
-import { downloadCsv, fmtDate, fmtMoney, hasLocation, includesQ, inRange, mapsUrl, nextFormCode, nowIso, phoneDigits, remainingOf, uid } from '../lib/utils';
+import { avatarClsOf, copyText, dayKeyOf, downloadCsv, fmtDate, fmtMoney, hasLocation, includesQ, inRange, isValidIqPhone, mapsUrl, nextFormCode, nowIso, phoneDigits, relAge, remainingOf, uid } from '../lib/utils';
 import { Badge, Drawer, EmptyState, Field, FilterBar, Modal, QuotaBar, formQuotaTone, jobStatusTone } from './ui';
 import type { useInternalData } from '../hooks/useInternalData';
 import type { QrPayload } from './QrModal';
-import { CameraIcon, PencilIcon } from './icons';
+import { AlertIcon, CameraIcon, CheckIcon, FileTextIcon, PencilIcon, PhoneIcon } from './icons';
 import { CameraModal, MAX_PHOTO_BYTES, compressImageFile, photoErrorMessage } from './CameraCapture';
 import { formBalance } from './Accounts';
 
@@ -23,6 +23,38 @@ const blank = (code: string, profile: Profile): FormRecord => ({
 });
 
 export const attachmentsOf = (f: FormRecord): FormAttachment[] => (Array.isArray(f.attachments) ? f.attachments : []);
+
+export function formCompleteness(f: FormRecord) {
+  const checks = [
+    { label: 'صورة شخصية', ok: !!f.photo_url },
+    { label: 'هاتف ثانٍ', ok: !!(f.phone2 ?? '').trim() },
+    { label: 'بريد إلكتروني', ok: !!(f.email ?? '').trim() },
+    { label: 'مستمسكات مرفوعة', ok: attachmentsOf(f).length > 0 },
+    { label: 'منطقة السكن', ok: !!(f.area ?? '').trim() },
+    { label: 'مهارات أو خبرة', ok: !!(f.skills?.trim() || f.experience?.trim()) },
+  ];
+  const done = checks.filter((c) => c.ok).length;
+  return { checks, missing: checks.filter((c) => !c.ok).map((c) => c.label), pct: Math.round((done / checks.length) * 100) };
+}
+
+export const formIsFresh = (f: FormRecord): boolean =>
+  Date.now() - new Date(f.created_at).getTime() < 48 * 3600 * 1000;
+
+function waTemplatesForForm(f: FormRecord, firstJob: Job | null, missing: string[], remainingMoney: number) {
+  const t: { label: string; text: string }[] = [
+    { label: 'تأكيد الاستلام', text: `السلام عليكم ${f.applicant_name}، تم استلام استمارتك (${f.form_code}) بنجاح وحفظها لدينا. سنراجع طلبك ونتواصل معك عند توفر فرصة مناسبة لمهاراتك. شكراً لثقتك بفريق مكسب للتوظيف.` },
+  ];
+  if (firstJob) {
+    t.push({ label: 'دعوة مقابلة', text: `السلام عليكم ${f.applicant_name}، بخصوص فرصة «${firstJob.title}» (${firstJob.job_code}) لدى ${firstJob.employer_name || 'صاحب عمل'}: تم ترشيحك للمقابلة. يرجى تأكيد إمكانية الحضور لنحدد الموعد المناسب. بالتوفيق!` });
+  }
+  if (missing.length > 0) {
+    t.push({ label: 'طلب مستمسكات ناقصة', text: `السلام عليكم ${f.applicant_name}، لإكمال ملف استمارتك (${f.form_code}) نحتاج منك: ${missing.join('، ')}. يمكنك إرسالها عبر واتساب أو الحضور إلى المكتب. شكراً لتعاونك.` });
+  }
+  if (remainingMoney > 0) {
+    t.push({ label: 'تذكير بالمستحق', text: `السلام عليكم ${f.applicant_name}، تذكير ودي من فريق مكسب: المبلغ المتبقي على استمارتك (${f.form_code}) هو ${fmtMoney(remainingMoney)} د.ع. يمكنك التسديد في المكتب أو التواصل معنا للاستفسار. شكراً لك.` });
+  }
+  return t;
+}
 
 function readDataUrl(file: File): Promise<string> {
   return new Promise((resolve, reject) => {
@@ -53,11 +85,12 @@ export function formToQr(f: FormRecord): QrPayload {
   };
 }
 
-export function FormsView({ api, profile, openQr, printForm, onRegisterPayment, notify }: {
+export function FormsView({ api, profile, openQr, printForm, onRegisterPayment, onWhatsAppForm, notify }: {
   api: Api; profile: Profile;
   openQr: (p: QrPayload) => void;
   printForm: (f: FormRecord) => void;
   onRegisterPayment: (f: FormRecord) => void;
+  onWhatsAppForm: (f: FormRecord, text?: string, note?: string) => void;
   notify: (msg: string, ok?: boolean) => void;
 }) {
   const { data } = api;
@@ -73,7 +106,10 @@ export function FormsView({ api, profile, openQr, printForm, onRegisterPayment, 
   const [to, setTo] = useState('');
   const [showArchived, setShowArchived] = useState(false);
   const [showFilters, setShowFilters] = useState(false);
-  const advancedActive = [pkg, employee, jobF, employerF, status, from, to].filter(Boolean).length + (quotaFilter !== 'all' ? 1 : 0) + (showArchived ? 1 : 0);
+  const [quick, setQuick] = useState<'all' | 'new' | 'hasquota' | 'exhaustedq' | 'debt' | 'nophoto' | 'followdue'>('all');
+  const [sortBy, setSortBy] = useState<'new' | 'old' | 'exhaust' | 'name'>('new');
+  const [attachCamOpen, setAttachCamOpen] = useState(false);
+  const advancedActive = [pkg, employee, jobF, employerF, status, from, to].filter(Boolean).length + (quotaFilter !== 'all' ? 1 : 0) + (showArchived ? 1 : 0) + (quick !== 'all' ? 1 : 0);
   const [editing, setEditing] = useState<FormRecord | null>(null);
   const [detailId, setDetailId] = useState<string | null>(null);
   const [assignFor, setAssignFor] = useState<FormRecord | null>(null);
@@ -122,8 +158,22 @@ export function FormsView({ api, profile, openQr, printForm, onRegisterPayment, 
     if (employee && f.assigned_employee_id !== employee && f.assigned_employee_name !== employee && f.assigned_employee_name !== (empProf ? (empProf.full_name || empProf.email) : '')) return false;
     if (status && f.status !== status) return false;
     if (!inRange(f.created_at, from, to)) return false;
+    if (quick === 'new' && !formIsFresh(f)) return false;
+    if (quick === 'hasquota' && rem <= 0) return false;
+    if (quick === 'exhaustedq' && rem > 0) return false;
+    if (quick === 'debt' && formBalance(f, data.payments).remaining <= 0) return false;
+    if (quick === 'nophoto' && f.photo_url) return false;
+    if (quick === 'followdue' && !data.opportunities.some((o) => o.form_id === f.id && o.status === 'مُسندة' && o.next_follow_up_at && o.next_follow_up_at.slice(0, 10) <= dayKeyOf(nowIso()))) return false;
     return true;
-  }), [data.forms, data.opportunities, data.jobs, data.profiles, q, quotaFilter, pkg, employee, status, jobF, employerF, showArchived, from, to]);
+  }).sort((a, b) => {
+    if (sortBy === 'old') return a.created_at.localeCompare(b.created_at);
+    if (sortBy === 'exhaust') {
+      const diff = remainingOf(a) - remainingOf(b);
+      if (diff !== 0) return diff;
+    }
+    if (sortBy === 'name') return a.applicant_name.localeCompare(b.applicant_name, 'ar');
+    return b.created_at.localeCompare(a.created_at);
+  }), [data.forms, data.opportunities, data.jobs, data.profiles, data.payments, q, quotaFilter, pkg, employee, status, jobF, employerF, showArchived, from, to, quick, sortBy]);
 
   const save = (ev: React.FormEvent) => {
     ev.preventDefault();
@@ -245,6 +295,21 @@ export function FormsView({ api, profile, openQr, printForm, onRegisterPayment, 
         <Field label="إلى تاريخ"><input type="date" value={to} onChange={(e) => setTo(e.target.value)} /></Field>
       </FilterBar>
 
+      <div className="job-quick-row">
+        <div className="job-chips" role="group" aria-label="فلاتر سريعة">
+          {([['all', 'الكل'], ['new', 'جديدة'], ['hasquota', 'عندها رصيد'], ['exhaustedq', 'مستنفدة'], ['debt', 'عليها متبقي مالي'], ['nophoto', 'بلا صورة'], ['followdue', 'متابعة مستحقة اليوم']] as const).map(([k, lbl]) => (
+            <button key={k} type="button" className={`job-chip${quick === k ? ' active' : ''}`} onClick={() => setQuick(k)} aria-pressed={quick === k}>{lbl}</button>
+          ))}
+        </div>
+        <span className="spacer" />
+        <select className="job-sort-sel" value={sortBy} onChange={(e) => setSortBy(e.target.value as typeof sortBy)} aria-label="الترتيب">
+          <option value="new">الأحدث أولاً</option>
+          <option value="old">الأقدم أولاً</option>
+          <option value="exhaust">الأقرب للاستنفاد</option>
+          <option value="name">الاسم (أ - ي)</option>
+        </select>
+      </div>
+
       {rows.length === 0 ? (
         <EmptyState title="لا استمارات مطابقة" sub="غيّر الفلاتر أو أنشئ استمارة جديدة." action={
           <button type="button" className="btn btn-primary" onClick={openNewForm}>+ استمارة جديدة</button>
@@ -252,24 +317,34 @@ export function FormsView({ api, profile, openQr, printForm, onRegisterPayment, 
       ) : (
         <div className="hcard-list">
           {rows.map((f) => (
-            <article key={f.id} className={`hcard${remainingOf(f) <= 0 ? ' hcard-danger' : ''}${f.archived_at ? ' is-archived' : ''}`}>
+            <article key={f.id} className={`hcard${remainingOf(f) <= 0 ? ' hcard-danger' : ''}${f.archived_at ? ' is-archived' : ''}${formIsFresh(f) && !f.archived_at ? ' is-fresh' : ''}`}>
               <div className="hcard-main">
                 {f.photo_url
                   ? <img className="avatar-thumb avatar-thumb-lg" src={f.photo_url} alt="" />
-                  : <span className="avatar-init avatar-init-lg" aria-hidden>{(f.applicant_name || '؟').trim().charAt(0)}</span>}
+                  : <span className={`avatar-init avatar-init-lg ${avatarClsOf(f.applicant_name)}`} aria-hidden>{(f.applicant_name || '؟').trim().charAt(0)}</span>}
                 <div className="hcard-info">
                   <strong>{f.applicant_name}</strong>
                   <span className="code-pill mono" dir="ltr">{f.form_code}</span>
+                  {formIsFresh(f) && !f.archived_at && <Badge tone="green">{relAge(f.created_at)}</Badge>}
+                  {attachmentsOf(f).length > 0 && (
+                    <span className="attach-count" title={`${attachmentsOf(f).length} مستمسك مرفوع بالاستمارة`}><FileTextIcon size={12} /> {attachmentsOf(f).length} مستند</span>
+                  )}
                   {f.archived_at && <Badge tone="gray">مؤرشفة</Badge>}
                   <span className="sub">{f.area}</span>
                 </div>
               </div>
               <div className="hcard-meta">
-                <div className="hm"><span className="hm-l">الهاتف</span><span className="mono" dir="ltr">{f.phone}</span></div>
+                <div className="hm"><span className="hm-l">الهاتف</span><button type="button" className="code-pill mono emp-phone-btn" dir="ltr" title="اضغط لنسخ الرقم" onClick={async () => { const ok = await copyText(f.phone); notify(ok ? 'تم نسخ الرقم' : 'تعذّر النسخ', ok); }}>{f.phone}</button></div>
                 <div className="hm"><span className="hm-l">الباقة والرصيد</span><Badge tone="blue">{f.package_type}</Badge><QuotaBar used={f.used_opportunities} allowed={f.allowed_opportunities} /></div>
                 <div className="hm"><span className="hm-l">الموظف المسؤول</span><span>{f.assigned_employee_name || '—'}</span></div>
                 <div className="hm"><span className="hm-l">المجهّز / المروّج</span><span>{creatorName(f)}{f.promoter_name && <span className="sub">المروّج: {f.promoter_name}</span>}</span></div>
                 <div className="hm"><span className="hm-l">الحالة</span><Badge tone={formQuotaTone(remainingOf(f))}>{f.status}</Badge></div>
+                {(() => { const fc = formCompleteness(f); const tone = fc.pct >= 80 ? 'fc-ok' : fc.pct >= 50 ? 'fc-mid' : 'fc-low'; return (
+                  <div className="hm"><span className="hm-l">اكتمال الملف</span><span className="fc-wrap" title={fc.missing.length ? `الناقص: ${fc.missing.join('، ')}` : 'الملف مكتمل'}>
+                    <span className="fc-bar"><span className={`fc-fill ${tone}`} style={{ width: `${fc.pct}%` }} /></span>
+                    <span className="fc-pct">{fc.pct}%{fc.missing.length ? ` · ينقص: ${fc.missing.slice(0, 2).join('، ')}${fc.missing.length > 2 ? '…' : ''}` : ''}</span>
+                  </span></div>
+                ); })()}
                 {formBalance(f, data.payments).price > 0 && (
                   <div className="hm"><span className="hm-l">الدفع</span>{(() => { const fb = formBalance(f, data.payments); return fb.remaining <= 0 ? <Badge tone="green">مدفوعة بالكامل</Badge> : fb.paid > 0 ? <Badge tone="amber">جزئي — متبقي {fmtMoney(fb.remaining)}</Badge> : <Badge tone="red">غير مدفوعة — {fmtMoney(fb.remaining)}</Badge>; })()}</div>
                 )}
@@ -361,6 +436,7 @@ export function FormsView({ api, profile, openQr, printForm, onRegisterPayment, 
                     ))}
                   </div>
                   <button type="button" className="btn btn-sm" onClick={(e) => { e.preventDefault(); attachFileRef.current?.click(); }}>إضافة مرفق</button>
+                  <button type="button" className="btn btn-sm" onClick={(e) => { e.preventDefault(); setAttachCamOpen(true); }}><CameraIcon size={13} /> تصوير مستمسك</button>
                   <input
                     ref={attachFileRef} type="file" accept="image/*,application/pdf" multiple hidden
                     onChange={async (e) => {
@@ -382,8 +458,30 @@ export function FormsView({ api, profile, openQr, printForm, onRegisterPayment, 
               </Field>
               <Field label="كود الاستمارة"><input value={editing.form_code} onChange={(e) => setEditing({ ...editing, form_code: e.target.value })} dir="ltr" style={{ textAlign: 'left' }} /></Field>
               <Field label="اسم المتقدم *"><input required value={editing.applicant_name} onChange={(e) => setEditing({ ...editing, applicant_name: e.target.value })} /></Field>
-              <Field label="الهاتف *"><input required value={editing.phone} onChange={(e) => setEditing({ ...editing, phone: e.target.value })} dir="ltr" style={{ textAlign: 'left' }} /></Field>
-              <Field label="هاتف ثانوي"><input value={editing.phone2} onChange={(e) => setEditing({ ...editing, phone2: e.target.value })} dir="ltr" style={{ textAlign: 'left' }} /></Field>
+              <Field label="الهاتف *">
+                <input required value={editing.phone} onChange={(e) => setEditing({ ...editing, phone: e.target.value })} dir="ltr" style={{ textAlign: 'left' }} />
+                {editing.phone.trim() && (isValidIqPhone(editing.phone)
+                  ? <small className="hint hint-ok">رقم عراقي صحيح ✓</small>
+                  : <small className="hint hint-warn">تأكد من الرقم: يبدأ بـ 07 ويتكون من 11 رقماً</small>)}
+              </Field>
+              <Field label="هاتف ثانوي">
+                <input value={editing.phone2} onChange={(e) => setEditing({ ...editing, phone2: e.target.value })} dir="ltr" style={{ textAlign: 'left' }} />
+                {editing.phone2.trim() && (isValidIqPhone(editing.phone2)
+                  ? <small className="hint hint-ok">رقم عراقي صحيح ✓</small>
+                  : <small className="hint hint-warn">تأكد من الرقم: يبدأ بـ 07 ويتكون من 11 رقماً</small>)}
+              </Field>
+              {(() => {
+                const key = phoneDigits(editing.phone);
+                const dup = key.length >= 9 ? data.forms.find((x) => x.id !== editing.id && !x.archived_at && phoneDigits(x.phone) === key) : null;
+                if (!dup) return null;
+                return (
+                  <div className="full dup-alert" role="alert">
+                    <AlertIcon size={16} />
+                    <span>هذا الرقم مسجل في استمارة سابقة: <strong>{dup.form_code} — {dup.applicant_name}</strong></span>
+                    <button type="button" className="btn btn-sm" onClick={() => { setEditing(null); setDetailId(dup.id); }}>فتح الاستمارة القديمة</button>
+                  </div>
+                );
+              })()}
               <Field label="البريد الإلكتروني"><input type="email" value={editing.email} onChange={(e) => setEditing({ ...editing, email: e.target.value })} dir="ltr" style={{ textAlign: 'left' }} /></Field>
               <Field label="الجنس">
                 <select value={editing.gender} onChange={(e) => setEditing({ ...editing, gender: e.target.value })}>
@@ -475,6 +573,7 @@ export function FormsView({ api, profile, openQr, printForm, onRegisterPayment, 
           onPrint={() => printForm(detail)}
           onPay={() => onRegisterPayment(detail)}
           onQr={() => openQr(formToQr(detail))}
+          onWhatsAppForm={onWhatsAppForm}
           notify={notify}
         />
       )}
@@ -492,6 +591,19 @@ export function FormsView({ api, profile, openQr, printForm, onRegisterPayment, 
         <CameraModal
           onClose={() => setCamOpen(false)}
           onCapture={(url) => { setEditing({ ...editing, photo_url: url }); setCamOpen(false); }}
+        />
+      )}
+
+      {attachCamOpen && editing && (
+        <CameraModal
+          title="تصوير مستمسك"
+          onClose={() => setAttachCamOpen(false)}
+          onCapture={(url) => {
+            const name = `مستمسك-${new Date().toISOString().slice(0, 16).replace('T', '-')}.jpg`;
+            setEditing({ ...editing, attachments: [...attachmentsOf(editing), { name, url, kind: 'image' }] });
+            setAttachCamOpen(false);
+            notify('تمت إضافة المستمسك المصوّر');
+          }}
         />
       )}
 
@@ -514,9 +626,10 @@ export function FormsView({ api, profile, openQr, printForm, onRegisterPayment, 
   );
 }
 
-function FormDetail({ api, profile, form, onClose, onAssign, onPay, onPrint, onQr, notify }: {
+function FormDetail({ api, profile, form, onClose, onAssign, onPay, onPrint, onQr, onWhatsAppForm, notify }: {
   api: Api; profile: Profile; form: FormRecord;
   onClose: () => void; onAssign: () => void; onPay: () => void; onPrint: () => void; onQr: () => void;
+  onWhatsAppForm: (f: FormRecord, text?: string, note?: string) => void;
   notify: (m: string, ok?: boolean) => void;
 }) {
   const { data } = api;
@@ -542,6 +655,28 @@ function FormDetail({ api, profile, form, onClose, onAssign, onPay, onPrint, onQ
       </div>
       {form.photo_url && <img className="form-photo" src={form.photo_url} alt="صورة الزبون" />}
       <QuotaBar used={form.used_opportunities} allowed={form.allowed_opportunities} />
+      {(() => {
+        const stages = [
+          { label: 'بيانات أساسية', done: !!form.phone?.trim() && !!form.area?.trim() },
+          { label: 'مستمسكات', done: !!form.photo_url || attachmentsOf(form).length > 0 },
+          { label: 'مسندة لفرصة', done: opps.length > 0 },
+          { label: 'تم التوظيف', done: form.status === 'تم التوظيف' || opps.some((o) => o.status === 'تم التوظيف') },
+        ];
+        const currentIdx = stages.findIndex((s) => !s.done);
+        return (
+          <>
+            <h4 className="section-title">مسار الاستمارة</h4>
+            <div className="form-pipe">
+              {stages.map((s, i) => (
+                <div key={s.label} className={`pipe-step${s.done ? ' done' : ''}${i === currentIdx ? ' current' : ''}`}>
+                  <span className="pipe-dot">{s.done ? <CheckIcon size={13} /> : i + 1}</span>
+                  <span className="pipe-lbl">{s.label}</span>
+                </div>
+              ))}
+            </div>
+          </>
+        );
+      })()}
       <dl className="kv" style={{ marginTop: 16 }}>
         <dt>الهاتف</dt><dd className="mono">{form.phone} {form.phone2}</dd>
         <dt>البريد</dt><dd>{form.email || '—'}</dd>
@@ -575,6 +710,13 @@ function FormDetail({ api, profile, form, onClose, onAssign, onPay, onPrint, onQ
           </div>
         </>
       )}
+
+      <h4 className="section-title">واتساب للزبون</h4>
+      <div className="wa-templates">
+        {waTemplatesForForm(form, (() => { const o = opps.find((x) => x.status === 'مُسندة'); return o ? data.jobs.find((j) => j.id === o.job_id) ?? null : null; })(), formCompleteness(form).missing, fb.remaining).map((t) => (
+          <button key={t.label} type="button" className="btn btn-sm btn-wa-outline" onClick={() => onWhatsAppForm(form, t.text, `قالب واتساب للزبون: ${t.label}`)}>{t.label}</button>
+        ))}
+      </div>
 
       <h4 className="section-title">الفرص المسندة ({opps.length})</h4>
       {remaining <= 0 && (
@@ -655,6 +797,7 @@ function FormDetail({ api, profile, form, onClose, onAssign, onPay, onPrint, onQ
           + إسناد فرصة جديدة
         </button>
         {fb.price > 0 && <button type="button" className="btn btn-gold" onClick={onPay}>تسجيل دفعة</button>}
+        <button type="button" className="btn btn-whatsapp" onClick={() => onWhatsAppForm(form)}><PhoneIcon size={15} /> واتساب الزبون</button>
         <button type="button" className="btn" onClick={onQr}>QR</button>
         <button type="button" className="btn" onClick={onPrint}>طباعة الاستمارة</button>
         <button type="button" className="btn" onClick={onClose}>إغلاق</button>

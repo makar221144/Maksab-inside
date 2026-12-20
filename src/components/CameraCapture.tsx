@@ -53,10 +53,11 @@ export const photoErrorMessage = (e: unknown): string =>
  * gracefully to the upload path.
  */
 export function CameraModal({
-  onClose, onCapture,
+  onClose, onCapture, title = 'صورة الزبون',
 }: {
   onClose: () => void;
   onCapture: (dataUrl: string) => void;
+  title?: string;
 }) {
   const videoRef = useRef<HTMLVideoElement>(null);
   const streamRef = useRef<MediaStream | null>(null);
@@ -122,11 +123,11 @@ export function CameraModal({
   };
 
   return (
-    <div className="modal-backdrop no-print" role="dialog" aria-modal="true" aria-label="صورة الزبون" onClick={onClose}>
+    <div className="modal-backdrop no-print" role="dialog" aria-modal="true" aria-label={title} onClick={onClose}>
       <div className="modal" onClick={(e) => e.stopPropagation()}>
         <div className="modal-head">
           <div>
-            <h3>صورة الزبون</h3>
+            <h3>{title}</h3>
             <p className="modal-sub">وجّه الكاميرا واضغط «التقاط» — أو ارفع صورة جاهزة من الجهاز (حتى {MAX_PHOTO_MB}MB)</p>
           </div>
           <button type="button" className="icon-btn" onClick={onClose} aria-label="إغلاق">✕</button>
