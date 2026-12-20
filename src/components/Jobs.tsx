@@ -183,7 +183,7 @@ function waTemplatesFor(j: Job) {
   ];
 }
 
-export function JobsView({ api, profile, openCall, onWhatsAppCall, openQr, printStickers, focusJobId, onFocusConsumed, jobPresetEmployer, onJobPresetConsumed, notify }: {
+export function JobsView({ api, profile, openCall, onWhatsAppCall, openQr, printStickers, focusJobId, onFocusConsumed, jobPresetEmployer, onJobPresetConsumed, createNonce, onCreateConsumed, notify }: {
   api: Api; profile: Profile;
   openCall: (t: CallTarget) => void;
   onWhatsAppCall: (t: CallTarget, text?: string, note?: string) => void;
@@ -193,6 +193,8 @@ export function JobsView({ api, profile, openCall, onWhatsAppCall, openQr, print
   onFocusConsumed: () => void;
   jobPresetEmployer: Employer | null;
   onJobPresetConsumed: () => void;
+  createNonce: number;
+  onCreateConsumed: () => void;
   notify: (msg: string, ok?: boolean) => void;
 }) {
   const { data } = api;
@@ -233,6 +235,14 @@ export function JobsView({ api, profile, openCall, onWhatsAppCall, openQr, print
     setInterviewPlace(''); setAreaSel(''); setShift('صباحي'); setCategorySel('');
     setFormError('');
   };
+
+  // Quick-add deep link: open a blank job form.
+  useEffect(() => {
+    if (!createNonce) return;
+    openNewJob();
+    onCreateConsumed();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [createNonce]);
 
   const openEditJob = (j: Job) => {
     setEditing(j);

@@ -298,6 +298,7 @@ const ACTION_LABELS: Record<string, string> = {
   box_transfer: 'تحويل بين الصناديق',
   update_call: 'تحديث نتيجة مكالمة',
   update_setting: 'تحديث إعدادات',
+  restore_backup: 'استعادة نسخة احتياطية',
 };
 
 const MONEY_ACTIONS = ['create_payment', 'create_charge', 'create_expense', 'create_cashbox', 'box_transfer', 'delete_payment', 'delete_charge', 'delete_expense'];

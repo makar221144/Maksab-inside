@@ -1,13 +1,16 @@
-import { useState, type ComponentType } from 'react';
+import { Fragment, useState, type ComponentType } from 'react';
 import type { Profile } from '../lib/types';
 import type { SyncState } from '../hooks/useInternalData';
 import {
-  BriefcaseIcon, BuildingIcon, FileTextIcon, GridIcon, LogoutIcon, MoonIcon,
-  RefreshIcon, ScrollTextIcon, SearchIcon, SunIcon, WalletIcon,
+  BellIcon, BriefcaseIcon, BuildingIcon, FileTextIcon, GridIcon, LogoutIcon, MoonIcon,
+  PhoneIcon, PlusIcon, RefreshIcon, ScrollTextIcon, SearchIcon, SlidersIcon, SunIcon, WalletIcon,
   type IconProps,
 } from './icons';
+import type { TodayTask } from '../lib/tasks';
 
-export type ViewKey = 'dashboard' | 'jobs' | 'employers' | 'forms' | 'accounts' | 'logs';
+export type QuickAddKind = 'job' | 'form' | 'employer' | 'call';
+
+export type ViewKey = 'dashboard' | 'jobs' | 'employers' | 'forms' | 'accounts' | 'logs' | 'settings';
 
 export const VIEW_LABELS: Record<ViewKey, string> = {
   dashboard: 'نظرة عامة',
@@ -16,6 +19,7 @@ export const VIEW_LABELS: Record<ViewKey, string> = {
   forms: 'الاستمارات',
   accounts: 'الحسابات',
   logs: 'السجلات',
+  settings: 'الإعدادات',
 };
 
 const VIEW_ICONS: Record<ViewKey, ComponentType<IconProps>> = {
@@ -25,6 +29,7 @@ const VIEW_ICONS: Record<ViewKey, ComponentType<IconProps>> = {
   forms: FileTextIcon,
   accounts: WalletIcon,
   logs: ScrollTextIcon,
+  settings: SlidersIcon,
 };
 
 const SYNC_LABEL: Record<SyncState, string> = {
@@ -36,6 +41,7 @@ const SYNC_LABEL: Record<SyncState, string> = {
 
 export function Header({
   profile, view, setView, syncState, pendingCount, online, onSync, onLogout, onQrLookup, theme, toggleTheme, demoMode,
+  alerts = [], onOpenTask, onQuickAdd,
 }: {
   profile: Profile;
   view: ViewKey;
@@ -49,8 +55,15 @@ export function Header({
   theme: string;
   toggleTheme: () => void;
   demoMode: boolean;
+  alerts?: TodayTask[];
+  onOpenTask?: (t: TodayTask) => void;
+  onQuickAdd?: (kind: QuickAddKind) => void;
 }) {
   const [lookup, setLookup] = useState('');
+  const [alertsOpen, setAlertsOpen] = useState(false);
+  const [quickOpen, setQuickOpen] = useState(false);
+  const alertCount = alerts.length;
+  const closePops = () => { setAlertsOpen(false); setQuickOpen(false); };
   const views = Object.keys(VIEW_LABELS) as ViewKey[];
   const syncCls = syncState === 'offline' ? 'off' : syncState === 'syncing' ? 'busy' : '';
   const avatarLetter = (profile.full_name || profile.email || 'م').trim().charAt(0).toUpperCase();
@@ -62,7 +75,7 @@ export function Header({
     >
       <input
         value={lookup} onChange={(e) => setLookup(e.target.value)}
-        placeholder="بحث بـ QR / Code: JOB-1001" aria-label="بحث سريع بالرمز"
+        placeholder="بحث برقم / اسم / كود…" aria-label="بحث شامل"
         dir="ltr" style={{ textAlign: 'left' }}
       />
       <button className="btn btn-gold btn-sm" type="submit" aria-label="بحث بالرمز">
@@ -71,8 +84,58 @@ export function Header({
     </form>
   );
 
+  const renderAlertsPanel = (cls: string) => (alertsOpen ? (
+    <div className={`alerts-panel ${cls}`} role="menu" aria-label="المهام المستحقة اليوم">
+      <div className="ap-head"><strong>مهام اليوم</strong><span className="sub">{alertCount} مستحقة</span></div>
+      {alerts.length === 0 ? (
+        <p className="sub ap-empty">لا مهام مستحقة اليوم — كل شي تمام.</p>
+      ) : (<>
+        {alerts.slice(0, 6).map((t) => (
+          <button key={t.id} type="button" className="ap-item" onClick={() => { onOpenTask?.(t); closePops(); }}>
+            <span className={`ap-dot tone-${t.tone}`} aria-hidden />
+            <span className="ap-txt"><strong>{t.title}</strong><span className="sub">{t.sub}</span></span>
+          </button>
+        ))}
+        <button type="button" className="btn btn-sm ap-foot" onClick={() => { setView('dashboard'); closePops(); }}>عرض لوحة المهام كاملة</button>
+      </>)}
+    </div>
+  ) : null);
+
+  const renderBell = (panelCls: string) => (
+    <span className="bell-wrap">
+      <button
+        type="button" className="icon-btn-light bell-btn" aria-label={`المهام المستحقة اليوم: ${alertCount}`}
+        title="مهام اليوم" aria-expanded={alertsOpen}
+        onClick={() => { setAlertsOpen((o) => !o); setQuickOpen(false); }}
+      >
+        <BellIcon size={17} />
+        {alertCount > 0 && <span className="bell-badge">{alertCount > 9 ? '9+' : alertCount}</span>}
+      </button>
+      {renderAlertsPanel(panelCls)}
+    </span>
+  );
+
+  const QUICK_ITEMS: [QuickAddKind, string, ComponentType<IconProps>][] = [
+    ['job', 'وظيفة جديدة', BriefcaseIcon],
+    ['form', 'استمارة جديدة', FileTextIcon],
+    ['employer', 'صاحب عمل جديد', BuildingIcon],
+    ['call', 'تسجيل مكالمة', PhoneIcon],
+  ];
+  const renderQuickMenu = (cls: string) => (quickOpen ? (
+    <div className={`quick-menu ${cls}`} role="menu" aria-label="إضافة سريعة">
+      {QUICK_ITEMS.map(([kind, label, Icon]) => (
+        <button key={kind} type="button" className="qm-item" onClick={() => { onQuickAdd?.(kind); closePops(); }}>
+          <Icon size={18} /><span>{label}</span>
+        </button>
+      ))}
+    </div>
+  ) : null);
+
   return (
     <>
+      {(alertsOpen || quickOpen) && (
+        <button type="button" className="pop-backdrop no-print" aria-label="إغلاق" onClick={closePops} />
+      )}
       {/* ---------- desktop / tablet sidebar ---------- */}
       <aside className="sidebar no-print">
         <div className="side-brand">
@@ -84,6 +147,16 @@ export function Header({
         </div>
 
         {lookupForm('side-lookup')}
+
+        <div className="quick-wrap">
+          <button
+            type="button" className="btn btn-gold quick-add-btn" aria-expanded={quickOpen}
+            onClick={() => { setQuickOpen((o) => !o); setAlertsOpen(false); }}
+          >
+            <PlusIcon size={16} /> إضافة سريعة
+          </button>
+          {renderQuickMenu('quick-menu-side')}
+        </div>
 
         <nav className="side-nav" aria-label="التنقل الرئيسي">
           {views.map((v) => {
@@ -128,6 +201,7 @@ export function Header({
               <b title={profile.full_name || profile.email}>{profile.full_name || profile.email}</b>
               <small>{profile.role === 'manager' ? 'مدير النظام' : 'موظف'}</small>
             </span>
+            {renderBell('ap-side')}
             <button
               type="button" className="icon-btn-light" onClick={toggleTheme}
               title="الوضع الليلي / النهاري" aria-label="تبديل المظهر"
@@ -155,6 +229,7 @@ export function Header({
         <span className={`sync-pill ${syncCls}`} aria-label={SYNC_LABEL[syncState]}>
           <span className="dot" aria-hidden />
         </span>
+        {renderBell('ap-mobile')}
         <button
           type="button" className="icon-btn-light" onClick={toggleTheme}
           title="الوضع الليلي / النهاري" aria-label="تبديل المظهر"
@@ -171,21 +246,32 @@ export function Header({
       </header>
 
       {/* ---------- mobile bottom tab bar ---------- */}
-      <nav className="tabbar no-print" aria-label="التنقل الرئيسي">
-        {views.map((v) => {
+      <nav className="tabbar no-print" aria-label="التنقّل الرئيسي">
+        {views.map((v, i) => {
           const Icon = VIEW_ICONS[v];
           return (
-            <button
-              key={v} type="button"
-              className={`tab-item ${view === v ? 'active' : ''}`}
-              onClick={() => setView(v)}
-              aria-current={view === v ? 'page' : undefined}
-            >
-              <Icon size={21} />
-              {VIEW_LABELS[v]}
-            </button>
+            <Fragment key={v}>
+              <button
+                type="button"
+                className={`tab-item ${view === v ? 'active' : ''}`}
+                onClick={() => setView(v)}
+                aria-current={view === v ? 'page' : undefined}
+              >
+                <Icon size={21} />
+                {VIEW_LABELS[v]}
+              </button>
+              {i === 2 && (
+                <button
+                  type="button" className="tab-add-btn" aria-label="إضافة سريعة" aria-expanded={quickOpen}
+                  onClick={() => { setQuickOpen((o) => !o); setAlertsOpen(false); }}
+                >
+                  <PlusIcon size={22} />
+                </button>
+              )}
+            </Fragment>
           );
         })}
+        {renderQuickMenu('quick-menu-mob')}
       </nav>
     </>
   );

@@ -1,10 +1,13 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { Employer, FormRecord, Job, Profile } from './lib/types';
 import { supabase } from './lib/supabase';
 import { useInternalData } from './hooks/useInternalData';
 import { fmtDate, fmtMoney, hasLocation, mapsUrl, nowIso, phoneDigits, remainingOf, uid, whatsappUrl } from './lib/utils';
 import { Header, type ViewKey } from './components/Header';
 import { Dashboard } from './components/Dashboard';
+import { SettingsView } from './components/Settings';
+import { Badge } from './components/ui';
+import { buildTodayTasks, type TodayTask } from './lib/tasks';
 import { JobsView, jobToQr } from './components/Jobs';
 import { EmployersView } from './components/Employers';
 import { FormsView, attachmentsOf, formToQr } from './components/Forms';
@@ -55,6 +58,13 @@ export default function App() {
   const [callTarget, setCallTarget] = useState<CallTarget | null>(null);
   const [qrPayload, setQrPayload] = useState<QrPayload | null>(null);
   const [phoneSearch, setPhoneSearch] = useState<string | null>(null);
+  const [globalSearchQuery, setGlobalSearchQuery] = useState('');
+  const [jobCreateNonce, setJobCreateNonce] = useState(0);
+  const [empCreateNonce, setEmpCreateNonce] = useState(0);
+  const [formCreateNonce, setFormCreateNonce] = useState(0);
+  const openFormDeep = (f: FormRecord) => { setFocusFormId(f.id); setView('forms'); };
+  const openJobDeep = (j: Job) => { setFocusJobId(j.id); setView('jobs'); };
+  const openEmployerDeep = (e: Employer) => { setFocusEmployerId(e.id); setView('employers'); };
   const [accountPreset, setAccountPreset] = useState<AccountPreset | null>(null);
   const [focusJobId, setFocusJobId] = useState<string | null>(null);
   const [jobPresetEmployer, setJobPresetEmployer] = useState<Employer | null>(null);
@@ -145,7 +155,8 @@ export default function App() {
   /* ---------------- QR lookup & print ---------------- */
   const qrLookup = (raw: string) => {
     const digits = raw.replace(/\D/g, '');
-    if (digits.length >= 9 && /^[+0-9\s-]+$/.test(raw.trim())) { setPhoneSearch(digits); return; }
+    if (digits.length >= 9 && /^[+0-9\s-]+$/.test(raw.trim())) { setGlobalSearchQuery(raw.trim()); setPhoneSearch(digits); return; }
+    if (raw.trim().length >= 2 && !/^(job-|frm-)/i.test(raw.trim())) { setGlobalSearchQuery(raw.trim()); setPhoneSearch(raw.trim()); return; }
     const code = raw.trim().toUpperCase();
     const job = data.jobs.find((j) => j.job_code.toUpperCase() === code);
     if (job) { setQrPayload(jobToQr(job)); return; }
@@ -254,6 +265,22 @@ export default function App() {
     ? data.callLogs.filter((c) => phoneMatchEmployers.some((e) => e.id === c.employer_id)).slice(0, 5)
     : [];
 
+  const todayAlerts = useMemo(() => (api.loading ? [] : buildTodayTasks(data)), [data, api.loading]);
+
+  const openTaskDeep = (t: TodayTask) => {
+    if (t.formId) { const f = data.forms.find((x) => x.id === t.formId); if (f) { openFormDeep(f); return; } }
+    if (t.jobId) { const j = data.jobs.find((x) => x.id === t.jobId); if (j) { openJobDeep(j); return; } }
+    if (t.employerId) { const e = data.employers.find((x) => x.id === t.employerId); if (e) { openEmployerDeep(e); return; } }
+    setView('logs');
+  };
+
+  const handleQuickAdd = (kind: 'job' | 'form' | 'employer' | 'call') => {
+    if (kind === 'job') { setView('jobs'); setJobCreateNonce((n) => n + 1); }
+    else if (kind === 'employer') { setView('employers'); setEmpCreateNonce((n) => n + 1); }
+    else if (kind === 'form') { setView('forms'); setFormCreateNonce((n) => n + 1); }
+    else { setCallTarget({}); }
+  };
+
   return (
     <div className="app-shell">
       <Header
@@ -266,6 +293,9 @@ export default function App() {
         onSync={() => { void api.syncNow().then(() => notify('تمت محاولة المزامنة')); }}
         onLogout={() => void logout()}
         onQrLookup={qrLookup}
+        alerts={todayAlerts}
+        onOpenTask={openTaskDeep}
+        onQuickAdd={handleQuickAdd}
         theme={theme}
         toggleTheme={() => setTheme((t) => (t === 'dark' ? 'light' : 'dark'))}
         demoMode={demoMode}
@@ -349,17 +379,20 @@ export default function App() {
           <Dashboard
             api={api} profile={profile} go={setView}
             onWhatsAppCall={whatsappCall}
+            onOpenJob={openJobDeep} onOpenForm={openFormDeep}
             openQrJob={(id) => { const j = data.jobs.find((x) => x.id === id); if (j) setQrPayload(jobToQr(j)); }}
             openQrForm={(id) => { const f = data.forms.find((x) => x.id === id); if (f) setQrPayload(formToQr(f)); }}
           />
         ) : view === 'jobs' ? (
-          <JobsView api={api} profile={profile} openCall={setCallTarget} onWhatsAppCall={whatsappCall} openQr={setQrPayload} printStickers={printStickers} focusJobId={focusJobId} onFocusConsumed={() => setFocusJobId(null)} jobPresetEmployer={jobPresetEmployer} onJobPresetConsumed={() => setJobPresetEmployer(null)} notify={notify} />
+          <JobsView api={api} profile={profile} openCall={setCallTarget} onWhatsAppCall={whatsappCall} openQr={setQrPayload} printStickers={printStickers} focusJobId={focusJobId} onFocusConsumed={() => setFocusJobId(null)} jobPresetEmployer={jobPresetEmployer} onJobPresetConsumed={() => setJobPresetEmployer(null)} createNonce={jobCreateNonce} onCreateConsumed={() => setJobCreateNonce(0)} notify={notify} />
         ) : view === 'employers' ? (
-          <EmployersView api={api} profile={profile} openCall={setCallTarget} onWhatsAppCall={whatsappCall} onRegisterPayment={payForEmployer} onAddCharge={chargeForEmployer} onOpenAccounts={() => setView('accounts')} onOpenJob={openJobFromEmployer} onAddJobFor={addJobForEmployer} onOpenStatement={openStatementForEmployer} focusEmployerId={focusEmployerId} onFocusConsumed={() => setFocusEmployerId(null)} notify={notify} />
+          <EmployersView api={api} profile={profile} openCall={setCallTarget} onWhatsAppCall={whatsappCall} onRegisterPayment={payForEmployer} onAddCharge={chargeForEmployer} onOpenAccounts={() => setView('accounts')} onOpenJob={openJobFromEmployer} onAddJobFor={addJobForEmployer} onOpenStatement={openStatementForEmployer} focusEmployerId={focusEmployerId} onFocusConsumed={() => setFocusEmployerId(null)} createNonce={empCreateNonce} onCreateConsumed={() => setEmpCreateNonce(0)} notify={notify} />
         ) : view === 'forms' ? (
-          <FormsView api={api} profile={profile} openQr={setQrPayload} printForm={doPrintForm} onRegisterPayment={payForForm} onWhatsAppForm={(f, text, note) => whatsappCall({ form: f, formId: f.id }, text, note)} focusFormId={focusFormId} onFocusConsumed={() => setFocusFormId(null)} notify={notify} />
+          <FormsView api={api} profile={profile} openQr={setQrPayload} printForm={doPrintForm} onRegisterPayment={payForForm} onWhatsAppForm={(f, text, note) => whatsappCall({ form: f, formId: f.id }, text, note)} focusFormId={focusFormId} onFocusConsumed={() => setFocusFormId(null)} createNonce={formCreateNonce} onCreateConsumed={() => setFormCreateNonce(0)} notify={notify} />
         ) : view === 'accounts' ? (
           <AccountsView api={api} profile={profile} preset={accountPreset} onPresetConsumed={() => setAccountPreset(null)} onPrintReceipt={printReceipt} onPrintStatement={printStatement} onPrintReport={printReport} notify={notify} />
+        ) : view === 'settings' ? (
+          <SettingsView api={api} profile={profile} go={setView} notify={notify} />
         ) : (
           <LogsView api={api} profile={profile} openCall={setCallTarget} onWhatsAppCall={whatsappCall} onOpenEmployer={(e) => { setFocusEmployerId(e.id); setView('employers'); }} onOpenJob={(j) => { setFocusJobId(j.id); setView('jobs'); }} onOpenForm={(f) => { setFocusFormId(f.id); setView('forms'); }} notify={notify} />
         )}
@@ -377,58 +410,97 @@ export default function App() {
       )}
 
       {phoneSearch && (
-        <Modal title={`نتائج البحث عن الرقم ${phoneSearch}`} onClose={() => setPhoneSearch(null)} wide>
-          {phoneMatchForms.length === 0 && phoneMatchEmployers.length === 0 && phoneMatchCalls.length === 0 && (
-            <p className="sub">لا نتائج مطابقة لهذا الرقم.</p>
-          )}
-          {phoneMatchForms.length > 0 && (
-            <>
-              <h4 className="section-title">استمارات ({phoneMatchForms.length})</h4>
-              <div className="list-stack">
-                {phoneMatchForms.map((f) => (
-                  <div key={f.id} className="mini-card row-between">
-                    <div>
-                      <span className="mono">{f.form_code}</span> — <strong>{f.applicant_name}</strong>
-                      <span className="sub">{f.phone} · المتبقي {remainingOf(f)} من {f.allowed_opportunities} فرص</span>
+        <Modal title="بحث شامل" onClose={() => setPhoneSearch(null)} wide>
+          <div className="gs-search">
+            <input
+              autoFocus value={globalSearchQuery}
+              placeholder="ابحث بالاسم أو رقم الهاتف أو الكود…"
+              onChange={(e) => {
+                const v = e.target.value;
+                setGlobalSearchQuery(v);
+                const d = v.replace(/\D/g, '');
+                setPhoneSearch(d.length >= 4 ? d : (v.trim() || ' '));
+              }}
+            />
+          </div>
+          {(() => {
+            const q = globalSearchQuery.trim().toLowerCase();
+            const qd = q.replace(/\D/g, '');
+            const hit = (name: string, code: string, phone?: string | null) =>
+              (q.length >= 2 && name.toLowerCase().includes(q)) ||
+              (q.length >= 2 && code.toLowerCase().includes(q)) ||
+              (qd.length >= 4 && (phone ?? '').replace(/\D/g, '').includes(qd));
+            const allForms = data.forms.filter((f) => !f.archived_at && (phoneMatchForms.includes(f) || hit(f.applicant_name, f.form_code, f.phone) || (f.phone2 ? hit(f.applicant_name, f.form_code, f.phone2) : false)));
+            const allEmps = data.employers.filter((e) => phoneMatchEmployers.includes(e) || hit(e.name, '', e.phone));
+            const jobHits = data.jobs.filter((j) => hit(j.title, j.job_code, j.employer_phone ?? '') || hit(j.employer_name, '', j.employer_phone ?? ''));
+            const callHits = data.callLogs.filter((c) => {
+              const empN = c.employer_id ? (data.employers.find((e) => e.id === c.employer_id)?.name ?? '') : '';
+              const jobT = c.job_id ? (data.jobs.find((j) => j.id === c.job_id)?.title ?? '') : '';
+              const formN = c.form_id ? (data.forms.find((f) => f.id === c.form_id)?.applicant_name ?? '') : '';
+              return hit(empN, '', '') || hit(jobT, '', '') || hit(formN, '', '') || hit(c.notes ?? '', '', '') || hit(c.outcome, '', '');
+            });
+            if (allForms.length === 0 && allEmps.length === 0 && jobHits.length === 0 && callHits.length === 0) {
+              return <p className="sub">لا نتائج — جرّب اسماً أو رقماً مختلفاً.</p>;
+            }
+            return (
+              <>
+                {allForms.length > 0 && (
+                  <>
+                    <h4 className="section-title">الاستمارات ({allForms.length})</h4>
+                    <div className="list-stack">
+                      {allForms.map((f) => (
+                        <button key={f.id} type="button" className="mini-card row-between gs-row" onClick={() => { openFormDeep(f); setPhoneSearch(null); }} style={{ textAlign: 'start' }}>
+                          <span><span className="mono">{f.form_code}</span> — <strong>{f.applicant_name}</strong>{f.phone ? ` · ${f.phone}` : ''} · متبقي {remainingOf(f)}</span>
+                          <Badge tone="blue">{f.status}</Badge>
+                        </button>
+                      ))}
                     </div>
-                    <button type="button" className="btn btn-sm" onClick={() => { setPhoneSearch(null); setView('forms'); }}>فتح الاستمارات</button>
-                  </div>
-                ))}
-              </div>
-            </>
-          )}
-          {phoneMatchEmployers.length > 0 && (
-            <>
-              <h4 className="section-title">أصحاب عمل ({phoneMatchEmployers.length})</h4>
-              <div className="list-stack">
-                {phoneMatchEmployers.map((e) => (
-                  <div key={e.id} className="mini-card row-between">
-                    <div>
-                      <strong>{e.name}</strong>
-                      <span className="sub mono" dir="ltr">{e.phone} · {e.area || '—'}</span>
+                  </>
+                )}
+                {allEmps.length > 0 && (
+                  <>
+                    <h4 className="section-title">أصحاب العمل ({allEmps.length})</h4>
+                    <div className="list-stack">
+                      {allEmps.map((e) => (
+                        <button key={e.id} type="button" className="mini-card row-between gs-row" onClick={() => { openEmployerDeep(e); setPhoneSearch(null); }} style={{ textAlign: 'start' }}>
+                          <span><strong>{e.name}</strong>{e.phone ? ` · ${e.phone}` : ''}</span>
+                          <Badge tone="violet">{e.area || 'صاحب عمل'}</Badge>
+                        </button>
+                      ))}
                     </div>
-                    <button type="button" className="btn btn-whatsapp btn-sm" onClick={() => whatsappCall({ employerId: e.id, employer: e })}>واتساب</button>
-                  </div>
-                ))}
-              </div>
-            </>
-          )}
-          {phoneMatchCalls.length > 0 && (
-            <>
-              <h4 className="section-title">أحدث مكالماتهم</h4>
-              <div className="list-stack">
-                {phoneMatchCalls.map((c) => (
-                  <div key={c.id} className="mini-card">
-                    <strong>{c.outcome}</strong> <span className="sub">{fmtDate(c.contacted_at)} · {c.caller_name}</span>
-                    {c.notes && <p style={{ margin: '4px 0 0' }}>{c.notes}</p>}
-                  </div>
-                ))}
-              </div>
-            </>
-          )}
+                  </>
+                )}
+                {jobHits.length > 0 && (
+                  <>
+                    <h4 className="section-title">الوظائف ({jobHits.length})</h4>
+                    <div className="list-stack">
+                      {jobHits.map((j) => (
+                        <button key={j.id} type="button" className="mini-card row-between gs-row" onClick={() => { openJobDeep(j); setPhoneSearch(null); }} style={{ textAlign: 'start' }}>
+                          <span><span className="mono">{j.job_code}</span> — <strong>{j.title}</strong></span>
+                          <Badge tone={j.status === 'متاحة' ? 'green' : 'gray'}>{j.status}</Badge>
+                        </button>
+                      ))}
+                    </div>
+                  </>
+                )}
+                {callHits.length > 0 && (
+                  <>
+                    <h4 className="section-title">المكالمات ({callHits.length})</h4>
+                    <div className="list-stack">
+                      {callHits.slice(0, 8).map((c) => (
+                        <button key={c.id} type="button" className="mini-card row-between gs-row" onClick={() => { setView('logs'); setPhoneSearch(null); }} style={{ textAlign: 'start' }}>
+                          <span><strong>{(c.employer_id ? data.employers.find((e) => e.id === c.employer_id)?.name : '') || (c.job_id ? data.jobs.find((j) => j.id === c.job_id)?.title : '') || (c.form_id ? data.forms.find((f) => f.id === c.form_id)?.applicant_name : '') || 'مكالمة'}</strong> · {c.outcome}</span>
+                          <Badge tone="blue">{fmtDate(c.contacted_at)}</Badge>
+                        </button>
+                      ))}
+                    </div>
+                  </>
+                )}
+              </>
+            );
+          })()}
         </Modal>
       )}
-
       {toast && (
         <div className={`toast no-print ${toast.ok ? 'toast-ok' : 'toast-error'}`} role="status">{toast.msg}</div>
       )}
