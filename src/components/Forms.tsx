@@ -269,7 +269,7 @@ export function FormsView({ api, profile, openQr, printForm, onRegisterPayment, 
         activeCount={advancedActive}
         search={(
           <Field label="بحث (كود / اسم / هاتف)">
-            <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="FRM-2026-0001 أو اسم المتقدم..." />
+            <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="كود الاستمارة (9 خانات) أو اسم المتقدم..." />
           </Field>
         )}
       >

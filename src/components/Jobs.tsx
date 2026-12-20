@@ -437,7 +437,7 @@ export function JobsView({ api, profile, openCall, onWhatsAppCall, openQr, print
         activeCount={advancedActive}
         search={(
           <Field label="بحث">
-            <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="JOB-1001 أو اسم..." />
+            <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="كود الوظيفة (9 خانات) أو اسم..." />
           </Field>
         )}
       >
@@ -620,7 +620,7 @@ export function JobsView({ api, profile, openCall, onWhatsAppCall, openQr, print
       {editing && (
         <Modal
           title={data.jobs.some((j) => j.id === editing.id) ? `تعديل الوظيفة ${editing.job_code}` : 'إضافة وظيفة جديدة'}
-          subtitle="سيُولَّد كود الوظيفة تلقائياً (JOB-####)"
+          subtitle="سيُولَّد كود الوظيفة تلقائياً (9 أحرف وأرقام عشوائية)"
           onClose={() => setEditing(null)}
           wide
           footer={(

@@ -170,7 +170,7 @@ export function PromoterPortal({ data }: { data: InternalData }) {
           <label>
             كود المروج
             <input
-              value={code} dir="ltr" placeholder="PRM-0001" autoComplete="off"
+              value={code} dir="ltr" placeholder="مثال: K7X2P9QMA" autoComplete="off"
               onChange={(e) => setCode(e.target.value.toUpperCase())}
             />
           </label>

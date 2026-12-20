@@ -233,7 +233,7 @@ export default function App() {
   const addJobForEmployer = (e: Employer) => { setJobPresetEmployer(e); setView('jobs'); };
   const openStatementForEmployer = (e: Employer) => { setAccountPreset({ kind: 'employer', employerId: e.id, statement: true }); setView('accounts'); };
 
-  /* deep link from a scanned job QR (#job=JOB-####) -> open printable sheet */
+  /* deep link from a scanned job QR (#job=<9-char code>) -> open printable sheet */
   useEffect(() => {
     if (!profile || api.loading) return;
     const m = window.location.hash.match(/^#job=(.+)$/);

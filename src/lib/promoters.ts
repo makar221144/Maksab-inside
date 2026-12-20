@@ -1,5 +1,5 @@
 import type { FormRecord, InternalData, Profile, Promoter, PromoterLedgerEntry } from './types';
-import { nowIso, uid } from './utils';
+import { nowIso, randomCode, uid } from './utils';
 
 /** Current wallet balance of a promoter (signed sum of ledger entries). */
 export function promoterBalance(promoterId: string, ledger: PromoterLedgerEntry[]): number {
@@ -16,14 +16,9 @@ export function commissionFor(p: Promoter, formPrice: number): number {
   return Math.max(0, Number(p.commission_value) || 0);
 }
 
-/** Next auto code like PRM-0001 from the existing promoters. */
+/** Next auto code: random 9 chars (letters+digits), unique among promoters. */
 export function nextPromoterCode(promoters: Promoter[]): string {
-  let max = 0;
-  for (const p of promoters) {
-    const m = /^PRM-(\d+)$/.exec(p.code || '');
-    if (m) max = Math.max(max, parseInt(m[1], 10));
-  }
-  return `PRM-${String(max + 1).padStart(4, '0')}`;
+  return randomCode(new Set(promoters.map((p) => p.code)));
 }
 
 /**

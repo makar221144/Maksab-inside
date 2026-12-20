@@ -403,7 +403,7 @@ export function PromotersView({ api, profile, notify, onOpenForm, focusPromoterI
                 <input value={editing.name} onChange={(e) => setEditing({ ...editing, name: e.target.value })} placeholder="اسم المروج" />
               </Field>
               <Field label="الكود الخاص" hint="يُولّد تلقائياً إن تركته فارغاً — يجب أن يكون فريداً">
-                <input value={editing.code} onChange={(e) => setEditing({ ...editing, code: e.target.value.toUpperCase() })} placeholder="PRM-0001" dir="ltr" style={{ textAlign: 'left' }} />
+                <input value={editing.code} onChange={(e) => setEditing({ ...editing, code: e.target.value.toUpperCase() })} placeholder="9 أحرف وأرقام عشوائية" dir="ltr" style={{ textAlign: 'left' }} />
               </Field>
               <Field label="رقم الهاتف">
                 <input value={editing.phone} onChange={(e) => setEditing({ ...editing, phone: e.target.value })} dir="ltr" style={{ textAlign: 'left' }} inputMode="tel" />
