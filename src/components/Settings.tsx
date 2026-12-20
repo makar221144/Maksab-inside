@@ -44,6 +44,8 @@ export function SettingsView({ api, profile, go, notify }: {
     ['المدفوعات', data.payments.length],
     ['الرسوم', data.charges.length],
     ['المصروفات', data.expenses.length],
+    ['المروجون', data.promoters.length],
+    ['حركات محافظ المروجين', data.promoterLedger.length],
     ['سجلات التدقيق', data.auditLogs.length],
   ] as const), [data]);
 
@@ -70,6 +72,8 @@ export function SettingsView({ api, profile, go, notify }: {
         expenses: data.expenses,
         cashboxes: data.cashboxes,
         transfers: data.transfers,
+        promoters: data.promoters,
+        promoterLedger: data.promoterLedger,
         auditLogs: data.auditLogs,
       },
       settings: { ...data.settings },
@@ -106,6 +110,7 @@ export function SettingsView({ api, profile, go, notify }: {
     let n = 0;
     (d.employers ?? []).forEach((r) => { api.upsertLocal('employers', r, 'internal_employers'); n++; });
     (d.jobs ?? []).forEach((r) => { api.upsertLocal('jobs', r, 'internal_jobs'); n++; });
+    (d.promoters ?? []).forEach((r) => { api.upsertLocal('promoters', r, 'internal_promoters'); n++; });
     (d.forms ?? []).forEach((r) => { api.upsertLocal('forms', r, 'internal_forms'); n++; });
     (d.opportunities ?? []).forEach((r) => { api.upsertLocal('opportunities', r, 'internal_form_opportunities'); n++; });
     (d.callLogs ?? []).forEach((r) => { api.upsertLocal('callLogs', r, 'internal_call_logs'); n++; });
@@ -114,6 +119,7 @@ export function SettingsView({ api, profile, go, notify }: {
     (d.expenses ?? []).forEach((r) => { api.upsertLocal('expenses', r, 'internal_expenses'); n++; });
     (d.cashboxes ?? []).forEach((r) => { api.upsertLocal('cashboxes', r, 'internal_cashboxes'); n++; });
     (d.transfers ?? []).forEach((r) => { api.upsertLocal('transfers', r, 'internal_box_transfers'); n++; });
+    (d.promoterLedger ?? []).forEach((r) => { api.upsertLocal('promoterLedger', r, 'internal_promoter_ledger'); n++; });
     Object.entries(pendingRestore.settings ?? {}).forEach(([k, v]) => api.saveSetting(k, v));
     api.writeAudit(profile, 'restore_backup', 'internal_app_settings', 'backup', `استعادة نسخة احتياطية (${pendingRestore.exportedAt}) — ${n} سجل`);
     setPendingRestore(null);

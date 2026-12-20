@@ -50,6 +50,8 @@ const FORM_7 = 'demo-form-00000000-0000-0000-0000-000000000007';
 const FORM_8 = 'demo-form-00000000-0000-0000-0000-000000000008';
 const FORM_9 = 'demo-form-00000000-0000-0000-0000-000000000009';
 const FORM_10 = 'demo-form-00000000-0000-0000-0000-000000000010';
+const PROMOTER_1 = 'demo-promoter-00000000-0000-0000-0000-000000000001';
+const PROMOTER_2 = 'demo-promoter-00000000-0000-0000-0000-000000000002';
 const BOX_CASH = 'demo-box-00000000-0000-0000-0000-000000000001';
 const BOX_ZAIN = 'demo-box-00000000-0000-0000-0000-000000000002';
 const BOX_BANK = 'demo-box-00000000-0000-0000-0000-000000000003';
@@ -141,7 +143,7 @@ export function seedDemoData(): InternalData {
     ],
     jobs: [
       {
-        id: JOB_1, job_code: 'JOB-1001', title: 'بائع ملابس رجالي', category: 'مبيعات',
+        id: JOB_1, job_code: 'K7X2P9QMA', title: 'بائع ملابس رجالي', category: 'مبيعات',
         description: 'بيع وترتيب البضاعة داخل المحل.', requirements: 'خبرة سنة، مظهر لائق، سكن قريب من المنصور',
         salary_text: '550,000 دينار', working_hours: '9ص - 9م',
         employer_id: EMPLOYER_1, employer_name: 'محل الأمانة للملابس', employer_phone: '07701234567',
@@ -153,7 +155,7 @@ export function seedDemoData(): InternalData {
         created_by: MANAGER_ID, created_at: daysAgo(30), updated_at: daysAgo(0),
       },
       {
-        id: JOB_2, job_code: 'JOB-1002', title: 'كابتن صالة مطعم', category: 'ضيافة',
+        id: JOB_2, job_code: 'B4N8W3ZTD', title: 'كابتن صالة مطعم', category: 'ضيافة',
         description: 'استقبال الزبائن ومتابعة الطلبات.', requirements: 'خبرة بمطاعم، لغة إنجليزية أساسية',
         salary_text: '600,000 دينار + عمولة', working_hours: '11ص - 11م',
         employer_id: EMPLOYER_2, employer_name: 'مطعم الشام العراقي', employer_phone: '07809876543',
@@ -164,7 +166,7 @@ export function seedDemoData(): InternalData {
         created_by: MANAGER_ID, created_at: daysAgo(26), updated_at: daysAgo(20),
       },
       {
-        id: JOB_3, job_code: 'JOB-1003', title: 'فني صيانة هواتف', category: 'تقنية',
+        id: JOB_3, job_code: 'R9H5K2XVP', title: 'فني صيانة هواتف', category: 'تقنية',
         description: 'صيانة وبرمجة الهواتف داخل المركز.', requirements: 'خبرة سنة على الأقل بأجهزة سامسونج وآيفون',
         salary_text: '700,000 دينار', working_hours: '10ص - 8م',
         employer_id: EMPLOYER_3, employer_name: 'شركة النور للتقنية', employer_phone: '07501239876',
@@ -176,7 +178,7 @@ export function seedDemoData(): InternalData {
         created_by: EMPLOYEE_ID, created_at: daysAgo(18), updated_at: daysAgo(1),
       },
       {
-        id: JOB_4, job_code: 'JOB-1004', title: 'سائق توصيل طلبات', category: 'لوجستي',
+        id: JOB_4, job_code: 'M6T3Y7BQN', title: 'سائق توصيل طلبات', category: 'لوجستي',
         description: 'توصيل طلبات مطاعم بدراجة الشركة.', requirements: 'إجازة سوق، معرفة بمناطق بغداد',
         salary_text: '650,000 دينار + بونص', working_hours: '12م - 12ص',
         employer_id: EMPLOYER_5, employer_name: 'شركة الأفق للشحن واللوجستي', employer_phone: '07713334455',
@@ -187,7 +189,7 @@ export function seedDemoData(): InternalData {
         created_by: SARA_ID, created_at: daysAgo(2), updated_at: daysAgo(1),
       },
       {
-        id: JOB_5, job_code: 'JOB-1005', title: 'مندوب مبيعات خارجي', category: 'مبيعات',
+        id: JOB_5, job_code: 'D5P9G2WZK', title: 'مندوب مبيعات خارجي', category: 'مبيعات',
         description: 'زيارة محلات وتسويق منتجات الملابس بالجملة.', requirements: 'سيارة خاصة، خبرة مبيعات ميدانية',
         salary_text: '800,000 دينار + عمولة', working_hours: '9ص - 5م',
         employer_id: EMPLOYER_6, employer_name: 'أزياء بغداد الحديثة', employer_phone: '07515556677',
@@ -199,7 +201,7 @@ export function seedDemoData(): InternalData {
         created_by: EMPLOYEE_ID, created_at: daysAgo(15), updated_at: daysAgo(1),
       },
       {
-        id: JOB_6, job_code: 'JOB-1006', title: 'محاسب مالي', category: 'إداري',
+        id: JOB_6, job_code: 'H3V8N4RXT', title: 'محاسب مالي', category: 'إداري',
         description: 'إدارة الحسابات والقيود اليومية للشركة.', requirements: 'بكالوريوس محاسبة، خبرة برامج محاسبية',
         salary_text: '900,000 دينار', working_hours: '8ص - 4م',
         employer_id: EMPLOYER_3, employer_name: 'شركة النور للتقنية', employer_phone: '07501239876',
@@ -211,7 +213,7 @@ export function seedDemoData(): InternalData {
         created_by: MANAGER_ID, created_at: daysAgo(25), updated_at: daysAgo(9),
       },
       {
-        id: JOB_7, job_code: 'JOB-1007', title: 'ممرضة جناح داخلي', category: 'صحي',
+        id: JOB_7, job_code: 'Q2M7B5K9W', title: 'ممرضة جناح داخلي', category: 'صحي',
         description: 'عناية بمرضى الجناح الداخلي ومتابعة العلامات الحيوية.', requirements: 'دبلوم تمريض، خبرة سنة',
         salary_text: '750,000 دينار', working_hours: '7ص - 7م (مناوبات)',
         employer_id: EMPLOYER_4, employer_name: 'مركز الهلال الطبي', employer_phone: '07801114455',
@@ -223,7 +225,7 @@ export function seedDemoData(): InternalData {
         created_by: SARA_ID, created_at: daysAgo(20), updated_at: daysAgo(6),
       },
       {
-        id: JOB_8, job_code: 'JOB-1008', title: 'خياطة ملابس نسائية', category: 'حرفي',
+        id: JOB_8, job_code: 'Z8F4P3H6N', title: 'خياطة ملابس نسائية', category: 'حرفي',
         description: 'خياطة وتعديل ملابس نسائية داخل المشغل.', requirements: 'خبرة خياطة سنتين على الأقل',
         salary_text: '500,000 دينار', working_hours: '9ص - 4م',
         employer_id: EMPLOYER_6, employer_name: 'أزياء بغداد الحديثة', employer_phone: '07515556677',
@@ -235,7 +237,7 @@ export function seedDemoData(): InternalData {
         created_by: EMPLOYEE_ID, created_at: daysAgo(5), updated_at: daysAgo(5),
       },
       {
-        id: JOB_9, job_code: 'JOB-1009', title: 'سكرتيرة استقبال عيادات', category: 'إداري',
+        id: JOB_9, job_code: 'W5K9D2V7T', title: 'سكرتيرة استقبال عيادات', category: 'إداري',
         description: 'استقبال المراجعين وحجز المواعيد وإدارة الملفات.', requirements: 'مظهر لائق، إجادة واتساب وحاسوب',
         salary_text: '550,000 دينار', working_hours: '9ص - 7م',
         employer_id: EMPLOYER_4, employer_name: 'مركز الهلال الطبي', employer_phone: '07801114455',
@@ -247,7 +249,7 @@ export function seedDemoData(): InternalData {
         created_by: SARA_ID, created_at: daysAgo(8), updated_at: daysAgo(0),
       },
       {
-        id: JOB_10, job_code: 'JOB-1010', title: 'ميكانيكي سيارات', category: 'حرفي',
+        id: JOB_10, job_code: 'T4X6M8B3Z', title: 'ميكانيكي سيارات', category: 'حرفي',
         description: 'صيانة محركات وسيارات حديثة داخل الورشة.', requirements: 'خبرة 3 سنوات، شهادة معتمدة',
         salary_text: '850,000 دينار', working_hours: '8ص - 6م',
         employer_id: EMPLOYER_8, employer_name: 'معرض النصر للسيارات', employer_phone: '07708889900',
@@ -258,7 +260,7 @@ export function seedDemoData(): InternalData {
         created_by: MANAGER_ID, created_at: daysAgo(9), updated_at: daysAgo(4),
       },
       {
-        id: JOB_11, job_code: 'JOB-1011', title: 'عامل تحميل بمخزن', category: 'لوجستي',
+        id: JOB_11, job_code: 'P7R2N9K4H', title: 'عامل تحميل بمخزن', category: 'لوجستي',
         description: 'تحميل وتفريغ وترتيب بضائع المخزن.', requirements: 'لياقة بدنية، دوام مرن',
         salary_text: '450,000 دينار', working_hours: '8ص - 6م',
         employer_id: EMPLOYER_5, employer_name: 'شركة الأفق للشحن واللوجستي', employer_phone: '07713334455',
@@ -269,7 +271,7 @@ export function seedDemoData(): InternalData {
         created_by: SARA_ID, created_at: daysAgo(22), updated_at: daysAgo(7),
       },
       {
-        id: JOB_12, job_code: 'JOB-1012', title: 'كاشير مطعم مشاوي', category: 'ضيافة',
+        id: JOB_12, job_code: 'G3W8Q5X2M', title: 'كاشير مطعم مشاوي', category: 'ضيافة',
         description: 'استلام الدفعات وإصدار الفواتير للزبائن.', requirements: 'خبرة كاشير، دقة بالأرقام',
         salary_text: '500,000 دينار', working_hours: '4م - 12ص',
         employer_id: EMPLOYER_7, employer_name: 'مطعم كبابجي الحاتي', employer_phone: '07807771122',
@@ -282,28 +284,28 @@ export function seedDemoData(): InternalData {
     ],
     forms: [
       {
-        id: FORM_1, form_code: `FRM-${year}-0001`, applicant_name: 'محمد علي حسن', phone: '07704445566', phone2: '07801110022',
+        id: FORM_1, form_code: `N8Z3K6P4R`, applicant_name: 'محمد علي حسن', phone: '07704445566', phone2: '07801110022',
         email: 'mohammed@example.com', gender: 'ذكر', age: 24, education: 'سادس إعدادي',
         experience: 'سنتين مبيعات', skills: 'تعامل مع الزبائن، POS', address_text: 'المنصور - حي الجامعة', area: 'بغداد - المنصور',
         package_type: '5 فرص', allowed_opportunities: 5, used_opportunities: 3, remaining_opportunities: 2,
-        assigned_employee_id: EMPLOYEE_ID, assigned_employee_name: 'أحمد الموظف', promoter_name: 'حيدر المياحي', created_by_name: 'أحمد الموظف', created_by: EMPLOYEE_ID, photo_url: PHOTO_SVG, status: 'قيد المتابعة',
+        assigned_employee_id: EMPLOYEE_ID, assigned_employee_name: 'أحمد الموظف', promoter_name: 'حيدر المياحي', promoter_id: PROMOTER_1, created_by_name: 'أحمد الموظف', created_by: EMPLOYEE_ID, photo_url: PHOTO_SVG, status: 'قيد المتابعة',
         notes: 'يفضل وظائف المبيعات القريبة من سكنه.',
         attachments: [{ name: 'هوية محمد علي.jpg', url: DOC_SVG, kind: 'image' }, { name: 'cv-mohammed.pdf', url: DOC_SVG, kind: 'pdf' }],
         archived_at: null, form_price: 10000,
         created_at: daysAgoMonth(9), updated_at: daysAgo(3),
       },
       {
-        id: FORM_2, form_code: `FRM-${year}-0002`, applicant_name: 'زينب كريم محمد', phone: '07807778899', phone2: '',
+        id: FORM_2, form_code: `V2B7X9M3Q`, applicant_name: 'زينب كريم محمد', phone: '07807778899', phone2: '',
         email: '', gender: 'أنثى', age: 22, education: 'معهد فني', experience: 'سنة كاشير',
         skills: 'حاسوب، محاسبة أساسية', address_text: 'الكرادة - شارع فلسطين', area: 'بغداد - الكرادة',
         package_type: 'فرصتان', allowed_opportunities: 2, used_opportunities: 2, remaining_opportunities: 0,
-        assigned_employee_id: EMPLOYEE_ID, assigned_employee_name: 'أحمد الموظف', promoter_name: 'حيدر المياحي', created_by_name: 'أحمد الموظف', created_by: EMPLOYEE_ID, photo_url: '', status: 'قيد المتابعة',
+        assigned_employee_id: EMPLOYEE_ID, assigned_employee_name: 'أحمد الموظف', promoter_name: 'حيدر المياحي', promoter_id: PROMOTER_1, created_by_name: 'أحمد الموظف', created_by: EMPLOYEE_ID, photo_url: '', status: 'قيد المتابعة',
         notes: 'استنفدت الفرصتين — أي إسناد جديد يحتاج تجاوز المدير مع سبب.',
         attachments: [], archived_at: null, form_price: 10000,
         created_at: daysAgoMonth(32), updated_at: daysAgo(5),
       },
       {
-        id: FORM_3, form_code: `FRM-${year}-0003`, applicant_name: 'يوسف عمر خالد', phone: '07503332211', phone2: '07705556677',
+        id: FORM_3, form_code: `F6H4T8K2W`, applicant_name: 'يوسف عمر خالد', phone: '07503332211', phone2: '07705556677',
         email: 'youssef@example.com', gender: 'ذكر', age: 27, education: 'بكالوريوس حاسبات', experience: '3 سنوات صيانة',
         skills: 'صيانة هواتف، سوفت وير', address_text: 'عينكاوا', area: 'أربيل - عينكاوا',
         package_type: 'فرصتان', allowed_opportunities: 2, used_opportunities: 0, remaining_opportunities: 2,
@@ -313,7 +315,7 @@ export function seedDemoData(): InternalData {
         created_at: daysAgo(12), updated_at: daysAgo(12),
       },
       {
-        id: FORM_4, form_code: `FRM-${year}-0004`, applicant_name: 'علي حسين جواد', phone: '07716667788', phone2: '',
+        id: FORM_4, form_code: `S9Q3D5N7Z`, applicant_name: 'علي حسين جواد', phone: '07716667788', phone2: '',
         email: '', gender: 'ذكر', age: 20, education: '', experience: '',
         skills: '', address_text: 'مدينة الصدر - قطاع 12', area: 'بغداد - مدينة الصدر',
         package_type: 'فرصتان', allowed_opportunities: 2, used_opportunities: 0, remaining_opportunities: 2,
@@ -323,18 +325,18 @@ export function seedDemoData(): InternalData {
         created_at: at(0, 9, 5), updated_at: at(0, 9, 5),
       },
       {
-        id: FORM_5, form_code: `FRM-${year}-0005`, applicant_name: 'فاطمة الزهراء علي', phone: '07802221133', phone2: '07704443322',
+        id: FORM_5, form_code: `X4M2B8K6P`, applicant_name: 'فاطمة الزهراء علي', phone: '07802221133', phone2: '07704443322',
         email: 'fatima@example.com', gender: 'أنثى', age: 23, education: 'معهد إدارة', experience: 'سنة استقبال عيادات',
         skills: 'حاسوب، واتساب أعمال، حجوزات', address_text: 'الحلة - شارع 40', area: 'الحلة',
         package_type: 'فرصتان', allowed_opportunities: 2, used_opportunities: 2, remaining_opportunities: 0,
-        assigned_employee_id: SARA_ID, assigned_employee_name: 'سارة العبيدي', promoter_name: 'أم نور', created_by_name: 'سارة العبيدي', created_by: SARA_ID, photo_url: PHOTO_SVG, status: 'قيد المتابعة',
+        assigned_employee_id: SARA_ID, assigned_employee_name: 'سارة العبيدي', promoter_name: 'أم نور', promoter_id: PROMOTER_2, created_by_name: 'سارة العبيدي', created_by: SARA_ID, photo_url: PHOTO_SVG, status: 'قيد المتابعة',
         notes: 'ملف مكتمل تجريبي: صورة ومستمسكات وكل الحقول.',
         attachments: [{ name: 'هوية فاطمة.jpg', url: DOC_SVG, kind: 'image' }],
         archived_at: null, form_price: 10000,
         created_at: daysAgo(1), updated_at: daysAgo(0),
       },
       {
-        id: FORM_6, form_code: `FRM-${year}-0006`, applicant_name: 'حسن محمد رضا', phone: '07703334455', phone2: '',
+        id: FORM_6, form_code: `J7T5R3H9V`, applicant_name: 'حسن محمد رضا', phone: '07703334455', phone2: '',
         email: '', gender: 'ذكر', age: 29, education: 'بكالوريوس محاسبة', experience: '4 سنوات محاسبة شركات',
         skills: 'قيود محاسبية، Excel', address_text: 'أربيل - حي الجامعة', area: 'أربيل',
         package_type: 'فرصتان', allowed_opportunities: 2, used_opportunities: 1, remaining_opportunities: 1,
@@ -345,7 +347,7 @@ export function seedDemoData(): InternalData {
         created_at: daysAgo(24), updated_at: daysAgo(18),
       },
       {
-        id: FORM_7, form_code: `FRM-${year}-0007`, applicant_name: 'مريم سامي عبد', phone: '07507778899', phone2: '07805554433',
+        id: FORM_7, form_code: `C9P6N2W4X`, applicant_name: 'مريم سامي عبد', phone: '07507778899', phone2: '07805554433',
         email: 'maryam@example.com', gender: 'أنثى', age: 25, education: 'دبلوم تمريض', experience: 'سنتين جناح داخلي',
         skills: 'رعاية مرضى، قياس علامات حيوية', address_text: 'كربلاء - حي الحسين', area: 'كربلاء',
         package_type: 'فرصتان', allowed_opportunities: 2, used_opportunities: 1, remaining_opportunities: 1,
@@ -356,7 +358,7 @@ export function seedDemoData(): InternalData {
         created_at: daysAgo(6), updated_at: daysAgo(2),
       },
       {
-        id: FORM_8, form_code: `FRM-${year}-0008`, applicant_name: 'عمر فاروق ثابت', phone: '07709990011', phone2: '',
+        id: FORM_8, form_code: `U3K8Z5M7B`, applicant_name: 'عمر فاروق ثابت', phone: '07709990011', phone2: '',
         email: '', gender: 'ذكر', age: 31, education: 'متوسطة', experience: 'تحميل ومخازن',
         skills: 'رافعة شوكية', address_text: 'بغداد - الشعب', area: 'بغداد - الشعب',
         package_type: 'فرصتان', allowed_opportunities: 2, used_opportunities: 0, remaining_opportunities: 2,
@@ -366,22 +368,22 @@ export function seedDemoData(): InternalData {
         created_at: daysAgo(30), updated_at: daysAgo(3),
       },
       {
-        id: FORM_9, form_code: `FRM-${year}-0009`, applicant_name: 'ليث كريم ناصر', phone: '07806667788', phone2: '',
+        id: FORM_9, form_code: `Y5D2K9F4N`, applicant_name: 'ليث كريم ناصر', phone: '07806667788', phone2: '',
         email: '', gender: 'ذكر', age: 26, education: 'إعدادية', experience: 'سنة توصيل طلبات',
         skills: 'قيادة دراجة، معرفة بمناطق بغداد', address_text: 'بغداد - الدورة', area: 'بغداد - الدورة',
         package_type: 'فرصتان', allowed_opportunities: 2, used_opportunities: 1, remaining_opportunities: 1,
-        assigned_employee_id: KHALID_ID, assigned_employee_name: 'خالد الجبوري', promoter_name: 'حيدر المياحي', created_by_name: 'خالد الجبوري', created_by: KHALID_ID, photo_url: '', status: 'قيد المتابعة',
+        assigned_employee_id: KHALID_ID, assigned_employee_name: 'خالد الجبوري', promoter_name: 'حيدر المياحي', promoter_id: PROMOTER_1, created_by_name: 'خالد الجبوري', created_by: KHALID_ID, photo_url: '', status: 'قيد المتابعة',
         notes: 'أُسندت له فرصة سائق توصيل قبل 20 يوماً ولم تُتابع.',
         attachments: [], archived_at: null, form_price: 10000,
         created_at: daysAgo(21), updated_at: daysAgo(20),
       },
       {
-        id: FORM_10, form_code: `FRM-${year}-0010`, applicant_name: 'هدى باسم جواد', phone: '07501112233', phone2: '',
+        id: FORM_10, form_code: `E8R4X6T3M`, applicant_name: 'هدى باسم جواد', phone: '07501112233', phone2: '',
         email: '', gender: 'أنثى', age: 21, education: 'سادس إعدادي', experience: '',
         skills: 'خياطة نسائية', address_text: 'بغداد - الأمين', area: 'بغداد - الأمين',
         package_type: 'فرصتان', allowed_opportunities: 2, used_opportunities: 0, remaining_opportunities: 2,
         assigned_employee_id: EMPLOYEE_ID, assigned_employee_name: 'أحمد الموظف', promoter_name: '', created_by_name: 'أحمد الموظف', created_by: EMPLOYEE_ID, photo_url: '', status: 'جديدة',
-        notes: 'جديدة اليوم — مرشحة لفرصة الخياطة JOB-1008.',
+        notes: 'جديدة اليوم — مرشحة لفرصة الخياطة Z8F4P3H6N.',
         attachments: [], archived_at: null, form_price: 10000,
         created_at: at(0, 8, 40), updated_at: at(0, 8, 40),
       },
@@ -511,22 +513,22 @@ export function seedDemoData(): InternalData {
       {
         id: 'demo-audit-00000000-0000-0000-0000-000000000001', actor_id: MANAGER_ID, actor_name: 'مدير النظام',
         actor_role: 'manager', action: 'create_job', entity_type: 'internal_jobs', entity_id: JOB_1,
-        entity_label: 'JOB-1001 — بائع ملابس رجالي', details: {}, reason: '', created_at: daysAgo(30),
+        entity_label: 'K7X2P9QMA — بائع ملابس رجالي', details: {}, reason: '', created_at: daysAgo(30),
       },
       {
         id: 'demo-audit-00000000-0000-0000-0000-000000000002', actor_id: SARA_ID, actor_name: 'سارة العبيدي',
         actor_role: 'employee', action: 'create_form', entity_type: 'internal_forms', entity_id: FORM_4,
-        entity_label: `FRM-${year}-0004 — علي حسين جواد`, details: {}, reason: '', created_at: at(0, 9, 5),
+        entity_label: `S9Q3D5N7Z — علي حسين جواد`, details: {}, reason: '', created_at: at(0, 9, 5),
       },
       {
         id: 'demo-audit-00000000-0000-0000-0000-000000000003', actor_id: EMPLOYEE_ID, actor_name: 'أحمد الموظف',
         actor_role: 'employee', action: 'create_payment', entity_type: 'internal_payments', entity_id: 'demo-pay-00000000-0000-0000-0000-000000000003',
-        entity_label: `FRM-${year}-0001 — محمد علي حسن`, details: {}, reason: 'دفعة كاملة 10,000 د.ع — إيصال #1003', created_at: daysAgo(2),
+        entity_label: `N8Z3K6P4R — محمد علي حسن`, details: {}, reason: 'دفعة كاملة 10,000 د.ع — إيصال #1003', created_at: daysAgo(2),
       },
       {
         id: 'demo-audit-00000000-0000-0000-0000-000000000004', actor_id: MANAGER_ID, actor_name: 'مدير النظام',
         actor_role: 'manager', action: 'quota_override', entity_type: 'internal_form_opportunities', entity_id: 'demo-opp-00000000-0000-0000-0000-000000000010',
-        entity_label: `FRM-${year}-0002 — زينب كريم محمد`, details: {}, reason: 'صاحب العمل طلب مرشحة احتياطية بشكل عاجل لمعرض نهاية الأسبوع.', created_at: daysAgo(4),
+        entity_label: `V2B7X9M3Q — زينب كريم محمد`, details: {}, reason: 'صاحب العمل طلب مرشحة احتياطية بشكل عاجل لمعرض نهاية الأسبوع.', created_at: daysAgo(4),
       },
       {
         id: 'demo-audit-00000000-0000-0000-0000-000000000005', actor_id: MANAGER_ID, actor_name: 'مدير النظام',
@@ -536,7 +538,7 @@ export function seedDemoData(): InternalData {
       {
         id: 'demo-audit-00000000-0000-0000-0000-000000000006', actor_id: MANAGER_ID, actor_name: 'مدير النظام',
         actor_role: 'manager', action: 'delete_form', entity_type: 'internal_forms', entity_id: 'demo-form-deleted-0001',
-        entity_label: `FRM-${year}-0099 — استمارة تجريبية مكررة`, details: {}, reason: 'حذف استمارة مكررة بنفس الرقم بعد التحقق.', created_at: daysAgo(9),
+        entity_label: `G9K3B8X2N — استمارة تجريبية مكررة`, details: {}, reason: 'حذف استمارة مكررة بنفس الرقم بعد التحقق.', created_at: daysAgo(9),
       },
       {
         id: 'demo-audit-00000000-0000-0000-0000-000000000007', actor_id: MANAGER_ID, actor_name: 'مدير النظام',
@@ -566,7 +568,7 @@ export function seedDemoData(): InternalData {
       {
         id: 'demo-audit-00000000-0000-0000-0000-000000000012', actor_id: KHALID_ID, actor_name: 'خالد الجبوري',
         actor_role: 'employee', action: 'assign_opportunity', entity_type: 'internal_form_opportunities', entity_id: 'demo-opp-00000000-0000-0000-0000-000000000008',
-        entity_label: `FRM-${year}-0009 — ليث كريم ناصر ← JOB-1004`, details: {}, reason: 'آخر إجراء موثق لخالد قبل 20 يوماً.', created_at: daysAgo(20),
+        entity_label: `Y5D2K9F4N — ليث كريم ناصر ← M6T3Y7BQN`, details: {}, reason: 'آخر إجراء موثق لخالد قبل 20 يوماً.', created_at: daysAgo(20),
       },
     ],
     cashboxes: [
@@ -597,6 +599,17 @@ export function seedDemoData(): InternalData {
     ],
     transfers: [
       { id: 'demo-transfer-0001', from_box_id: BOX_CASH, to_box_id: BOX_ZAIN, amount: 30000, transferred_at: daysAgo(3), transferred_by_name: 'مدير النظام', notes: 'تغطية مصاريف الأسبوع.', created_at: daysAgo(3), updated_at: daysAgo(3) },
+    ],
+    promoters: [
+      { id: PROMOTER_1, code: 'H4M8K2P9X', name: 'حيدر المياحي', phone: '07701112233', phone2: '', notes: 'يجيب استمارات مبيعات وتوصيل من منطقته.', commission_type: 'fixed', commission_value: 2000, is_active: true, created_by: MANAGER_ID, created_at: daysAgo(45), updated_at: daysAgo(10) },
+      { id: PROMOTER_2, code: 'N7Q3W5Z2K', name: 'أم نور', phone: '07805556677', phone2: '', notes: '', commission_type: 'percent', commission_value: 30, is_active: true, created_by: MANAGER_ID, created_at: daysAgo(30), updated_at: daysAgo(1) },
+    ],
+    promoterLedger: [
+      { id: 'demo-pledger-00000000-0000-0000-0000-000000000001', promoter_id: PROMOTER_1, kind: 'commission', amount: 2000, form_id: FORM_1, cashbox_id: null, method: '', notes: 'عمولة استمارة تلقائية', created_by_name: 'أحمد الموظف', created_at: daysAgo(9), updated_at: daysAgo(9) },
+      { id: 'demo-pledger-00000000-0000-0000-0000-000000000002', promoter_id: PROMOTER_1, kind: 'commission', amount: 2000, form_id: FORM_2, cashbox_id: null, method: '', notes: 'عمولة استمارة تلقائية', created_by_name: 'أحمد الموظف', created_at: daysAgo(32), updated_at: daysAgo(32) },
+      { id: 'demo-pledger-00000000-0000-0000-0000-000000000003', promoter_id: PROMOTER_1, kind: 'commission', amount: 2000, form_id: FORM_9, cashbox_id: null, method: '', notes: 'عمولة استمارة تلقائية', created_by_name: 'خالد الجبوري', created_at: daysAgo(21), updated_at: daysAgo(21) },
+      { id: 'demo-pledger-00000000-0000-0000-0000-000000000004', promoter_id: PROMOTER_1, kind: 'payout', amount: -2000, form_id: null, cashbox_id: BOX_CASH, method: 'نقد', notes: 'صرف مستحقات عند الحضور للمكتب.', created_by_name: 'مدير النظام', created_at: daysAgo(5), updated_at: daysAgo(5) },
+      { id: 'demo-pledger-00000000-0000-0000-0000-000000000005', promoter_id: PROMOTER_2, kind: 'commission', amount: 3000, form_id: FORM_5, cashbox_id: null, method: '', notes: 'عمولة استمارة تلقائية (30%)', created_by_name: 'سارة العبيدي', created_at: daysAgo(1), updated_at: daysAgo(1) },
     ],
     settings: { default_form_price: 10000 },
   };

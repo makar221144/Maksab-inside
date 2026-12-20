@@ -7,6 +7,7 @@ import type { QrPayload } from './QrModal';
 import { AlertIcon, CameraIcon, CheckIcon, FileTextIcon, PencilIcon, PhoneIcon } from './icons';
 import { CameraModal, MAX_PHOTO_BYTES, compressImageFile, photoErrorMessage } from './CameraCapture';
 import { formBalance } from './Accounts';
+import { syncFormCommission } from '../lib/promoters';
 
 type Api = ReturnType<typeof useInternalData>;
 
@@ -16,7 +17,7 @@ const blank = (code: string, profile: Profile): FormRecord => ({
   allowed_opportunities: 2, used_opportunities: 0, remaining_opportunities: 2,
   assigned_employee_id: profile.id.startsWith('demo-') ? null : profile.id,
   assigned_employee_name: profile.full_name || profile.email, status: 'جديدة', notes: '',
-  promoter_name: '', created_by_name: profile.full_name || profile.email, photo_url: '',
+  promoter_name: '', promoter_id: null, created_by_name: profile.full_name || profile.email, photo_url: '',
   created_by: profile.id.startsWith('demo-') ? null : profile.id,
   created_at: nowIso(), updated_at: nowIso(),
   attachments: [], archived_at: null, form_price: 0,
@@ -213,6 +214,12 @@ export function FormsView({ api, profile, openQr, printForm, onRegisterPayment, 
       if (dup && !window.confirm(`تنبيه: رقم الهاتف مستخدم في استمارة سابقة (${dup.form_code} — ${dup.applicant_name}).\nهل تريد المتابعة وحفظ هذه الاستمارة؟`)) return;
     }
     api.saveForm(normalized, profile, isNew);
+    // Promoter wallet: credit/reverse the form commission automatically.
+    for (const e of syncFormCommission(data, normalized, profile)) {
+      api.upsertLocal('promoterLedger', e, 'internal_promoter_ledger');
+      api.writeAudit(profile, e.kind === 'commission' ? 'promoter_commission' : 'promoter_adjustment', 'internal_promoter_ledger', e.id,
+        `${data.promoters.find((pr2) => pr2.id === e.promoter_id)?.name ?? 'مروج'} — ${normalized.form_code}`, normalized.applicant_name);
+    }
     if (isNew && pickJobId) {
       const job = data.jobs.find((j) => j.id === pickJobId);
       const remainingNow = normalized.allowed_opportunities - normalized.used_opportunities;
@@ -262,7 +269,7 @@ export function FormsView({ api, profile, openQr, printForm, onRegisterPayment, 
         activeCount={advancedActive}
         search={(
           <Field label="بحث (كود / اسم / هاتف)">
-            <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="FRM-2026-0001 أو اسم المتقدم..." />
+            <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="كود الاستمارة (9 خانات) أو اسم المتقدم..." />
           </Field>
         )}
       >
@@ -532,8 +539,25 @@ export function FormsView({ api, profile, openQr, printForm, onRegisterPayment, 
                   {data.profiles.map((p) => <option key={p.id} value={p.id}>{p.full_name || p.email}</option>)}
                 </select>
               </Field>
-              <Field label="اسم المروّج">
-                <input value={editing.promoter_name} onChange={(e) => setEditing({ ...editing, promoter_name: e.target.value })} placeholder="من دلّ المتقدم على الاستمارة" />
+              <Field label="المروّج" hint="اختر مروجاً مسجلاً لتُضاف عمولته لمحفظته تلقائياً عند الحفظ">
+                <select value={editing.promoter_id ?? ''} onChange={(e) => {
+                  const pr = data.promoters.find((x) => x.id === e.target.value);
+                  setEditing({ ...editing, promoter_id: pr?.id ?? null, promoter_name: pr ? pr.name : editing.promoter_name });
+                }}>
+                  <option value="">— بدون ربط بمروج مسجل —</option>
+                  {data.promoters.filter((pr) => pr.is_active || pr.id === editing.promoter_id).map((pr) => (
+                    <option key={pr.id} value={pr.id}>{pr.code} — {pr.name}</option>
+                  ))}
+                </select>
+                <input
+                  value={editing.promoter_name} style={{ marginTop: 6 }}
+                  onChange={(e) => {
+                    const nm = e.target.value;
+                    const pr = data.promoters.find((x) => x.name === nm);
+                    setEditing({ ...editing, promoter_name: nm, promoter_id: pr?.id ?? null });
+                  }}
+                  placeholder="أو اكتب اسم المروّج يدوياً"
+                />
               </Field>
               <Field label="المجهّز (منشئ الاستمارة)">
                 <input value={editing.created_by_name || profile.full_name || profile.email} disabled />
@@ -707,7 +731,7 @@ function FormDetail({ api, profile, form, onClose, onAssign, onPay, onPrint, onQ
         <dt>المهارات</dt><dd>{form.skills || '—'}</dd>
         <dt>المسؤول</dt><dd>{form.assigned_employee_name || '—'}</dd>
         <dt>المجهّز</dt><dd>{creator}</dd>
-        <dt>المروّج</dt><dd>{form.promoter_name || '—'}</dd>
+        <dt>المروّج</dt><dd>{form.promoter_name || '—'}{form.promoter_id ? ` (${data.promoters.find((pr) => pr.id === form.promoter_id)?.code ?? ''})` : ''}</dd>
         <dt>أنشئت</dt><dd>{fmtDate(form.created_at)}</dd>
         <dt>ملاحظات</dt><dd>{form.notes || '—'}</dd>
         {fb.price > 0 && (<>

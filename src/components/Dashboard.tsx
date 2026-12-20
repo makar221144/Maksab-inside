@@ -10,6 +10,7 @@ import {
 } from './icons';
 import { buildTodayTasks } from '../lib/tasks';
 import { employerTotals, formBalance } from './Accounts';
+import { promoterBalance } from '../lib/promoters';
 
 type Api = ReturnType<typeof useInternalData>;
 
@@ -134,6 +135,7 @@ export function Dashboard({ api, profile, go, onWhatsAppCall, openQrJob, openQrF
 
   const monthIn = data.payments.filter((x) => isThisMonth(x.paid_at)).reduce((a, x) => a + Number(x.amount || 0), 0);
   const monthOut = data.expenses.filter((x) => isThisMonth(x.spent_at)).reduce((a, x) => a + Number(x.amount || 0), 0);
+  const promotersDue = data.promoters.reduce((a, pr) => { const b = promoterBalance(pr.id, data.promoterLedger); return a + (b > 0 ? b : 0); }, 0);
   const topDebts = data.employers
     .map((e) => ({ e, remaining: employerTotals(e.id, data.charges, data.payments).remaining }))
     .filter((x) => x.remaining > 0)
@@ -473,6 +475,7 @@ export function Dashboard({ api, profile, go, onWhatsAppCall, openQrJob, openQrF
           <div className="log-stat-cell"><span className="dc-lbl">تحصيلات الشهر</span><strong className="acc-amount-in">{fmtMoney(monthIn)}</strong></div>
           <div className="log-stat-cell"><span className="dc-lbl">مصروفات الشهر</span><strong className="acc-amount-out">{fmtMoney(monthOut)}</strong></div>
           <div className="log-stat-cell"><span className="dc-lbl">الصافي</span><strong className={monthIn - monthOut >= 0 ? 'acc-amount-in' : 'acc-amount-out'}>{fmtMoney(monthIn - monthOut)}</strong></div>
+          <div className="log-stat-cell"><span className="dc-lbl">مستحقات مروجين معلقة</span><strong className="acc-amount-out">{fmtMoney(promotersDue)}</strong></div>
         </div>
         <div className="grid-2">
           <div>

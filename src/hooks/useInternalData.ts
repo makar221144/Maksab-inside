@@ -9,7 +9,7 @@ import { emptyData } from '../lib/types';
 import { callsThisMonthFor, monthKey, nowIso, uid } from '../lib/utils';
 
 export type SyncState = 'synced' | 'offline' | 'syncing' | 'demo';
-type ArrayDataKey = 'profiles' | 'employers' | 'jobs' | 'forms' | 'opportunities' | 'callLogs' | 'auditLogs' | 'payments' | 'charges' | 'expenses' | 'cashboxes' | 'transfers';
+type ArrayDataKey = 'profiles' | 'employers' | 'jobs' | 'forms' | 'opportunities' | 'callLogs' | 'auditLogs' | 'payments' | 'charges' | 'expenses' | 'cashboxes' | 'transfers' | 'promoters' | 'promoterLedger';
 const CACHE_VERSION_KEY = 'maksab.internal.cacheVersion';
 const CACHE_VERSION = '1';
 
@@ -26,6 +26,8 @@ const TABLES: { key: keyof InternalData; table: SyncOp['table'] }[] = [
   { key: 'expenses', table: 'internal_expenses' },
   { key: 'cashboxes', table: 'internal_cashboxes' },
   { key: 'transfers', table: 'internal_box_transfers' },
+  { key: 'promoters', table: 'internal_promoters' },
+  { key: 'promoterLedger', table: 'internal_promoter_ledger' },
 ];
 
 function syncErrorInfo(e: unknown): { msg: string; code: string } {
@@ -514,6 +516,8 @@ function mergeRemoteWithPending(remote: InternalData, local: InternalData, queue
     expenses: merge(remote.expenses, local.expenses, 'internal_expenses'),
     cashboxes: merge(remote.cashboxes, local.cashboxes, 'internal_cashboxes'),
     transfers: merge(remote.transfers, local.transfers, 'internal_box_transfers'),
+    promoters: merge(remote.promoters, local.promoters, 'internal_promoters'),
+    promoterLedger: merge(remote.promoterLedger, local.promoterLedger, 'internal_promoter_ledger'),
     settings: { ...remote.settings, ...local.settings },
   };
 }

@@ -116,23 +116,30 @@ export function downloadCsv(filename: string, rows: Record<string, string | numb
   URL.revokeObjectURL(url);
 }
 
+/** Random 9-character code: letters+digits, confusing chars (0/O/1/I) excluded. */
+const CODE_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+
+export function randomCode(taken: Set<string>): string {
+  const buf = new Uint8Array(9);
+  let code = '';
+  do {
+    code = '';
+    if (typeof crypto !== 'undefined' && typeof crypto.getRandomValues === 'function') {
+      crypto.getRandomValues(buf);
+    } else {
+      for (let i = 0; i < buf.length; i++) buf[i] = Math.floor(Math.random() * 256);
+    }
+    for (let i = 0; i < buf.length; i++) code += CODE_ALPHABET[buf[i] % CODE_ALPHABET.length];
+  } while (taken.has(code));
+  return code;
+}
+
 export function nextFormCode(existing: { form_code: string }[]): string {
-  const year = new Date().getFullYear();
-  const prefix = `FRM-${year}-`;
-  const max = existing.reduce((acc, f) => {
-    if (!f.form_code?.startsWith(prefix)) return acc;
-    const n = parseInt(f.form_code.slice(prefix.length), 10);
-    return Number.isFinite(n) ? Math.max(acc, n) : acc;
-  }, 0);
-  return `${prefix}${String(max + 1).padStart(4, '0')}`;
+  return randomCode(new Set(existing.map((f) => f.form_code)));
 }
 
 export function nextJobCode(existing: { job_code: string }[]): string {
-  const max = existing.reduce((acc, j) => {
-    const m = /^JOB-(\d+)$/.exec(j.job_code ?? '');
-    return m ? Math.max(acc, parseInt(m[1], 10)) : acc;
-  }, 1000);
-  return `JOB-${max + 1}`;
+  return randomCode(new Set(existing.map((j) => j.job_code)));
 }
 
 /** Accurate counter: number of calls for an employer (or job) in the current calendar month. */

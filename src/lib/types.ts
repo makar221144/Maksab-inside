@@ -97,6 +97,7 @@ export interface FormRecord {
   status: FormStatus;
   notes: string;
   promoter_name: string;
+  promoter_id?: string | null;
   created_by_name: string;
   photo_url: string;
   attachments?: FormAttachment[];
@@ -251,6 +252,40 @@ export interface BoxTransfer {
 
 export type SettingsMap = Record<string, unknown>;
 
+export type PromoterCommissionType = 'fixed' | 'percent';
+
+export interface Promoter {
+  id: string;
+  code: string;
+  name: string;
+  phone: string;
+  phone2: string;
+  notes: string;
+  commission_type: PromoterCommissionType;
+  commission_value: number;
+  is_active: boolean;
+  created_by?: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export type PromoterLedgerKind = 'commission' | 'payout' | 'adjustment';
+
+export interface PromoterLedgerEntry {
+  id: string;
+  promoter_id: string;
+  kind: PromoterLedgerKind;
+  /** Signed: positive = credit (commission), negative = payout/debit. */
+  amount: number;
+  form_id?: string | null;
+  cashbox_id?: string | null;
+  method: string;
+  notes: string;
+  created_by_name: string;
+  created_at: string;
+  updated_at: string;
+}
+
 export interface InternalData {
   profiles: Profile[];
   employers: Employer[];
@@ -264,6 +299,8 @@ export interface InternalData {
   expenses: ExpenseRecord[];
   cashboxes: Cashbox[];
   transfers: BoxTransfer[];
+  promoters: Promoter[];
+  promoterLedger: PromoterLedgerEntry[];
   settings: SettingsMap;
 }
 
@@ -280,6 +317,8 @@ export const emptyData = (): InternalData => ({
   expenses: [],
   cashboxes: [],
   transfers: [],
+  promoters: [],
+  promoterLedger: [],
   settings: {},
 });
 
@@ -299,6 +338,8 @@ export interface SyncOp {
     | 'internal_expenses'
     | 'internal_cashboxes'
     | 'internal_box_transfers'
+    | 'internal_promoters'
+    | 'internal_promoter_ledger'
     | 'internal_app_settings';
   kind: 'upsert' | 'delete';
   payload: Record<string, unknown>;
