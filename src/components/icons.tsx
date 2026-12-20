@@ -431,3 +431,12 @@ export function CheckCircleIcon(props: IconProps) {
     </Base>
   );
 }
+
+export function TrendingUpIcon(props: IconProps) {
+  return (
+    <Base {...props}>
+      <path d="M3 17l6-6 4 4 7-8" />
+      <path d="M15 7h5v5" />
+    </Base>
+  );
+}
