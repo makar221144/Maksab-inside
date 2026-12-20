@@ -414,3 +414,20 @@ export function PinIcon(props: IconProps) {
     </Base>
   );
 }
+
+export function ChevronLeftIcon(props: IconProps) {
+  return (
+    <Base {...props}>
+      <path d="M14.5 5L8 12l6.5 7" />
+    </Base>
+  );
+}
+
+export function CheckCircleIcon(props: IconProps) {
+  return (
+    <Base {...props}>
+      <circle cx="12" cy="12" r="8.5" />
+      <path d="m8.8 12.3 2.2 2.2 4.2-4.4" />
+    </Base>
+  );
+}
