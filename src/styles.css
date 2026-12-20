@@ -1580,3 +1580,67 @@ tbody tr:hover { background: color-mix(in srgb, var(--blue) 6%, transparent); }
 .portal-stat { border-radius: 14px; }
 
 @media print { body { background: #fff; } }
+
+/* ==========================================================================
+   Calm & order pass — organized numbers, restful colors
+   One digit rhythm (tabular figures) + a quieter, semantic palette:
+   lapis primary, gold accent, soft semantic tints only. No saturated blocks.
+   ========================================================================== */
+/* Numbers: tabular figures everywhere so amounts/counts align in calm columns */
+body { font-variant-numeric: tabular-nums; }
+td, .mono, .badge, .stat-card .num, .pd-kpi-num, .pd-donut-v, .pd-pill, .pd-count,
+.acc-amount-in, .acc-amount-out, .dc-val, .log-stat-cell, .portal-stat strong,
+.portal-balance .pb-v, .pd-spark-cap b { font-variant-numeric: tabular-nums; }
+/* Codes: quieter ink, lighter weight — same letters, less visual shout */
+.mono { color: var(--heading); font-weight: 600; letter-spacing: .2px; }
+
+/* Softer elevation (less glare, print remains clean via earlier print rule) */
+:root {
+  --shadow-card: 0 1px 2px rgba(9,17,38,.04), 0 8px 24px rgba(9,17,38,.06);
+  --shadow-sm: 0 2px 10px rgba(9,17,38,.06);
+  --shadow-pop: 0 20px 48px rgba(6,13,31,.22);
+}
+body {
+  background:
+    radial-gradient(900px 480px at 88% -10%, rgba(200,162,74,.06), transparent 60%),
+    radial-gradient(900px 520px at -12% -4%, rgba(30,64,175,.05), transparent 60%),
+    var(--bg);
+}
+
+/* Primary buttons: deeper, calmer blue (less glare than the bright stop) */
+.btn-primary { background: linear-gradient(135deg, #1B3A8F, #2B5FCE); box-shadow: 0 6px 16px rgba(30,64,175,.24); }
+.btn-primary:hover { background: linear-gradient(135deg, #1E40AF, #2B5FCE); box-shadow: 0 10px 22px rgba(30,64,175,.30); }
+
+/* Icon tiles: soft semantic tints instead of saturated gradient blocks */
+.pd-tile.blue { background: var(--blue-bg); color: var(--blue); box-shadow: none; }
+.pd-tile.amber { background: var(--amber-bg); color: var(--amber); box-shadow: none; }
+.pd-tile.rose { background: var(--red-bg); color: var(--red); box-shadow: none; }
+.pd-tile.violet { background: var(--violet-bg); color: var(--violet); box-shadow: none; }
+.pd-kpi:hover .pd-tile { transform: scale(1.05); }
+.stat-gold .stat-ico { background: var(--amber-bg); color: var(--amber); }
+.stat-blue .stat-ico { background: var(--blue-bg); color: var(--blue); }
+.stat-green .stat-ico { background: var(--green-bg); color: var(--green); }
+.stat-red .stat-ico { background: var(--red-bg); color: var(--red); }
+.stat-amber .stat-ico { background: var(--amber-bg); color: var(--amber); }
+.stat-violet .stat-ico { background: var(--violet-bg); color: var(--violet); }
+[data-theme='dark'] .stat-gold .stat-ico { color: var(--gold-2); }
+.stat-card::before, .pd-kpi::before { height: 3px; }
+
+/* Hero + login glows: same identity, lower intensity */
+.pd-hero { background:
+  radial-gradient(440px 230px at 88% -30%, rgba(227,196,121,.22), transparent 62%),
+  radial-gradient(540px 310px at 6% 125%, rgba(59,130,246,.24), transparent 62%),
+  linear-gradient(120deg, var(--lapis-2), var(--lapis) 55%, var(--lapis-3)); }
+.login-wrap {
+  background:
+    radial-gradient(620px 340px at 85% -10%, rgba(227,196,121,.18), transparent 62%),
+    radial-gradient(720px 420px at 8% 115%, rgba(59,130,246,.20), transparent 62%),
+    linear-gradient(rgba(227,196,121,.05) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(227,196,121,.05) 1px, transparent 1px),
+    linear-gradient(180deg, rgba(6,13,31,.95), rgba(15,36,68,.97) 55%, rgba(6,13,31,.99));
+  background-size: auto, auto, 48px 24px, 48px 24px, auto;
+}
+.portal-balance { background:
+  radial-gradient(420px 210px at 85% -40%, rgba(227,196,121,.20), transparent 60%),
+  linear-gradient(135deg, var(--night), var(--lapis-2) 60%, var(--lapis-3)); }
+.side-link.active { box-shadow: 0 6px 16px rgba(200,162,74,.28); }
