@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import type { FormRecord, Profile, Promoter, PromoterLedgerKind } from '../lib/types';
-import { avatarClsOf, downloadCsv, fmtDate, fmtMoney, isThisMonth, nowIso, uid } from '../lib/utils';
+import { avatarClsOf, copyText, downloadCsv, fmtDate, fmtMoney, isThisMonth, nowIso, uid } from '../lib/utils';
 import { Badge, Field, Modal } from './ui';
 import { DownloadIcon, PlusIcon, WalletIcon } from './icons';
 import { nextPromoterCode, promoterBalance } from '../lib/promoters';
@@ -100,6 +100,7 @@ export function PromotersView({ api, profile, notify, onOpenForm, focusPromoterI
 
   const detail = detailId ? data.promoters.find((p) => p.id === detailId) ?? null : null;
   const detailBalance = detail ? promoterBalance(detail.id, data.promoterLedger) : 0;
+  const promoterLink = `${window.location.origin}${window.location.pathname}#promoter`;
   const detailLedger = detail
     ? data.promoterLedger.filter((e) => e.promoter_id === detail.id).slice().sort((a, b) => b.created_at.localeCompare(a.created_at))
     : [];
@@ -314,6 +315,15 @@ export function PromotersView({ api, profile, notify, onOpenForm, focusPromoterI
             <dt>عدد الاستمارات</dt><dd>{detailForms.length}</dd>
             <dt>رصيد المحفظة</dt><dd><strong className={detailBalance > 0 ? 'acc-amount-in' : ''}>{fmtMoney(detailBalance)}</strong></dd>
             {detail.notes && (<><dt>ملاحظات</dt><dd>{detail.notes}</dd></>)}
+            {isManager && (
+              <>
+                <dt>صفحة المروج</dt>
+                <dd>
+                  <span className="mono sub" dir="ltr">{promoterLink}</span>{' '}
+                  <button type="button" className="btn btn-sm" onClick={() => { void copyText(promoterLink).then((ok) => notify(ok ? 'تم نسخ رابط صفحة المروج — أرسله له عبر واتساب' : 'تعذّر النسخ — انسخ الرابط يدوياً', ok)); }}>نسخ الرابط</button>
+                </dd>
+              </>
+            )}
           </dl>
 
           <h4 className="section-title">سجل المحفظة ({detailLedger.length})</h4>

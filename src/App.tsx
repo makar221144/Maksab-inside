@@ -7,6 +7,7 @@ import { Header, type ViewKey } from './components/Header';
 import { Dashboard } from './components/Dashboard';
 import { SettingsView } from './components/Settings';
 import { PromotersView } from './components/Promoters';
+import { PromoterPortal } from './components/PromoterPortal';
 import { Badge } from './components/ui';
 import { buildTodayTasks, type TodayTask } from './lib/tasks';
 import { JobsView, jobToQr } from './components/Jobs';
@@ -245,6 +246,12 @@ export default function App() {
     doPrint(jobToQr(job));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [profile, api.loading, data.jobs]);
+
+  // Public promoter self-service page (#promoter) — no login required.
+  const isPromoterPortal = window.location.hash === '#promoter' || window.location.search.includes('promoter');
+  if (isPromoterPortal) {
+    return <PromoterPortal data={data} />;
+  }
 
   if (!profile) {
     return (

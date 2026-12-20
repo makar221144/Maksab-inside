@@ -1327,3 +1327,32 @@ dl.kv dd { margin: 0; overflow-wrap: anywhere; }
 .btn-danger { background: #d63031; border-color: #d63031; color: #fff; }
 .danger-txt { color: #d63031 !important; }
 @media (max-width: 640px) { .search-input { min-width: 0; flex: 1; } }
+
+/* ===== Promoter portal (public) ===== */
+.portal-wrap { min-height: 100svh; display: flex; align-items: flex-start; justify-content: center; padding: 28px 14px 48px; }
+.portal-card { width: 100%; max-width: 640px; background: var(--surface); border: 1px solid var(--line); border-radius: 20px; padding: 24px; box-shadow: 0 18px 44px rgba(6, 13, 31, .14); }
+.portal-head { display: flex; align-items: center; gap: 12px; margin-bottom: 6px; color: var(--text); }
+.portal-head h1 { font-size: 22px; margin: 0; font-family: 'Cairo', sans-serif; font-weight: 900; }
+.portal-head p { margin: 0; color: var(--muted); font-size: 12.5px; font-weight: 600; }
+.portal-hint { color: var(--muted); font-size: 13.5px; margin: 6px 0 14px; }
+.portal-form { display: flex; flex-direction: column; gap: 12px; }
+.portal-form label { display: flex; flex-direction: column; gap: 6px; font-weight: 700; font-size: 13.5px; color: var(--text); }
+.portal-form input { padding: 11px 12px; border: 1px solid var(--input-border); border-radius: 12px; background: var(--input-bg); color: var(--text); font-size: 16px; }
+.portal-form input:focus { outline: none; border-color: var(--gold); box-shadow: 0 0 0 3px rgba(200, 162, 74, .25); }
+.portal-submit { justify-content: center; padding: 12px; font-size: 15px; }
+.portal-alert { margin-top: 14px; }
+.portal-result { margin-top: 20px; border-top: 1px solid var(--line-soft); padding-top: 16px; animation: fadeUp .3s ease both; }
+.portal-who { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; }
+.portal-who strong { display: block; }
+.portal-balance { text-align: center; background: linear-gradient(135deg, var(--night), var(--lapis-2)); color: #fff; border-radius: 16px; padding: 18px 14px; margin-bottom: 14px; }
+.portal-balance .pb-l { font-size: 12.5px; color: var(--gold-2); font-weight: 700; }
+.portal-balance .pb-v { font-size: 34px; font-weight: 900; font-family: 'Cairo', sans-serif; display: block; margin-top: 4px; }
+.portal-balance .pb-s { font-size: 12px; color: #A9BCD9; }
+.portal-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 6px; }
+.portal-stat { background: var(--surface-2); border: 1px solid var(--line-soft); border-radius: 12px; padding: 10px; text-align: center; }
+.portal-stat strong { display: block; font-size: 17px; }
+@media (max-width: 540px) {
+  .portal-card { padding: 18px 14px; }
+  .portal-balance .pb-v { font-size: 28px; }
+  .portal-stat strong { font-size: 14px; }
+}
