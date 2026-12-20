@@ -1145,6 +1145,28 @@ tbody tr:nth-child(n+9) { animation-delay: .24s; }
 .pipe-step.done .pipe-lbl { color: var(--ok); }
 .pipe-step.current .pipe-lbl { color: var(--text); }
 
+/* ---------- logs: stats strip, outcome distribution, channel badge, day groups ---------- */
+.logs-stats { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 12px; }
+.log-stat-cell { flex: 1 1 140px; background: var(--surface); border: 1px solid var(--line-soft); border-radius: 12px; padding: 9px 12px; display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.log-stat-cell strong { font-size: 16px; color: var(--heading); overflow-wrap: anywhere; }
+.outcome-dist { display: flex; flex-direction: column; gap: 4px; margin-bottom: 14px; }
+.od-row { display: flex; align-items: center; gap: 10px; background: none; border: 1px solid transparent; border-radius: 10px; padding: 5px 10px; cursor: pointer; font: inherit; text-align: start; color: var(--text); width: 100%; }
+.od-row:hover { background: var(--surface-2); }
+.od-row.active { border-color: var(--gold); background: var(--surface-2); font-weight: 800; }
+.od-lbl { min-width: 130px; font-size: 12.5px; font-weight: 700; }
+.od-bar { flex: 1; height: 8px; border-radius: 999px; background: var(--surface-2); border: 1px solid var(--line-soft); overflow: hidden; }
+.od-fill { display: block; height: 100%; background: var(--gold); border-radius: 999px; }
+.od-n { font-size: 12px; color: var(--muted); min-width: 76px; text-align: end; }
+.channel-badge { display: inline-flex; align-items: center; gap: 4px; font-size: 11px; font-weight: 800; padding: 1px 8px; border-radius: 999px; background: var(--surface-2); color: var(--muted); border: 1px solid var(--line-soft); }
+.channel-badge.wa { background: var(--green-bg); color: var(--green); border-color: var(--green-line); }
+.log-nav-btn { background: none; border: 0; padding: 0; font: inherit; font-weight: 800; color: var(--heading); cursor: pointer; text-align: start; }
+.log-nav-btn:hover { text-decoration: underline; text-underline-offset: 3px; }
+.log-nav-sub { background: none; border: 0; padding: 0; cursor: pointer; text-align: start; font: inherit; }
+.log-nav-sub:hover { text-decoration: underline; }
+.hcard-list > div { display: flex; flex-direction: column; gap: 12px; }
+.day-group-head { font-weight: 800; color: var(--heading); margin: 6px 2px 0; font-size: 14px; }
+.logs-more { display: flex; justify-content: center; margin: 4px 0 14px; }
+
 @page { size: A4 portrait; margin: 8mm; }
 @media print {
   body { background: #fff; background-image: none; }

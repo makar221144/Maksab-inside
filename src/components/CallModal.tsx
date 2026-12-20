@@ -28,6 +28,7 @@ export function CallModal({ api, profile, target, onClose, notify }: {
   const [outcome, setOutcome] = useState<string>('تم الرد - مهتم');
   const [notes, setNotes] = useState('');
   const [contactedAt, setContactedAt] = useState(() => new Date().toISOString().slice(0, 16));
+  const [duration, setDuration] = useState('');
 
   const employer = useMemo(() => data.employers.find((e) => e.id === employerId) ?? null, [data.employers, employerId]);
   const jobsOfEmployer = useMemo(
@@ -52,6 +53,7 @@ export function CallModal({ api, profile, target, onClose, notify }: {
       caller_name: profile.full_name || profile.email,
       contacted_at: when,
       outcome,
+      duration_min: duration.trim() === '' ? null : Math.max(0, Number(duration) || 0),
       notes: notes.trim(),
       created_at: when,
       updated_at: when,
@@ -100,6 +102,9 @@ export function CallModal({ api, profile, target, onClose, notify }: {
           </Field>
           <Field label="وقت الاتصال">
             <input type="datetime-local" value={contactedAt} onChange={(ev) => setContactedAt(ev.target.value)} required />
+          </Field>
+          <Field label="مدة المكالمة (دقائق)" hint="اختياري — تُحتسب بمتوسط مدة المكالمات بالسجلات">
+            <input type="number" min={0} step={1} inputMode="numeric" value={duration} onChange={(ev) => setDuration(ev.target.value)} placeholder="مثال: 5" />
           </Field>
           <div className="full">
             <Field label="ملاحظات المكالمة">

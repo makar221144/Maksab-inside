@@ -70,6 +70,17 @@ export function Dashboard({ api, profile, go, onWhatsAppCall, openQrJob, openQrF
     { label: 'وظائف متاحة لم يُتصل بها منذ أكثر من 14 يوم', n: data.jobs.filter((j) => !j.archived_at && j.status === 'متاحة' && (!j.last_contacted_at || j.last_contacted_at < fourteenDaysAgo)).length, view: 'jobs' as ViewKey },
   ].filter((x) => x.n > 0);
   const sevenDaysAgoIso = new Date(Date.now() - 7 * 86400000).toISOString();
+  const idleEmployees = data.profiles
+    .filter((pr) => pr.is_active !== false && (pr.created_at ?? '') < sevenDaysAgoIso)
+    .map((pr) => {
+      const nm = pr.full_name || pr.email;
+      const last = data.callLogs
+        .filter((c) => c.caller_id === pr.id || c.caller_name === nm)
+        .sort((x, y) => y.contacted_at.localeCompare(x.contacted_at))[0];
+      return { pr, lastAt: last?.contacted_at ?? null };
+    })
+    .filter((x) => !x.lastAt || x.lastAt < sevenDaysAgoIso)
+    .sort((a, b) => (a.lastAt ?? '').localeCompare(b.lastAt ?? ''));
   const stuckForms = data.forms
     .filter((f) => !f.archived_at && (f.status === 'جديدة' || f.status === 'قيد المتابعة') && f.created_at < sevenDaysAgoIso && !data.opportunities.some((o) => o.form_id === f.id))
     .sort((a, b) => a.created_at.localeCompare(b.created_at));
@@ -187,6 +198,29 @@ export function Dashboard({ api, profile, go, onWhatsAppCall, openQrJob, openQrF
             ))}
           </div>
           {stuckForms.length > 5 && <p className="sub">و {stuckForms.length - 5} استمارة أخرى عالقة — راجعها من قسم الاستمارات.</p>}
+        </section>
+      )}
+
+      {idleEmployees.length > 0 && (
+        <section className="card dash-alert-card">
+          <div className="panel-head">
+            <span className="panel-ico red" aria-hidden><AlertIcon size={20} /></span>
+            <h3>موظفون بلا مكالمات منذ أكثر من 7 أيام ({idleEmployees.length})</h3>
+            <span className="spacer" />
+            <button type="button" className="btn btn-ghost btn-sm" onClick={() => go('logs')}>سجل المكالمات</button>
+          </div>
+          <div className="list-stack">
+            {idleEmployees.slice(0, 5).map(({ pr, lastAt }) => (
+              <div key={pr.id} className="mini-card row-between">
+                <div>
+                  <strong>{pr.full_name || pr.email}</strong>
+                  <span className="sub">{pr.role === 'manager' ? 'مدير' : 'موظف'}{lastAt ? ` · آخر مكالمة ${fmtDate(lastAt)}` : ' · لا مكالمات مسجلة نهائياً'}</span>
+                </div>
+                <Badge tone="red">{lastAt ? relAge(lastAt) : 'بلا مكالمات'}</Badge>
+              </div>
+            ))}
+          </div>
+          {idleEmployees.length > 5 && <p className="sub">و {idleEmployees.length - 5} موظف آخر بلا مكالمات حديثة — راجعهم من قسم السجلات.</p>}
         </section>
       )}
 

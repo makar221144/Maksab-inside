@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import type { Employer, Job, Profile } from '../lib/types';
 import { callsThisMonthFor, copyText, dayKeyOf, downloadCsv, fmtDate, fmtMoney, hasLocation, includesQ, mapsUrl, nowIso, relAge, uid } from '../lib/utils';
 import { Badge, CallMonthBadge, EmptyState, Field, FilterBar, Modal, jobStatusTone } from './ui';
@@ -38,7 +38,7 @@ function waTemplatesForEmployer(e: Employer) {
   ];
 }
 
-export function EmployersView({ api, profile, openCall, onWhatsAppCall, onRegisterPayment, onAddCharge, onOpenAccounts, onOpenJob, onAddJobFor, onOpenStatement, notify }: {
+export function EmployersView({ api, profile, openCall, onWhatsAppCall, onRegisterPayment, onAddCharge, onOpenAccounts, onOpenJob, onAddJobFor, onOpenStatement, focusEmployerId, onFocusConsumed, notify }: {
   api: Api; profile: Profile;
   openCall: (t: CallTarget) => void;
   onWhatsAppCall: (t: CallTarget, text?: string, note?: string) => void;
@@ -48,6 +48,8 @@ export function EmployersView({ api, profile, openCall, onWhatsAppCall, onRegist
   onOpenJob: (j: Job) => void;
   onAddJobFor: (e: Employer) => void;
   onOpenStatement: (e: Employer) => void;
+  focusEmployerId: string | null;
+  onFocusConsumed: () => void;
   notify: (msg: string, ok?: boolean) => void;
 }) {
   const { data } = api;
@@ -61,6 +63,15 @@ export function EmployersView({ api, profile, openCall, onWhatsAppCall, onRegist
   const advancedActive = (callFilter !== 'all' ? 1 : 0) + (area ? 1 : 0) + (quick !== 'all' ? 1 : 0);
   const [editing, setEditing] = useState<Employer | null>(null);
   const [detail, setDetail] = useState<Employer | null>(null);
+
+  // Deep-link from logs: open a specific employer's details.
+  useEffect(() => {
+    if (!focusEmployerId) return;
+    const e = data.employers.find((x) => x.id === focusEmployerId);
+    if (e) setDetail(e);
+    onFocusConsumed();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [focusEmployerId]);
   const [confirmDelete, setConfirmDelete] = useState<Employer | null>(null);
 
   const areas = useMemo(() => [...new Set(data.employers.map((e) => e.area).filter(Boolean))], [data.employers]);
