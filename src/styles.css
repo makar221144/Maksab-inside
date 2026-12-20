@@ -1456,3 +1456,127 @@ dl.kv dd { margin: 0; overflow-wrap: anywhere; }
 @media (max-width: 860px) { .pd-kpis { grid-template-columns: repeat(2, 1fr); } .pd-grid2 { grid-template-columns: 1fr; } }
 @media (max-width: 540px) { .pd-hero { padding: 20px; } .pd-hero h2 { font-size: 22px; } .pd-kpi-num { font-size: 24px; } }
 @media (prefers-reduced-motion: reduce) { .pd-rise { animation: none !important; } .pd-kpi, .pd-spark-bar, .pd-tile { transition: none !important; } }
+
+/* ==========================================================================
+   UI UX Pro Max — premium app-wide layer
+   Design‑system tokens from nextlevelbuilder/ui-ux-pro-max-skill, harmonized
+   with the Maksab lapis/gold identity. Visual layer only (later rules win).
+   ========================================================================== */
+:root {
+  --radius: 18px;
+  --shadow-card: 0 1px 2px rgba(9,17,38,.05), 0 12px 32px rgba(9,17,38,.08);
+  --shadow-pop: 0 24px 60px rgba(6,13,31,.28);
+  --grad-primary: linear-gradient(135deg, #1E40AF, #3B82F6);
+  --grad-gold: linear-gradient(135deg, #B98A35, #E3C479);
+}
+body {
+  background:
+    radial-gradient(900px 480px at 88% -10%, rgba(200,162,74,.10), transparent 60%),
+    radial-gradient(900px 520px at -12% -4%, rgba(30,64,175,.08), transparent 60%),
+    var(--bg);
+}
+::selection { background: rgba(227,196,121,.45); }
+* { scrollbar-width: thin; scrollbar-color: var(--border) transparent; }
+::-webkit-scrollbar { width: 10px; height: 10px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: var(--border); border-radius: 99px; border: 2px solid transparent; background-clip: content-box; }
+::-webkit-scrollbar-thumb:hover { background: var(--muted); border: 2px solid transparent; background-clip: content-box; }
+:focus-visible { outline: 2px solid #3B82F6; outline-offset: 2px; }
+input:focus-visible, select:focus-visible, textarea:focus-visible { outline: none; }
+
+/* Buttons — primary blue gradient (UI UX Pro Max palette), gold stays accent */
+.btn { border-radius: 12px; transition: transform .18s cubic-bezier(.22,1,.36,1), box-shadow .18s ease, background .18s ease, border-color .18s ease; }
+.btn-primary { background: var(--grad-primary); border-color: transparent; color: #fff; box-shadow: 0 8px 20px rgba(30,64,175,.30); }
+.btn-primary:hover { background: linear-gradient(135deg, #1E40AF, #2563EB); color: #fff; box-shadow: 0 12px 26px rgba(30,64,175,.38); }
+.btn-gold { background: var(--grad-gold); border-color: rgba(138,109,44,.35); color: var(--primary-text); box-shadow: 0 8px 20px rgba(184,138,53,.32); }
+.btn-gold:hover { background: linear-gradient(135deg, #C79A3B, #EDCE8B); color: var(--primary-text); box-shadow: 0 12px 26px rgba(184,138,53,.40); }
+.btn-lapis { box-shadow: 0 8px 20px rgba(15,36,68,.32); }
+.btn-whatsapp { box-shadow: 0 6px 16px rgba(31,168,85,.30); }
+
+/* Inputs — blue focus ring (design‑system accessibility rule) */
+input, select, textarea { border-radius: 12px; }
+input:hover, select:hover, textarea:hover { border-color: var(--muted); }
+input:focus, select:focus, textarea:focus { border-color: #3B82F6; box-shadow: 0 0 0 3px rgba(59,130,246,.20); }
+.side-lookup input:hover { border-color: rgba(255,255,255,.35); }
+.side-lookup input:focus { border-color: #3B82F6; box-shadow: 0 0 0 3px rgba(59,130,246,.35); }
+.portal-form input:focus { border-color: #3B82F6; box-shadow: 0 0 0 3px rgba(59,130,246,.25); }
+
+/* Headings — Cairo voice + blue→gold accent bars */
+.toolbar h2 { font-family: 'Cairo', sans-serif; color: var(--heading); }
+.toolbar h2::before { background: linear-gradient(180deg, #3B82F6, var(--gold)); box-shadow: 0 2px 10px rgba(200,162,74,.45); }
+.section-title { font-family: 'Cairo', sans-serif; font-weight: 800; color: var(--heading); }
+.section-title::before { background: linear-gradient(180deg, #3B82F6, var(--gold)); }
+.panel-head h3 { font-family: 'Cairo', sans-serif; font-weight: 900; color: var(--heading); }
+.modal-head h3 { font-family: 'Cairo', sans-serif; font-weight: 900; font-size: 18px; color: var(--heading); }
+
+/* Cards — elevated, softer entrance */
+.card { border-radius: 18px; box-shadow: var(--shadow-card); }
+.card:not(.pd-card) { animation: fadeUp .4s cubic-bezier(.22,1,.36,1) both; }
+.filters-card { border-radius: 18px; box-shadow: var(--shadow-card); }
+.alert { border-radius: 14px; }
+.mini-card { border-radius: 15px; }
+.mini-card:hover { border-color: var(--line); box-shadow: var(--shadow-sm); transform: translateY(-1px); }
+
+/* Panel icon tiles — soft gradient tints */
+.panel-ico { border-radius: 13px; }
+.panel-ico { background: rgba(200,162,74,.16); background: linear-gradient(135deg, color-mix(in srgb, var(--gold) 26%, transparent), color-mix(in srgb, var(--gold) 8%, transparent)); }
+.panel-ico.blue { background: var(--blue-bg); background: linear-gradient(135deg, color-mix(in srgb, var(--blue) 22%, transparent), color-mix(in srgb, var(--blue) 7%, transparent)); }
+.panel-ico.red { background: var(--red-bg); background: linear-gradient(135deg, color-mix(in srgb, var(--red) 22%, transparent), color-mix(in srgb, var(--red) 7%, transparent)); }
+.panel-ico.gold { background: var(--amber-bg); background: linear-gradient(135deg, color-mix(in srgb, var(--amber) 24%, transparent), color-mix(in srgb, var(--amber) 8%, transparent)); color: var(--amber); }
+[data-theme='dark'] .panel-ico.gold { color: var(--gold-2); }
+
+/* Stat cards — color‑coded top bars + gradient icon tiles */
+.stat-card { border-radius: 18px; box-shadow: var(--shadow-card); }
+.stat-blue::before { background: linear-gradient(90deg, #1E40AF, #3B82F6); }
+.stat-red::before { background: linear-gradient(90deg, #DC2626, #F87171); }
+.stat-green::before { background: linear-gradient(90deg, #15803D, #4ADE80); }
+.stat-amber::before { background: linear-gradient(90deg, #B45309, #D97706); }
+.stat-violet::before { background: linear-gradient(90deg, #6D28D9, #A78BFA); }
+.stat-gold .stat-ico { background: linear-gradient(135deg, #B98A35, #E3C479); color: #241A05; }
+.stat-blue .stat-ico { background: linear-gradient(135deg, #1E40AF, #3B82F6); color: #fff; }
+.stat-green .stat-ico { background: linear-gradient(135deg, #15803D, #4ADE80); color: #fff; }
+.stat-red .stat-ico { background: linear-gradient(135deg, #DC2626, #F87171); color: #fff; }
+.stat-amber .stat-ico { background: linear-gradient(135deg, #B45309, #D97706); color: #fff; }
+.stat-violet .stat-ico { background: linear-gradient(135deg, #6D28D9, #A78BFA); color: #fff; }
+[data-theme='dark'] .stat-gold .stat-ico { color: #241A05; }
+
+/* Tables — tinted header row, blue hover highlight */
+.table-wrap { border-radius: 16px; box-shadow: var(--shadow-card); }
+th {
+  background: var(--surface-2);
+  background: linear-gradient(180deg, color-mix(in srgb, var(--blue) 9%, var(--surface)), var(--surface));
+  font-family: 'Cairo', sans-serif; font-size: 12.5px;
+  border-bottom: 2px solid color-mix(in srgb, var(--blue) 40%, transparent);
+}
+tbody tr:hover { background: color-mix(in srgb, var(--blue) 6%, transparent); }
+
+/* Badges */
+.badge { font-weight: 800; box-shadow: 0 1px 2px rgba(9,17,38,.06); }
+
+/* Modal / drawer — frosted backdrop */
+.modal-backdrop, .drawer-backdrop { backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); }
+.modal { border-color: var(--line-soft); }
+.modal-foot { background: color-mix(in srgb, var(--surface-2) 55%, var(--surface)); }
+
+/* Sidebar brand + active weight */
+.brand-mark { background: linear-gradient(135deg, var(--gold), var(--gold-3)); color: #241A05; }
+.side-link.active { font-weight: 800; }
+
+/* Login — glowing lapis backdrop + frosted card */
+.login-wrap {
+  background:
+    radial-gradient(620px 340px at 85% -10%, rgba(227,196,121,.28), transparent 62%),
+    radial-gradient(720px 420px at 8% 115%, rgba(59,130,246,.30), transparent 62%),
+    linear-gradient(rgba(227,196,121,.05) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(227,196,121,.05) 1px, transparent 1px),
+    linear-gradient(180deg, rgba(6,13,31,.95), rgba(15,36,68,.97) 55%, rgba(6,13,31,.99));
+  background-size: auto, auto, 48px 24px, 48px 24px, auto;
+}
+.login-card { border-radius: 24px; background: color-mix(in srgb, var(--surface) 96%, transparent); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); }
+
+/* Promoter portal — same premium language */
+.portal-card { border-radius: 22px; box-shadow: var(--shadow-pop); }
+.portal-balance { border-radius: 18px; background: radial-gradient(420px 210px at 85% -40%, rgba(227,196,121,.30), transparent 60%), linear-gradient(135deg, var(--night), var(--lapis-2) 60%, var(--lapis-3)); }
+.portal-stat { border-radius: 14px; }
+
+@media print { body { background: #fff; } }
