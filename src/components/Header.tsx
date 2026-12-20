@@ -3,20 +3,21 @@ import type { Profile } from '../lib/types';
 import type { SyncState } from '../hooks/useInternalData';
 import {
   BellIcon, BriefcaseIcon, BuildingIcon, FileTextIcon, GridIcon, LogoutIcon, MenuIcon, MoonIcon,
-  PhoneIcon, PlusIcon, RefreshIcon, ScrollTextIcon, SearchIcon, SlidersIcon, SunIcon, WalletIcon, XIcon,
+  MegaphoneIcon, PhoneIcon, PlusIcon, RefreshIcon, ScrollTextIcon, SearchIcon, SlidersIcon, SunIcon, WalletIcon, XIcon,
   type IconProps,
 } from './icons';
 import type { TodayTask } from '../lib/tasks';
 
-export type QuickAddKind = 'job' | 'form' | 'employer' | 'call';
+export type QuickAddKind = 'job' | 'form' | 'employer' | 'call' | 'promoter';
 
-export type ViewKey = 'dashboard' | 'jobs' | 'employers' | 'forms' | 'accounts' | 'logs' | 'settings';
+export type ViewKey = 'dashboard' | 'jobs' | 'employers' | 'forms' | 'promoters' | 'accounts' | 'logs' | 'settings';
 
 export const VIEW_LABELS: Record<ViewKey, string> = {
   dashboard: 'نظرة عامة',
   jobs: 'الوظائف',
   employers: 'أصحاب العمل',
   forms: 'الاستمارات',
+  promoters: 'المروجون',
   accounts: 'الحسابات',
   logs: 'السجلات',
   settings: 'الإعدادات',
@@ -27,6 +28,7 @@ const VIEW_ICONS: Record<ViewKey, ComponentType<IconProps>> = {
   jobs: BriefcaseIcon,
   employers: BuildingIcon,
   forms: FileTextIcon,
+  promoters: MegaphoneIcon,
   accounts: WalletIcon,
   logs: ScrollTextIcon,
   settings: SlidersIcon,
@@ -121,6 +123,7 @@ export function Header({
     ['form', 'استمارة جديدة', FileTextIcon],
     ['employer', 'صاحب عمل جديد', BuildingIcon],
     ['call', 'تسجيل مكالمة', PhoneIcon],
+    ['promoter', 'مروج جديد', MegaphoneIcon],
   ];
   const renderQuickMenu = (cls: string) => (quickOpen ? (
     <div className={`quick-menu ${cls}`} role="menu" aria-label="إضافة سريعة">

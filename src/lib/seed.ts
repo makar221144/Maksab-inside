@@ -50,6 +50,8 @@ const FORM_7 = 'demo-form-00000000-0000-0000-0000-000000000007';
 const FORM_8 = 'demo-form-00000000-0000-0000-0000-000000000008';
 const FORM_9 = 'demo-form-00000000-0000-0000-0000-000000000009';
 const FORM_10 = 'demo-form-00000000-0000-0000-0000-000000000010';
+const PROMOTER_1 = 'demo-promoter-00000000-0000-0000-0000-000000000001';
+const PROMOTER_2 = 'demo-promoter-00000000-0000-0000-0000-000000000002';
 const BOX_CASH = 'demo-box-00000000-0000-0000-0000-000000000001';
 const BOX_ZAIN = 'demo-box-00000000-0000-0000-0000-000000000002';
 const BOX_BANK = 'demo-box-00000000-0000-0000-0000-000000000003';
@@ -286,7 +288,7 @@ export function seedDemoData(): InternalData {
         email: 'mohammed@example.com', gender: 'ذكر', age: 24, education: 'سادس إعدادي',
         experience: 'سنتين مبيعات', skills: 'تعامل مع الزبائن، POS', address_text: 'المنصور - حي الجامعة', area: 'بغداد - المنصور',
         package_type: '5 فرص', allowed_opportunities: 5, used_opportunities: 3, remaining_opportunities: 2,
-        assigned_employee_id: EMPLOYEE_ID, assigned_employee_name: 'أحمد الموظف', promoter_name: 'حيدر المياحي', created_by_name: 'أحمد الموظف', created_by: EMPLOYEE_ID, photo_url: PHOTO_SVG, status: 'قيد المتابعة',
+        assigned_employee_id: EMPLOYEE_ID, assigned_employee_name: 'أحمد الموظف', promoter_name: 'حيدر المياحي', promoter_id: PROMOTER_1, created_by_name: 'أحمد الموظف', created_by: EMPLOYEE_ID, photo_url: PHOTO_SVG, status: 'قيد المتابعة',
         notes: 'يفضل وظائف المبيعات القريبة من سكنه.',
         attachments: [{ name: 'هوية محمد علي.jpg', url: DOC_SVG, kind: 'image' }, { name: 'cv-mohammed.pdf', url: DOC_SVG, kind: 'pdf' }],
         archived_at: null, form_price: 10000,
@@ -297,7 +299,7 @@ export function seedDemoData(): InternalData {
         email: '', gender: 'أنثى', age: 22, education: 'معهد فني', experience: 'سنة كاشير',
         skills: 'حاسوب، محاسبة أساسية', address_text: 'الكرادة - شارع فلسطين', area: 'بغداد - الكرادة',
         package_type: 'فرصتان', allowed_opportunities: 2, used_opportunities: 2, remaining_opportunities: 0,
-        assigned_employee_id: EMPLOYEE_ID, assigned_employee_name: 'أحمد الموظف', promoter_name: 'حيدر المياحي', created_by_name: 'أحمد الموظف', created_by: EMPLOYEE_ID, photo_url: '', status: 'قيد المتابعة',
+        assigned_employee_id: EMPLOYEE_ID, assigned_employee_name: 'أحمد الموظف', promoter_name: 'حيدر المياحي', promoter_id: PROMOTER_1, created_by_name: 'أحمد الموظف', created_by: EMPLOYEE_ID, photo_url: '', status: 'قيد المتابعة',
         notes: 'استنفدت الفرصتين — أي إسناد جديد يحتاج تجاوز المدير مع سبب.',
         attachments: [], archived_at: null, form_price: 10000,
         created_at: daysAgoMonth(32), updated_at: daysAgo(5),
@@ -327,7 +329,7 @@ export function seedDemoData(): InternalData {
         email: 'fatima@example.com', gender: 'أنثى', age: 23, education: 'معهد إدارة', experience: 'سنة استقبال عيادات',
         skills: 'حاسوب، واتساب أعمال، حجوزات', address_text: 'الحلة - شارع 40', area: 'الحلة',
         package_type: 'فرصتان', allowed_opportunities: 2, used_opportunities: 2, remaining_opportunities: 0,
-        assigned_employee_id: SARA_ID, assigned_employee_name: 'سارة العبيدي', promoter_name: 'أم نور', created_by_name: 'سارة العبيدي', created_by: SARA_ID, photo_url: PHOTO_SVG, status: 'قيد المتابعة',
+        assigned_employee_id: SARA_ID, assigned_employee_name: 'سارة العبيدي', promoter_name: 'أم نور', promoter_id: PROMOTER_2, created_by_name: 'سارة العبيدي', created_by: SARA_ID, photo_url: PHOTO_SVG, status: 'قيد المتابعة',
         notes: 'ملف مكتمل تجريبي: صورة ومستمسكات وكل الحقول.',
         attachments: [{ name: 'هوية فاطمة.jpg', url: DOC_SVG, kind: 'image' }],
         archived_at: null, form_price: 10000,
@@ -370,7 +372,7 @@ export function seedDemoData(): InternalData {
         email: '', gender: 'ذكر', age: 26, education: 'إعدادية', experience: 'سنة توصيل طلبات',
         skills: 'قيادة دراجة، معرفة بمناطق بغداد', address_text: 'بغداد - الدورة', area: 'بغداد - الدورة',
         package_type: 'فرصتان', allowed_opportunities: 2, used_opportunities: 1, remaining_opportunities: 1,
-        assigned_employee_id: KHALID_ID, assigned_employee_name: 'خالد الجبوري', promoter_name: 'حيدر المياحي', created_by_name: 'خالد الجبوري', created_by: KHALID_ID, photo_url: '', status: 'قيد المتابعة',
+        assigned_employee_id: KHALID_ID, assigned_employee_name: 'خالد الجبوري', promoter_name: 'حيدر المياحي', promoter_id: PROMOTER_1, created_by_name: 'خالد الجبوري', created_by: KHALID_ID, photo_url: '', status: 'قيد المتابعة',
         notes: 'أُسندت له فرصة سائق توصيل قبل 20 يوماً ولم تُتابع.',
         attachments: [], archived_at: null, form_price: 10000,
         created_at: daysAgo(21), updated_at: daysAgo(20),
@@ -597,6 +599,17 @@ export function seedDemoData(): InternalData {
     ],
     transfers: [
       { id: 'demo-transfer-0001', from_box_id: BOX_CASH, to_box_id: BOX_ZAIN, amount: 30000, transferred_at: daysAgo(3), transferred_by_name: 'مدير النظام', notes: 'تغطية مصاريف الأسبوع.', created_at: daysAgo(3), updated_at: daysAgo(3) },
+    ],
+    promoters: [
+      { id: PROMOTER_1, code: 'PRM-0001', name: 'حيدر المياحي', phone: '07701112233', phone2: '', notes: 'يجيب استمارات مبيعات وتوصيل من منطقته.', commission_type: 'fixed', commission_value: 2000, is_active: true, created_by: MANAGER_ID, created_at: daysAgo(45), updated_at: daysAgo(10) },
+      { id: PROMOTER_2, code: 'PRM-0002', name: 'أم نور', phone: '07805556677', phone2: '', notes: '', commission_type: 'percent', commission_value: 30, is_active: true, created_by: MANAGER_ID, created_at: daysAgo(30), updated_at: daysAgo(1) },
+    ],
+    promoterLedger: [
+      { id: 'demo-pledger-00000000-0000-0000-0000-000000000001', promoter_id: PROMOTER_1, kind: 'commission', amount: 2000, form_id: FORM_1, cashbox_id: null, method: '', notes: 'عمولة استمارة تلقائية', created_by_name: 'أحمد الموظف', created_at: daysAgo(9), updated_at: daysAgo(9) },
+      { id: 'demo-pledger-00000000-0000-0000-0000-000000000002', promoter_id: PROMOTER_1, kind: 'commission', amount: 2000, form_id: FORM_2, cashbox_id: null, method: '', notes: 'عمولة استمارة تلقائية', created_by_name: 'أحمد الموظف', created_at: daysAgo(32), updated_at: daysAgo(32) },
+      { id: 'demo-pledger-00000000-0000-0000-0000-000000000003', promoter_id: PROMOTER_1, kind: 'commission', amount: 2000, form_id: FORM_9, cashbox_id: null, method: '', notes: 'عمولة استمارة تلقائية', created_by_name: 'خالد الجبوري', created_at: daysAgo(21), updated_at: daysAgo(21) },
+      { id: 'demo-pledger-00000000-0000-0000-0000-000000000004', promoter_id: PROMOTER_1, kind: 'payout', amount: -2000, form_id: null, cashbox_id: BOX_CASH, method: 'نقد', notes: 'صرف مستحقات عند الحضور للمكتب.', created_by_name: 'مدير النظام', created_at: daysAgo(5), updated_at: daysAgo(5) },
+      { id: 'demo-pledger-00000000-0000-0000-0000-000000000005', promoter_id: PROMOTER_2, kind: 'commission', amount: 3000, form_id: FORM_5, cashbox_id: null, method: '', notes: 'عمولة استمارة تلقائية (30%)', created_by_name: 'سارة العبيدي', created_at: daysAgo(1), updated_at: daysAgo(1) },
     ],
     settings: { default_form_price: 10000 },
   };

@@ -1,11 +1,12 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import type { Employer, FormRecord, Job, Profile } from './lib/types';
+import type { Employer, FormRecord, Job, Profile, Promoter } from './lib/types';
 import { supabase } from './lib/supabase';
 import { useInternalData } from './hooks/useInternalData';
 import { fmtDate, fmtMoney, hasLocation, mapsUrl, nowIso, phoneDigits, remainingOf, uid, whatsappUrl } from './lib/utils';
 import { Header, type ViewKey } from './components/Header';
 import { Dashboard } from './components/Dashboard';
 import { SettingsView } from './components/Settings';
+import { PromotersView } from './components/Promoters';
 import { Badge } from './components/ui';
 import { buildTodayTasks, type TodayTask } from './lib/tasks';
 import { JobsView, jobToQr } from './components/Jobs';
@@ -62,14 +63,17 @@ export default function App() {
   const [jobCreateNonce, setJobCreateNonce] = useState(0);
   const [empCreateNonce, setEmpCreateNonce] = useState(0);
   const [formCreateNonce, setFormCreateNonce] = useState(0);
+  const [promoterCreateNonce, setPromoterCreateNonce] = useState(0);
   const openFormDeep = (f: FormRecord) => { setFocusFormId(f.id); setView('forms'); };
   const openJobDeep = (j: Job) => { setFocusJobId(j.id); setView('jobs'); };
   const openEmployerDeep = (e: Employer) => { setFocusEmployerId(e.id); setView('employers'); };
+  const openPromoterDeep = (pr: Promoter) => { setFocusPromoterId(pr.id); setView('promoters'); };
   const [accountPreset, setAccountPreset] = useState<AccountPreset | null>(null);
   const [focusJobId, setFocusJobId] = useState<string | null>(null);
   const [jobPresetEmployer, setJobPresetEmployer] = useState<Employer | null>(null);
   const [focusEmployerId, setFocusEmployerId] = useState<string | null>(null);
   const [focusFormId, setFocusFormId] = useState<string | null>(null);
+  const [focusPromoterId, setFocusPromoterId] = useState<string | null>(null);
   const [showSyncDetails, setShowSyncDetails] = useState(false);
   const [printState, setPrintState] = useState<PrintState>(null);
   const [toast, setToast] = useState<{ msg: string; ok: boolean } | null>(null);
@@ -276,10 +280,11 @@ export default function App() {
     setView('logs');
   };
 
-  const handleQuickAdd = (kind: 'job' | 'form' | 'employer' | 'call') => {
+  const handleQuickAdd = (kind: 'job' | 'form' | 'employer' | 'call' | 'promoter') => {
     if (kind === 'job') { setView('jobs'); setJobCreateNonce((n) => n + 1); }
     else if (kind === 'employer') { setView('employers'); setEmpCreateNonce((n) => n + 1); }
     else if (kind === 'form') { setView('forms'); setFormCreateNonce((n) => n + 1); }
+    else if (kind === 'promoter') { setView('promoters'); setPromoterCreateNonce((n) => n + 1); }
     else { setCallTarget({}); }
   };
 
@@ -391,6 +396,8 @@ export default function App() {
           <EmployersView api={api} profile={profile} openCall={setCallTarget} onWhatsAppCall={whatsappCall} onRegisterPayment={payForEmployer} onAddCharge={chargeForEmployer} onOpenAccounts={() => setView('accounts')} onOpenJob={openJobFromEmployer} onAddJobFor={addJobForEmployer} onOpenStatement={openStatementForEmployer} focusEmployerId={focusEmployerId} onFocusConsumed={() => setFocusEmployerId(null)} createNonce={empCreateNonce} onCreateConsumed={() => setEmpCreateNonce(0)} notify={notify} />
         ) : view === 'forms' ? (
           <FormsView api={api} profile={profile} openQr={setQrPayload} printForm={doPrintForm} onRegisterPayment={payForForm} onWhatsAppForm={(f, text, note) => whatsappCall({ form: f, formId: f.id }, text, note)} focusFormId={focusFormId} onFocusConsumed={() => setFocusFormId(null)} createNonce={formCreateNonce} onCreateConsumed={() => setFormCreateNonce(0)} notify={notify} />
+        ) : view === 'promoters' ? (
+          <PromotersView api={api} profile={profile} notify={notify} onOpenForm={openFormDeep} focusPromoterId={focusPromoterId} onFocusConsumed={() => setFocusPromoterId(null)} createNonce={promoterCreateNonce} onCreateConsumed={() => setPromoterCreateNonce(0)} />
         ) : view === 'accounts' ? (
           <AccountsView api={api} profile={profile} preset={accountPreset} onPresetConsumed={() => setAccountPreset(null)} onPrintReceipt={printReceipt} onPrintStatement={printStatement} onPrintReport={printReport} notify={notify} />
         ) : view === 'settings' ? (
@@ -435,13 +442,14 @@ export default function App() {
             const allForms = data.forms.filter((f) => !f.archived_at && (phoneMatchForms.includes(f) || hit(f.applicant_name, f.form_code, f.phone) || (f.phone2 ? hit(f.applicant_name, f.form_code, f.phone2) : false)));
             const allEmps = data.employers.filter((e) => phoneMatchEmployers.includes(e) || hit(e.name, '', e.phone));
             const jobHits = data.jobs.filter((j) => hit(j.title, j.job_code, j.employer_phone ?? '') || hit(j.employer_name, '', j.employer_phone ?? ''));
+            const promoterHits = data.promoters.filter((p) => hit(p.name, p.code, p.phone));
             const callHits = data.callLogs.filter((c) => {
               const empN = c.employer_id ? (data.employers.find((e) => e.id === c.employer_id)?.name ?? '') : '';
               const jobT = c.job_id ? (data.jobs.find((j) => j.id === c.job_id)?.title ?? '') : '';
               const formN = c.form_id ? (data.forms.find((f) => f.id === c.form_id)?.applicant_name ?? '') : '';
               return hit(empN, '', '') || hit(jobT, '', '') || hit(formN, '', '') || hit(c.notes ?? '', '', '') || hit(c.outcome, '', '');
             });
-            if (allForms.length === 0 && allEmps.length === 0 && jobHits.length === 0 && callHits.length === 0) {
+            if (allForms.length === 0 && allEmps.length === 0 && jobHits.length === 0 && promoterHits.length === 0 && callHits.length === 0) {
               return <p className="sub">لا نتائج — جرّب اسماً أو رقماً مختلفاً.</p>;
             }
             return (
@@ -480,6 +488,19 @@ export default function App() {
                         <button key={j.id} type="button" className="mini-card row-between gs-row" onClick={() => { openJobDeep(j); setPhoneSearch(null); }} style={{ textAlign: 'start' }}>
                           <span><span className="mono">{j.job_code}</span> — <strong>{j.title}</strong></span>
                           <Badge tone={j.status === 'متاحة' ? 'green' : 'gray'}>{j.status}</Badge>
+                        </button>
+                      ))}
+                    </div>
+                  </>
+                )}
+                {promoterHits.length > 0 && (
+                  <>
+                    <h4 className="section-title">المروجون ({promoterHits.length})</h4>
+                    <div className="list-stack">
+                      {promoterHits.map((p) => (
+                        <button key={p.id} type="button" className="mini-card row-between gs-row" onClick={() => { openPromoterDeep(p); setPhoneSearch(null); }} style={{ textAlign: 'start' }}>
+                          <span><span className="mono">{p.code}</span> — <strong>{p.name}</strong>{p.phone ? ` · ${p.phone}` : ''}</span>
+                          <Badge tone={p.is_active ? 'green' : 'gray'}>{p.is_active ? 'نشط' : 'معطّل'}</Badge>
                         </button>
                       ))}
                     </div>

@@ -338,6 +338,16 @@ export function XIcon(props: IconProps) {
   );
 }
 
+export function MegaphoneIcon(props: IconProps) {
+  return (
+    <Base {...props}>
+      <path d="M3 10v4.5h3L18 19.5v-14L6 10H3z" />
+      <path d="M6.5 14.3V18a2 2 0 0 0 4 0v-2.1" />
+      <path d="M20.5 9a3.6 3.6 0 0 1 0 6" />
+    </Base>
+  );
+}
+
 export function BellIcon(props: IconProps) {
   return (
     <Base {...props}>

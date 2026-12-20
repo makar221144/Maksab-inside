@@ -1301,3 +1301,29 @@ dl.kv dd { margin: 0; overflow-wrap: anywhere; }
   dl.kv { grid-template-columns: 120px 1fr; }
   .dash-od-row { grid-template-columns: 88px 1fr 64px; }
 }
+
+/* ===== Promoters section ===== */
+.search-input { padding: 9px 12px; border: 1px solid var(--input-border); border-radius: 10px; background: var(--input-bg); color: var(--text); font-size: 14px; min-width: 220px; }
+.promo-stats { margin-bottom: 16px; }
+.promoter-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: 14px; }
+.promoter-card { display: flex; flex-direction: column; gap: 10px; margin: 0; }
+.promoter-card.inactive { opacity: .62; }
+.prom-top { display: flex; align-items: center; gap: 10px; }
+.prom-id { flex: 1; min-width: 0; }
+.prom-id strong { display: block; overflow-wrap: anywhere; }
+.prom-meta { display: flex; justify-content: space-between; gap: 8px; color: var(--muted); font-size: 12.5px; flex-wrap: wrap; }
+.prom-balance { display: flex; flex-direction: column; gap: 2px; background: var(--surface-2); border: 1px solid var(--line-soft); border-radius: 12px; padding: 10px 12px; }
+.prom-balance strong { font-size: 20px; }
+.prom-actions { margin-top: auto; }
+.led-row { gap: 10px; }
+.led-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; align-items: flex-start; }
+.led-notes { overflow-wrap: anywhere; }
+.led-amt { font-size: 15px; white-space: nowrap; }
+.adjust-box { margin-top: 16px; border-top: 1px solid var(--line-soft); padding-top: 6px; }
+.adjust-row { display: flex; gap: 8px; flex-wrap: wrap; }
+.adjust-row input { flex: 1; min-width: 140px; padding: 9px 11px; border: 1px solid var(--input-border); border-radius: 10px; background: var(--input-bg); color: var(--text); }
+.check-row { display: flex; align-items: center; gap: 9px; font-weight: 600; cursor: pointer; padding: 6px 2px; }
+.check-row input { width: 18px; height: 18px; accent-color: var(--gold); }
+.btn-danger { background: #d63031; border-color: #d63031; color: #fff; }
+.danger-txt { color: #d63031 !important; }
+@media (max-width: 640px) { .search-input { min-width: 0; flex: 1; } }
