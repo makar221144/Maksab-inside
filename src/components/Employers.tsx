@@ -1,10 +1,11 @@
 import { useMemo, useState } from 'react';
-import type { Employer, Profile } from '../lib/types';
-import { callsThisMonthFor, copyText, downloadCsv, fmtDate, hasLocation, includesQ, mapsUrl, nowIso, uid } from '../lib/utils';
+import type { Employer, Job, Profile } from '../lib/types';
+import { callsThisMonthFor, copyText, dayKeyOf, downloadCsv, fmtDate, fmtMoney, hasLocation, includesQ, mapsUrl, nowIso, relAge, uid } from '../lib/utils';
 import { Badge, CallMonthBadge, EmptyState, Field, FilterBar, Modal, jobStatusTone } from './ui';
 import type { useInternalData } from '../hooks/useInternalData';
 import type { CallTarget } from './CallModal';
-import { BriefcaseIcon, ClockIcon, MapPinIcon, PencilIcon, PhoneIcon } from './icons';
+import { AlertIcon, BriefcaseIcon, ClockIcon, MapPinIcon, PencilIcon, PhoneIcon } from './icons';
+import { employerTotals } from './Accounts';
 
 type Api = ReturnType<typeof useInternalData>;
 
@@ -13,6 +14,13 @@ const blank = (): Employer => ({
   location_url: '', latitude: null, longitude: null, notes: '', last_contacted_at: null,
   calls_this_month: 0, calls_month_key: '', created_at: nowIso(), updated_at: nowIso(),
 });
+
+const AVATAR_CLASSES = ['av-gold', 'av-navy', 'av-blue', 'av-green', 'av-violet'];
+const avatarClsOf = (name: string): string => {
+  let h = 0;
+  for (let i = 0; i < name.length; i++) h = (h * 31 + name.charCodeAt(i)) >>> 0;
+  return AVATAR_CLASSES[h % AVATAR_CLASSES.length];
+};
 
 function empMapUrl(e: Employer): string {
   if (e.latitude != null && e.longitude != null) {
@@ -30,35 +38,59 @@ function waTemplatesForEmployer(e: Employer) {
   ];
 }
 
-export function EmployersView({ api, profile, openCall, onWhatsAppCall, onRegisterPayment, onAddCharge, notify }: {
+export function EmployersView({ api, profile, openCall, onWhatsAppCall, onRegisterPayment, onAddCharge, onOpenAccounts, onOpenJob, onAddJobFor, onOpenStatement, notify }: {
   api: Api; profile: Profile;
   openCall: (t: CallTarget) => void;
   onWhatsAppCall: (t: CallTarget, text?: string, note?: string) => void;
   onRegisterPayment: (e: Employer) => void;
   onAddCharge: (e: Employer) => void;
+  onOpenAccounts: () => void;
+  onOpenJob: (j: Job) => void;
+  onAddJobFor: (e: Employer) => void;
+  onOpenStatement: (e: Employer) => void;
   notify: (msg: string, ok?: boolean) => void;
 }) {
   const { data } = api;
   const isManager = profile.role === 'manager';
   const [q, setQ] = useState('');
   const [callFilter, setCallFilter] = useState<'all' | 'zero' | 'called'>('all');
+  const [quick, setQuick] = useState<'all' | 'nocall' | 'avail' | 'debt' | 'noloc'>('all');
+  const [sortBy, setSortBy] = useState<'new' | 'name' | 'contact' | 'jobs'>('new');
   const [area, setArea] = useState('');
   const [showFilters, setShowFilters] = useState(false);
-  const advancedActive = (callFilter !== 'all' ? 1 : 0) + (area ? 1 : 0);
+  const advancedActive = (callFilter !== 'all' ? 1 : 0) + (area ? 1 : 0) + (quick !== 'all' ? 1 : 0);
   const [editing, setEditing] = useState<Employer | null>(null);
   const [detail, setDetail] = useState<Employer | null>(null);
   const [confirmDelete, setConfirmDelete] = useState<Employer | null>(null);
 
   const areas = useMemo(() => [...new Set(data.employers.map((e) => e.area).filter(Boolean))], [data.employers]);
 
+  const jobsCountByEmployer = useMemo(() => {
+    const m = new Map<string, number>();
+    data.jobs.forEach((j) => { if (j.employer_id) m.set(j.employer_id, (m.get(j.employer_id) ?? 0) + 1); });
+    return m;
+  }, [data.jobs]);
+
   const rows = useMemo(() => data.employers.filter((e) => {
-    if (q && !(includesQ(e.name, q) || includesQ(e.phone, q) || includesQ(e.company_name, q) || includesQ(e.address_text, q))) return false;
+    if (q && !(includesQ(e.name, q) || includesQ(e.phone, q) || includesQ(e.phone2, q) || includesQ(e.company_name, q) || includesQ(e.address_text, q) || includesQ(e.area, q))) return false;
     if (area && e.area !== area) return false;
     const c = callsThisMonthFor(data.callLogs, 'employer_id', e.id);
     if (callFilter === 'zero' && c !== 0) return false;
     if (callFilter === 'called' && c === 0) return false;
+    if (quick === 'nocall' && c !== 0) return false;
+    if (quick === 'avail' && !data.jobs.some((j) => j.employer_id === e.id && j.status === 'متاحة')) return false;
+    if (quick === 'debt' && employerTotals(e.id, data.charges, data.payments).remaining <= 0) return false;
+    if (quick === 'noloc' && hasLocation(e)) return false;
     return true;
-  }), [data.employers, data.callLogs, q, area, callFilter]);
+  }).sort((a, b) => {
+    if (sortBy === 'name') return a.name.localeCompare(b.name, 'ar');
+    if (sortBy === 'contact') return (b.last_contacted_at ?? '').localeCompare(a.last_contacted_at ?? '');
+    if (sortBy === 'jobs') {
+      const diff = (jobsCountByEmployer.get(b.id) ?? 0) - (jobsCountByEmployer.get(a.id) ?? 0);
+      if (diff !== 0) return diff;
+    }
+    return b.created_at.localeCompare(a.created_at);
+  }), [data.employers, data.jobs, data.callLogs, data.charges, data.payments, jobsCountByEmployer, q, area, callFilter, quick, sortBy]);
 
   const save = (ev: React.FormEvent) => {
     ev.preventDefault();
@@ -111,6 +143,21 @@ export function EmployersView({ api, profile, openCall, onWhatsAppCall, onRegist
         </Field>
       </FilterBar>
 
+      <div className="job-quick-row">
+        <div className="job-chips" role="group" aria-label="فلاتر سريعة">
+          {([['all', 'الكل'], ['nocall', 'لم يُتصل به هذا الشهر'], ['avail', 'عنده وظائف متاحة'], ['debt', 'عليه مستحقات'], ['noloc', 'بدون لوكيشن']] as const).map(([k, lbl]) => (
+            <button key={k} type="button" className={`job-chip${quick === k ? ' active' : ''}`} onClick={() => setQuick(k)} aria-pressed={quick === k}>{lbl}</button>
+          ))}
+        </div>
+        <span className="spacer" />
+        <select className="job-sort-sel" value={sortBy} onChange={(e) => setSortBy(e.target.value as typeof sortBy)} aria-label="الترتيب">
+          <option value="new">الأحدث أولاً</option>
+          <option value="name">الاسم (أ - ي)</option>
+          <option value="contact">آخر اتصال</option>
+          <option value="jobs">الأكثر وظائف</option>
+        </select>
+      </div>
+
       {rows.length === 0 ? (
         <EmptyState title="لا أصحاب عمل مطابقين" sub="غيّر الفلاتر أو أضف صاحب عمل جديد." action={
           <button type="button" className="btn btn-primary" onClick={() => setEditing(blank())}>+ صاحب عمل جديد</button>
@@ -121,26 +168,32 @@ export function EmployersView({ api, profile, openCall, onWhatsAppCall, onRegist
             const c = callsThisMonthFor(data.callLogs, 'employer_id', e.id);
             const jobsCount = data.jobs.filter((j) => j.employer_id === e.id).length;
             const availCount = data.jobs.filter((j) => j.employer_id === e.id && j.status === 'متاحة').length;
+            const tot = employerTotals(e.id, data.charges, data.payments);
             return (
               <article key={e.id} className={`emp-card${c === 0 ? ' emp-card-warn' : ''}`}>
                 <div className="emp-card-top">
-                  <span className="avatar-init avatar-init-lg" aria-hidden>{(e.name || '؟').trim().charAt(0)}</span>
+                  <span className={`avatar-init avatar-init-lg ${avatarClsOf(e.name)}`} aria-hidden>{(e.name || '؟').trim().charAt(0)}</span>
                   <div className="emp-card-headinfo">
                     <strong>{e.name}</strong>
                     {e.company_name && <span className="sub">{e.company_name}</span>}
                   </div>
-                  {hasLocation(e)
-                    ? <Badge tone="green">لديه لوكيشن</Badge>
-                    : <Badge tone="red">بدون لوكيشن</Badge>}
+                  <span className={`loc-ico${hasLocation(e) ? ' has' : ''}`} title={hasLocation(e) ? 'لديه لوكيشن' : 'بدون لوكيشن'} aria-label={hasLocation(e) ? 'لديه لوكيشن' : 'بدون لوكيشن'}>
+                    <MapPinIcon size={18} />
+                  </span>
                 </div>
                 <div className="emp-phones">
-                  <span className="code-pill mono" dir="ltr">{e.phone}</span>
-                  {e.phone2 && <span className="code-pill mono code-pill-soft" dir="ltr">{e.phone2}</span>}
+                  <button type="button" className="code-pill mono emp-phone-btn" dir="ltr" title="اضغط لنسخ الرقم" onClick={async () => { const ok = await copyText(e.phone); notify(ok ? 'تم نسخ الرقم' : 'تعذّر النسخ', ok); }}>{e.phone}</button>
+                  {e.phone2
+                    ? <button type="button" className="code-pill mono code-pill-soft emp-phone-btn" dir="ltr" title="اضغط لنسخ الرقم" onClick={async () => { const ok = await copyText(e.phone2); notify(ok ? 'تم نسخ الرقم' : 'تعذّر النسخ', ok); }}>{e.phone2}</button>
+                    : <span className="emp-no-phone2" title="الهاتف الثاني غير مسجل"><AlertIcon size={14} /><span>بدون هاتف ثانٍ</span></span>}
+                  {tot.remaining > 0 && (
+                    <button type="button" className="badge badge-red emp-debt-btn" title="فتح قسم الحسابات" onClick={onOpenAccounts}>عليه {fmtMoney(tot.remaining)}</button>
+                  )}
                 </div>
                 <div className="emp-lines">
                   <div className="emp-line"><MapPinIcon size={15} /><span>{[e.area, e.address_text].filter(Boolean).join(' — ') || 'بدون عنوان'}</span></div>
                   <div className="emp-line"><BriefcaseIcon size={15} /><span>{jobsCount} وظيفة{availCount > 0 && <> · <strong>{availCount} متاحة</strong></>}</span></div>
-                  <div className="emp-line"><ClockIcon size={15} /><span>آخر اتصال: {fmtDate(e.last_contacted_at)}</span></div>
+                  <div className="emp-line"><ClockIcon size={15} /><span>آخر اتصال: {e.last_contacted_at ? (dayKeyOf(e.last_contacted_at) === dayKeyOf(nowIso()) ? 'اليوم' : relAge(e.last_contacted_at)) : 'لا يوجد اتصال'}</span></div>
                   <div className="emp-line"><PhoneIcon size={15} /><span><CallMonthBadge count={c} /></span></div>
                 </div>
                 <button type="button" className="btn btn-whatsapp emp-cta" onClick={() => onWhatsAppCall({ employerId: e.id, employer: e })}><PhoneIcon size={16} /> تواصل واتساب</button>
@@ -202,7 +255,7 @@ export function EmployersView({ api, profile, openCall, onWhatsAppCall, onRegist
       {detail && (
         <Modal title={detail.name} subtitle={detail.company_name || 'صاحب عمل'} onClose={() => setDetail(null)} wide>
           <div className="detail-head">
-            <span className="avatar-init avatar-init-lg" aria-hidden>{(detail.name || '؟').trim().charAt(0)}</span>
+            <span className={`avatar-init avatar-init-lg ${avatarClsOf(detail.name)}`} aria-hidden>{(detail.name || '؟').trim().charAt(0)}</span>
             <div>
               <strong style={{ fontSize: 17 }}>{detail.name}</strong>
               <span className="sub">{detail.company_name || 'بدون اسم شركة'}</span>
@@ -219,6 +272,16 @@ export function EmployersView({ api, profile, openCall, onWhatsAppCall, onRegist
             <div className="detail-cell"><span className="dc-lbl">آخر اتصال</span><span className="dc-val">{fmtDate(detail.last_contacted_at)}</span></div>
             <div className="detail-cell"><span className="dc-lbl">اتصالات هذا الشهر</span><span className="dc-val"><CallMonthBadge count={callsThisMonthFor(data.callLogs, 'employer_id', detail.id)} /></span></div>
           </div>
+
+          <h4 className="section-title">الوضع المالي</h4>
+          {(() => { const t = employerTotals(detail.id, data.charges, data.payments); return (
+            <div className="emp-fin-summary">
+              <div className="emp-fin-cell"><span className="dc-lbl">إجمالي الرسوم</span><strong>{fmtMoney(t.charged)}</strong></div>
+              <div className="emp-fin-cell"><span className="dc-lbl">المدفوع</span><strong className="acc-amount-in">{fmtMoney(t.paid)}</strong></div>
+              <div className="emp-fin-cell"><span className="dc-lbl">المتبقي عليه</span><strong className={t.remaining > 0 ? 'acc-amount-out' : 'acc-amount-in'}>{fmtMoney(Math.max(0, t.remaining))}</strong></div>
+              <button type="button" className="btn btn-sm" onClick={() => onOpenStatement(detail)}>كشف حساب</button>
+            </div>
+          ); })()}
 
           {detail.notes && (
             <>
@@ -250,26 +313,31 @@ export function EmployersView({ api, profile, openCall, onWhatsAppCall, onRegist
           <div className="list-stack">
             {data.jobs.filter((j) => j.employer_id === detail.id).length === 0 && <p className="sub">لا وظائف مرتبطة بعد — أضف وظيفة واختر هذا صاحب العمل من نموذج الوظيفة.</p>}
             {data.jobs.filter((j) => j.employer_id === detail.id).map((j) => (
-              <div key={j.id} className="mini-card row-between">
-                <div>
-                  <span className="mono">{j.job_code}</span> — <strong>{j.title}</strong>
+              <button key={j.id} type="button" className="mini-card row-between emp-job-row" title="فتح تفاصيل الوظيفة" onClick={() => { setDetail(null); onOpenJob(j); }}>
+                <span className="emp-job-meta">
+                  <span><span className="mono">{j.job_code}</span> — <strong>{j.title}</strong></span>
                   <span className="sub">{j.salary_text || 'بدون راتب'} · {j.working_hours || '—'}</span>
-                </div>
+                </span>
                 <Badge tone={jobStatusTone(j.status)}>{j.status}</Badge>
-              </div>
+              </button>
             ))}
           </div>
+          <button type="button" className="btn btn-lapis btn-sm" style={{ marginTop: 10 }} onClick={() => { setDetail(null); onAddJobFor(detail); }}>+ وظيفة جديدة لهذا صاحب العمل</button>
 
           <h4 className="section-title">سجل مكالماته</h4>
           <div className="list-stack">
             {data.callLogs.filter((c) => c.employer_id === detail.id).length === 0 && <p className="sub">لا مكالمات مسجلة.</p>}
-            {data.callLogs.filter((c) => c.employer_id === detail.id).map((c) => (
+            {[...data.callLogs.filter((c) => c.employer_id === detail.id)].sort((a, b) => b.contacted_at.localeCompare(a.contacted_at)).slice(0, 10).map((c) => (
               <div key={c.id} className="mini-card">
                 <strong>{c.outcome}</strong> <span className="sub">{fmtDate(c.contacted_at)} · {c.caller_name}</span>
                 {c.notes && <p>{c.notes}</p>}
               </div>
             ))}
           </div>
+
+          {data.callLogs.filter((c) => c.employer_id === detail.id).length > 10 && (
+            <p className="sub">يوجد {data.callLogs.filter((c) => c.employer_id === detail.id).length - 10} مكالمة أقدم — راجعها من قسم السجلات.</p>
+          )}
 
           <h4 className="section-title">رسائل واتساب جاهزة</h4>
           <div className="wa-templates">
@@ -302,6 +370,13 @@ export function EmployersView({ api, profile, openCall, onWhatsAppCall, onRegist
             </>
           )}>
           <p>حذف صاحب العمل <strong>{confirmDelete.name}</strong> نهائياً؟</p>
+          <p className="sub">
+            مرتبط به حالياً: {data.jobs.filter((j) => j.employer_id === confirmDelete.id).length} وظيفة ·{' '}
+            {data.callLogs.filter((c) => c.employer_id === confirmDelete.id).length} مكالمة ·{' '}
+            {data.charges.filter((c) => c.employer_id === confirmDelete.id).length} رسم ·{' '}
+            {data.payments.filter((p) => p.employer_id === confirmDelete.id).length} دفعة
+          </p>
+          <p className="sub">لا يمكن التراجع عن هذا الإجراء. الوظائف والقيود المرتبطة قد تبقى ببياناتها النصية أو تُحذف حسب قيود قاعدة البيانات — تأكد قبل التأكيد.</p>
         </Modal>
       )}
     </div>
