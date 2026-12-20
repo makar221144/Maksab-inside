@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import type { Profile } from '../lib/types';
-import { callsThisMonthFor, downloadCsv, fmtDate, hasLocation, isThisMonth, monthKey } from '../lib/utils';
+import { callsThisMonthFor, downloadCsv, fmtDate, hasLocation, isThisMonth, monthKey, relAge } from '../lib/utils';
 import { Badge, CallMonthBadge, QuotaBar } from './ui';
 import type { useInternalData } from '../hooks/useInternalData';
 import type { ViewKey } from './Header';
@@ -69,6 +69,10 @@ export function Dashboard({ api, profile, go, onWhatsAppCall, openQrJob, openQrF
     { label: 'أصحاب عمل بلا هاتف ثانٍ', n: data.employers.filter((e) => !e.phone2).length, view: 'employers' as ViewKey },
     { label: 'وظائف متاحة لم يُتصل بها منذ أكثر من 14 يوم', n: data.jobs.filter((j) => !j.archived_at && j.status === 'متاحة' && (!j.last_contacted_at || j.last_contacted_at < fourteenDaysAgo)).length, view: 'jobs' as ViewKey },
   ].filter((x) => x.n > 0);
+  const sevenDaysAgoIso = new Date(Date.now() - 7 * 86400000).toISOString();
+  const stuckForms = data.forms
+    .filter((f) => !f.archived_at && (f.status === 'جديدة' || f.status === 'قيد المتابعة') && f.created_at < sevenDaysAgoIso && !data.opportunities.some((o) => o.form_id === f.id))
+    .sort((a, b) => a.created_at.localeCompare(b.created_at));
   const weekAgoIso = new Date(Date.now() - 7 * 86400000).toISOString();
   const weekStats = {
     calls: data.callLogs.filter((c) => c.contacted_at >= weekAgoIso).length,
@@ -162,7 +166,31 @@ export function Dashboard({ api, profile, go, onWhatsAppCall, openQrJob, openQrF
         </section>
       )}
 
-      <div className="grid-2">
+            {stuckForms.length > 0 && (
+        <section className="card dash-alert-card">
+          <div className="panel-head">
+            <span className="panel-ico red" aria-hidden><AlertIcon size={20} /></span>
+            <h3>استمارات عالقة — جديدة بلا إسناد منذ أكثر من 7 أيام ({stuckForms.length})</h3>
+            <span className="spacer" />
+            <button type="button" className="btn btn-ghost btn-sm" onClick={() => go('forms')}>كل الاستمارات</button>
+          </div>
+          <div className="list-stack">
+            {stuckForms.slice(0, 5).map((f) => (
+              <div key={f.id} className="mini-card row-between">
+                <div>
+                  <span className="mono">{f.form_code}</span> — <strong>{f.applicant_name}</strong>
+                  <span className="sub">{f.phone} · {f.area || '—'} · أُنشئت {fmtDate(f.created_at)}</span>
+                </div>
+                <Badge tone="amber">{relAge(f.created_at)}</Badge>
+                <button type="button" className="btn btn-sm" onClick={() => go('forms')}>فتح</button>
+              </div>
+            ))}
+          </div>
+          {stuckForms.length > 5 && <p className="sub">و {stuckForms.length - 5} استمارة أخرى عالقة — راجعها من قسم الاستمارات.</p>}
+        </section>
+      )}
+
+<div className="grid-2">
         <section className="card">
           <div className="panel-head">
             <span className="panel-ico blue" aria-hidden><FileTextIcon size={20} /></span>

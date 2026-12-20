@@ -167,9 +167,14 @@ export default function App() {
     const employer = target.employer
       ?? (target.employerId ? data.employers.find((e) => e.id === target.employerId) ?? null : null)
       ?? (job?.employer_id ? data.employers.find((e) => e.id === job.employer_id) ?? null : null);
-    const phone = employer?.phone || job?.employer_phone || '';
-    const url = whatsappUrl(phone, customText ?? (job ? `السلام عليكم، بخصوص وظيفة «${job.title}» (${job.job_code})` : undefined));
+    const form = target.form ?? (target.formId ? data.forms.find((f) => f.id === target.formId) ?? null : null);
+    const phone = form ? form.phone : (employer?.phone || job?.employer_phone || '');
+    const url = whatsappUrl(phone, customText ?? (job ? `السلام عليكم، بخصوص وظيفة «${job.title}» (${job.job_code})` : form ? `السلام عليكم ${form.applicant_name}، معك فريق مكسب للتوظيف بخصوص استمارتك (${form.form_code})` : undefined));
     if (!url) {
+      if (form) {
+        notify('لا يوجد رقم هاتف صالح للزبون — تحقق من الرقم بالاستمارة', false);
+        return;
+      }
       notify('لا يوجد رقم هاتف صالح لهذا صاحب العمل — سجّل المكالمة يدوياً', false);
       setCallTarget(target);
       return;
@@ -180,12 +185,12 @@ export default function App() {
       id: uid(),
       employer_id: employer?.id ?? job?.employer_id ?? null,
       job_id: job?.id ?? null,
-      form_id: null,
+      form_id: form?.id ?? null,
       caller_id: profile.id.startsWith('demo-') ? null : profile.id,
       caller_name: profile.full_name || profile.email,
       contacted_at: when,
       outcome: 'تواصل واتساب',
-      notes: customNote ?? (job ? `فتح محادثة واتساب بخصوص ${job.job_code} — ${job.title}` : 'فتح محادثة واتساب مع صاحب العمل'),
+      notes: customNote ?? (form ? `فتح محادثة واتساب مع الزبون ${form.form_code} — ${form.applicant_name}` : job ? `فتح محادثة واتساب بخصوص ${job.job_code} — ${job.title}` : 'فتح محادثة واتساب مع صاحب العمل'),
       created_at: when,
       updated_at: when,
     }, profile);
@@ -350,7 +355,7 @@ export default function App() {
         ) : view === 'employers' ? (
           <EmployersView api={api} profile={profile} openCall={setCallTarget} onWhatsAppCall={whatsappCall} onRegisterPayment={payForEmployer} onAddCharge={chargeForEmployer} onOpenAccounts={() => setView('accounts')} onOpenJob={openJobFromEmployer} onAddJobFor={addJobForEmployer} onOpenStatement={openStatementForEmployer} notify={notify} />
         ) : view === 'forms' ? (
-          <FormsView api={api} profile={profile} openQr={setQrPayload} printForm={doPrintForm} onRegisterPayment={payForForm} notify={notify} />
+          <FormsView api={api} profile={profile} openQr={setQrPayload} printForm={doPrintForm} onRegisterPayment={payForForm} onWhatsAppForm={(f, text, note) => whatsappCall({ form: f, formId: f.id }, text, note)} notify={notify} />
         ) : view === 'accounts' ? (
           <AccountsView api={api} profile={profile} preset={accountPreset} onPresetConsumed={() => setAccountPreset(null)} onPrintReceipt={printReceipt} onPrintStatement={printStatement} onPrintReport={printReport} notify={notify} />
         ) : (

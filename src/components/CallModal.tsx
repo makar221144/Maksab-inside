@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { CALL_OUTCOMES, type Employer, type Job, type Profile } from '../lib/types';
+import { CALL_OUTCOMES, type Employer, type FormRecord, type Job, type Profile } from '../lib/types';
 import { callsThisMonthFor, uid } from '../lib/utils';
 import { Badge, Field, Modal } from './ui';
 import type { useInternalData } from '../hooks/useInternalData';
@@ -9,8 +9,10 @@ type Api = ReturnType<typeof useInternalData>;
 export interface CallTarget {
   employerId?: string | null;
   jobId?: string | null;
+  formId?: string | null;
   employer?: Employer | null;
   job?: Job | null;
+  form?: FormRecord | null;
 }
 
 export function CallModal({ api, profile, target, onClose, notify }: {

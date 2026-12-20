@@ -42,6 +42,16 @@ export function inRange(iso: string | null | undefined, from?: string, to?: stri
 
 export const phoneDigits = (s?: string | null) => (s ?? '').replace(/\D/g, '');
 
+/** Iraqi mobile: 07xxxxxxxxx (11 digits) or international 9647xxxxxxxxx. */
+export const isValidIqPhone = (p?: string | null): boolean => /^(07\d{9}|9647\d{9})$/.test(phoneDigits(p));
+
+const AVATAR_CLASSES = ['av-gold', 'av-navy', 'av-blue', 'av-green', 'av-violet'];
+export function avatarClsOf(name: string): string {
+  let h = 0;
+  for (let i = 0; i < (name ?? '').length; i++) h = (h * 31 + name.charCodeAt(i)) >>> 0;
+  return AVATAR_CLASSES[h % AVATAR_CLASSES.length];
+}
+
 export const norm = (s?: string | null) => (s ?? '').toString().trim().toLowerCase();
 export const includesQ = (hay: string, q: string) => norm(hay).includes(norm(q));
 
