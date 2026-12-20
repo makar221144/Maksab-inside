@@ -1,9 +1,9 @@
-import { Fragment, useState, type ComponentType } from 'react';
+import { useState, type ComponentType } from 'react';
 import type { Profile } from '../lib/types';
 import type { SyncState } from '../hooks/useInternalData';
 import {
-  BellIcon, BriefcaseIcon, BuildingIcon, FileTextIcon, GridIcon, LogoutIcon, MoonIcon,
-  PhoneIcon, PlusIcon, RefreshIcon, ScrollTextIcon, SearchIcon, SlidersIcon, SunIcon, WalletIcon,
+  BellIcon, BriefcaseIcon, BuildingIcon, FileTextIcon, GridIcon, LogoutIcon, MenuIcon, MoonIcon,
+  PhoneIcon, PlusIcon, RefreshIcon, ScrollTextIcon, SearchIcon, SlidersIcon, SunIcon, WalletIcon, XIcon,
   type IconProps,
 } from './icons';
 import type { TodayTask } from '../lib/tasks';
@@ -62,6 +62,7 @@ export function Header({
   const [lookup, setLookup] = useState('');
   const [alertsOpen, setAlertsOpen] = useState(false);
   const [quickOpen, setQuickOpen] = useState(false);
+  const [sideOpen, setSideOpen] = useState(false);
   const alertCount = alerts.length;
   const closePops = () => { setAlertsOpen(false); setQuickOpen(false); };
   const views = Object.keys(VIEW_LABELS) as ViewKey[];
@@ -136,14 +137,20 @@ export function Header({
       {(alertsOpen || quickOpen) && (
         <button type="button" className="pop-backdrop no-print" aria-label="إغلاق" onClick={closePops} />
       )}
-      {/* ---------- desktop / tablet sidebar ---------- */}
-      <aside className="sidebar no-print">
+      {sideOpen && (
+        <button type="button" className="side-backdrop no-print" aria-label="إغلاق القائمة" onClick={() => setSideOpen(false)} />
+      )}
+      {/* ---------- sidebar (desktop fixed / mobile drawer) ---------- */}
+      <aside className={`sidebar no-print${sideOpen ? ' open' : ''}`}>
         <div className="side-brand">
           <span className="brand-mark" aria-hidden>م</span>
           <span>
             <b>مكسب</b>
             <span>الإدارة الداخلية</span>
           </span>
+          <button type="button" className="icon-btn-light side-close" onClick={() => setSideOpen(false)} aria-label="إغلاق القائمة">
+            <XIcon size={18} />
+          </button>
         </div>
 
         {lookupForm('side-lookup')}
@@ -165,7 +172,7 @@ export function Header({
               <button
                 key={v} type="button"
                 className={`side-link ${view === v ? 'active' : ''}`}
-                onClick={() => setView(v)}
+                onClick={() => { setView(v); setSideOpen(false); }}
                 aria-current={view === v ? 'page' : undefined}
               >
                 <Icon size={20} />
@@ -220,6 +227,12 @@ export function Header({
 
       {/* ---------- mobile top bar ---------- */}
       <header className="mobile-topbar no-print">
+        <button
+          type="button" className="icon-btn-light mt-menu-btn" aria-label="فتح القائمة" aria-expanded={sideOpen}
+          onClick={() => setSideOpen(true)}
+        >
+          <MenuIcon size={20} />
+        </button>
         <span className="brand-mark" aria-hidden>م</span>
         <span className="mt-brand">
           <b>مكسب</b>
@@ -245,34 +258,6 @@ export function Header({
         {lookupForm('mt-lookup')}
       </header>
 
-      {/* ---------- mobile bottom tab bar ---------- */}
-      <nav className="tabbar no-print" aria-label="التنقّل الرئيسي">
-        {views.map((v, i) => {
-          const Icon = VIEW_ICONS[v];
-          return (
-            <Fragment key={v}>
-              <button
-                type="button"
-                className={`tab-item ${view === v ? 'active' : ''}`}
-                onClick={() => setView(v)}
-                aria-current={view === v ? 'page' : undefined}
-              >
-                <Icon size={21} />
-                {VIEW_LABELS[v]}
-              </button>
-              {i === 2 && (
-                <button
-                  type="button" className="tab-add-btn" aria-label="إضافة سريعة" aria-expanded={quickOpen}
-                  onClick={() => { setQuickOpen((o) => !o); setAlertsOpen(false); }}
-                >
-                  <PlusIcon size={22} />
-                </button>
-              )}
-            </Fragment>
-          );
-        })}
-        {renderQuickMenu('quick-menu-mob')}
-      </nav>
     </>
   );
 }

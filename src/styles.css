@@ -242,8 +242,14 @@ textarea { resize: vertical; min-height: 64px; line-height: 1.7; }
 }
 .icon-btn-light:hover { background: rgba(200, 162, 74, .18); color: #fff; }
 
-/* ---------- mobile top bar + tab bar ---------- */
-.mobile-topbar, .tabbar { display: none; }
+/* ---------- mobile top bar + sidebar drawer ---------- */
+.mobile-topbar { display: none; }
+.side-close { display: none; margin-inline-start: auto; flex: none; }
+.side-backdrop {
+  position: fixed; inset: 0; z-index: 70; border: 0; cursor: pointer;
+  background: rgba(6, 13, 31, .48); backdrop-filter: blur(2px);
+}
+@media (min-width: 1100px) { .side-backdrop { display: none; } }
 .main { width: 100%; padding: 26px 26px 40px; }
 .footer {
   padding: 16px 26px 22px; text-align: center; color: var(--muted);
@@ -253,7 +259,20 @@ textarea { resize: vertical; min-height: 64px; line-height: 1.7; }
   .main, .footer { margin-inline-start: var(--sidebar-w); }
 }
 @media (max-width: 1099px) {
-  .sidebar { display: none; }
+  .sidebar {
+    display: flex; width: min(300px, 85vw); z-index: 80;
+    transform: translateX(105%);
+    visibility: hidden;
+    transition: transform .28s cubic-bezier(.22, 1, .36, 1), visibility 0s .28s;
+    animation: none;
+  }
+  [dir='ltr'] .sidebar { transform: translateX(-105%); }
+  .sidebar.open {
+    transform: translateX(0); visibility: visible;
+    transition: transform .28s cubic-bezier(.22, 1, .36, 1);
+    box-shadow: -14px 0 44px rgba(0, 0, 0, .35);
+  }
+  .side-close { display: grid; }
   .mobile-topbar {
     display: flex; flex-wrap: wrap; position: sticky; top: 0; z-index: 50;
     align-items: center; gap: 10px; padding: 9px 14px;
@@ -265,22 +284,7 @@ textarea { resize: vertical; min-height: 64px; line-height: 1.7; }
   .mt-brand b { display: block; font-family: 'Cairo', sans-serif; font-size: 15px; font-weight: 900; line-height: 1.25; }
   .mt-brand small { color: var(--gold-2); font-size: 10.5px; font-weight: 600; }
   .mt-spacer { flex: 1; }
-  .tabbar {
-    display: flex; position: fixed; bottom: 0; inset-inline: 0; z-index: 50;
-    background: var(--surface); border-top: 1px solid var(--line-soft);
-    box-shadow: 0 -6px 24px rgba(6, 13, 31, .10);
-    overflow-x: auto; gap: 2px; padding: 6px 8px calc(6px + env(safe-area-inset-bottom, 0px));
-    scrollbar-width: none;
-  }
-  .tabbar::-webkit-scrollbar { display: none; }
-  .tab-item {
-    flex: 1 0 auto; display: flex; flex-direction: column; align-items: center; gap: 3px;
-    padding: 7px 11px; border-radius: 12px; border: 0; background: transparent;
-    color: var(--muted); font-size: 11px; font-weight: 700; cursor: pointer; transition: .16s;
-  }
-  .tab-item.active { color: var(--gold-3); background: rgba(200, 162, 74, .13); }
-  [data-theme='dark'] .tab-item.active { color: var(--gold-2); }
-  .main { padding: 18px 14px 104px; }
+  .main { padding: 18px 14px 30px; }
   .footer { display: none; }
 }
 
@@ -1265,10 +1269,6 @@ tbody tr:nth-child(n+9) { animation-delay: .24s; }
 .quick-menu { position: absolute; bottom: calc(100% + 8px); inset-inline-start: 0; min-width: 190px; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; box-shadow: 0 16px 40px rgba(0,0,0,.28); z-index: 60; overflow: hidden; padding: 6px; }
 .qm-item { width: 100%; display: flex; gap: 8px; align-items: center; padding: 9px 10px; border-radius: 9px; background: transparent; border: 0; cursor: pointer; color: var(--text); font-weight: 600; text-align: start; }
 .qm-item:hover { background: var(--surface-2); }
-.tabbar .quick-menu { bottom: calc(100% + 12px); inset-inline-start: auto; inset-inline-end: 0; }
-.tab-add-btn { width: 52px; height: 52px; margin-top: -18px; border-radius: 50%; border: 3px solid var(--gold-deep, #b8860b); background: linear-gradient(145deg, #f2c94c, #d4a017); color: #3a2c00; display: inline-flex; align-items: center; justify-content: center; cursor: pointer; box-shadow: 0 8px 20px rgba(212,160,23,.45); flex: 0 0 52px; }
-.tab-add-btn:active { transform: scale(.95); }
-.tab-item { min-width: 0; }
 .task-row { gap: 10px; }
 .task-prio { width: 26px; height: 26px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 800; flex: 0 0 26px; background: #e8eef7; color: #35506e; }
 .task-prio.p1 { background: #fde3e3; color: #b3122e; }
