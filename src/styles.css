@@ -1817,3 +1817,11 @@ button, a, [role="button"] { touch-action: manipulation; }
   .print-sign .lbl { font-size: 10.5px; color: #444; text-align: center; margin-top: 4px; font-weight: 700; }
   .print-formqr { display: flex; justify-content: center; margin-top: 16px; }
 }
+
+/* ---------- Print form sheet: clear customer vs jobs separation ---------- */
+@media print {
+  .print-sec { background: #16304F; color: #fff; border-bottom: 3px solid #C8A24A; border-radius: 8px; padding: 5px 12px; margin: 16px 0 10px; page-break-after: avoid; }
+  .print-cust { background: #FAF6EC; border: 1.5px solid #CBB877; border-radius: 12px; padding: 10px 12px; }
+  .print-opp { border: 1.5px solid #8A94AD; border-radius: 10px; background: #fff; }
+  .print-opp-head { background: #EEF1F8; margin: -8px -10px 7px; padding: 6px 10px; border-bottom: 1px solid #C6CEDF; border-radius: 9px 9px 0 0; }
+}

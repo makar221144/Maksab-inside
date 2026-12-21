@@ -697,7 +697,6 @@ export default function App() {
               `الخبرة: ${f.experience || '—'}`,
               `المهارات: ${f.skills || '—'}`,
               `سعر الاستمارة: ${fmtMoney(formBalance(f, data.payments).price)}`,
-              f.notes ? `ملاحظات: ${f.notes}` : '',
               '— الفرص المسندة —',
               ...opps.map((o, i) => {
                 const j = jobOf(o.job_id);
@@ -733,7 +732,6 @@ export default function App() {
                     {attachmentsOf(f).length > 0 && (
                       <div className="kv-item span2"><dt>المرفقات</dt><dd>{attachmentsOf(f).map((a) => a.name).join(' · ')}</dd></div>
                     )}
-                    {f.notes && <div className="kv-item span2"><dt>ملاحظات</dt><dd>{f.notes}</dd></div>}
                   </dl>
                   <div className="print-photo-box">
                     {f.photo_url
