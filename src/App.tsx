@@ -47,6 +47,7 @@ type PrintState =
 
 export default function App() {
   const api = useInternalData();
+  useEffect(() => { if (api.loadError) setLoadDismissed(false); }, [api.loadError]);
   const { data, demoMode } = api;
   const [profile, setProfile] = useState<Profile | null>(() => {
     try {
@@ -55,6 +56,7 @@ export default function App() {
     } catch { return null; }
   });
   const [authBusy, setAuthBusy] = useState(false);
+  const [loadDismissed, setLoadDismissed] = useState(false);
   const [view, setView] = useState<ViewKey>('dashboard');
   const [theme, setTheme] = useState<string>(() => localStorage.getItem(THEME_KEY) || 'light');
   const [callTarget, setCallTarget] = useState<CallTarget | null>(null);
@@ -316,10 +318,11 @@ export default function App() {
       />
 
       <main className="main">
-        {api.loadError && (
+        {api.loadError && !loadDismissed && (
           <div className="alert alert-error no-print" role="alert">
             {api.loadError}{' '}
             <button type="button" className="btn btn-sm" onClick={() => void api.reload()}>إعادة محاولة الاتصال</button>
+            <button type="button" className="btn btn-sm btn-outline" onClick={() => setLoadDismissed(true)}>إخفاء</button>
           </div>
         )}
         {deadOps.length > 0 && (

@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { Employer, FormRecord, Job, JobStatus, Profile } from '../lib/types';
 import { callsThisMonthFor, copyText, downloadCsv, fmtDate, hasLocation, includesQ, inRange, isValidIqPhone, mapsUrl, nextFormCode, nextJobCode, nowIso, relAge, remainingOf, uid } from '../lib/utils';
-import { Badge, CallMonthBadge, EmptyState, Field, FilterBar, Modal, jobStatusTone } from './ui';
+import { Badge, CallMonthBadge, EmptyState, Field, FilterBar, HoldButton, Modal, jobStatusTone } from './ui';
 import type { useInternalData } from '../hooks/useInternalData';
 import type { CallTarget } from './CallModal';
 import type { QrPayload } from './QrModal';
@@ -287,6 +287,7 @@ export function JobsView({ api, profile, openCall, onWhatsAppCall, openQr, print
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [jobPresetEmployer]);
   const [confirmDelete, setConfirmDelete] = useState<Job | null>(null);
+  const [confirmArchive, setConfirmArchive] = useState<Job | null>(null);
 
   const areas = useMemo(() => [...new Set(data.jobs.map((j) => j.area).filter(Boolean))], [data.jobs]);
   const categories = useMemo(() => [...new Set(data.jobs.map((j) => j.category).filter(Boolean))], [data.jobs]);
@@ -611,8 +612,8 @@ export function JobsView({ api, profile, openCall, onWhatsAppCall, openQr, print
                     <button type="button" className="btn btn-lapis btn-sm" onClick={() => openEditJob(j)}><PencilIcon size={13} /> تعديل</button>
                     {j.archived_at
                       ? <button type="button" className="btn btn-sm" onClick={() => { api.saveJob({ ...j, archived_at: null, updated_at: nowIso() }, profile, false); notify('تمت استعادة الوظيفة'); }}>استعادة</button>
-                      : <button type="button" className="btn btn-sm" onClick={() => { api.saveJob({ ...j, archived_at: nowIso(), updated_at: nowIso() }, profile, false); notify('تمت أرشفة الوظيفة'); }}>أرشفة</button>}
-                    {isManager && <button type="button" className="btn btn-danger btn-sm" onClick={() => setConfirmDelete(j)}>حذف</button>}
+                      : <HoldButton className="btn btn-sm" ariaLabel="أرشفة الوظيفة — اضغط مطولاً" onHold={() => setConfirmArchive(j)}>أرشفة</HoldButton>}
+                    {isManager && <HoldButton className="btn btn-danger btn-sm" ariaLabel="حذف الوظيفة — اضغط مطولاً" onHold={() => setConfirmDelete(j)}>حذف</HoldButton>}
                   </div>
                 </div>
               </article>
@@ -858,9 +859,9 @@ export function JobsView({ api, profile, openCall, onWhatsAppCall, openQr, print
             <button type="button" className="btn" onClick={() => openQr(jobToQr(detail))}>عرض QR</button>
             {detail.archived_at
               ? <button type="button" className="btn" onClick={() => { api.saveJob({ ...detail, archived_at: null, updated_at: nowIso() }, profile, false); notify('تمت استعادة الوظيفة'); setDetail({ ...detail, archived_at: null }); }}>استعادة الوظيفة</button>
-              : <button type="button" className="btn" onClick={() => { api.saveJob({ ...detail, archived_at: nowIso(), updated_at: nowIso() }, profile, false); notify('تمت أرشفة الوظيفة'); setDetail(null); }}>أرشفة الوظيفة</button>}
+              : <HoldButton className="btn" ariaLabel="أرشفة الوظيفة — اضغط مطولاً" onHold={() => { setDetail(null); setConfirmArchive(detail); }}>أرشفة الوظيفة</HoldButton>}
             {isManager && (
-              <button type="button" className="btn btn-danger" onClick={() => { setDetail(null); setConfirmDelete(detail); }}>حذف</button>
+              <HoldButton className="btn btn-danger" ariaLabel="حذف الوظيفة — اضغط مطولاً" onHold={() => { setDetail(null); setConfirmDelete(detail); }}>حذف</HoldButton>
             )}
           </div>
         </Modal>
@@ -879,6 +880,22 @@ export function JobsView({ api, profile, openCall, onWhatsAppCall, openQr, print
             </>
           )}>
           <p>حذف الوظيفة <strong>{confirmDelete.job_code} — {confirmDelete.title}</strong> نهائياً؟</p>
+        </Modal>
+      )}
+
+      {confirmArchive && (
+        <Modal title="تأكيد الأرشفة" onClose={() => setConfirmArchive(null)}
+          footer={(
+            <>
+              <button type="button" className="btn btn-outline" onClick={() => setConfirmArchive(null)}>إلغاء</button>
+              <button type="button" className="btn btn-gold" onClick={() => {
+                api.saveJob({ ...confirmArchive, archived_at: nowIso(), updated_at: nowIso() }, profile, false);
+                notify('تمت أرشفة الوظيفة');
+                setConfirmArchive(null);
+              }}>أرشفة الوظيفة</button>
+            </>
+          )}>
+          <p>أرشفة الوظيفة <strong>{confirmArchive.job_code} — {confirmArchive.title}</strong>؟ ستختفي من القائمة ويمكن استعادتها لاحقاً من فلتر «المؤرشفة».</p>
         </Modal>
       )}
     </div>

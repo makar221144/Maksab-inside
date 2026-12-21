@@ -30,6 +30,9 @@ const TABLES: { key: keyof InternalData; table: SyncOp['table'] }[] = [
   { key: 'promoterLedger', table: 'internal_promoter_ledger' },
 ];
 
+const CRITICAL_KEYS: (keyof InternalData)[] = ['profiles', 'employers', 'jobs', 'forms'];
+const LOAD_ERROR_TEXT = 'تعذّر الاتصال بالسيرفر. تعمل حالياً بالبيانات المحفوظة على هذا الجهاز — يمكنك إعادة المحاولة لاحقاً.';
+
 function syncErrorInfo(e: unknown): { msg: string; code: string } {
   if (e instanceof Error) return { msg: e.message, code: '' };
   if (e && typeof e === 'object') {
@@ -90,7 +93,7 @@ export function useInternalData() {
     return demoMode ? seedDemoData() : emptyData();
   }, [demoMode]);
 
-  const loadFromRemote = useCallback(async (): Promise<InternalData | null> => {
+  const loadFromRemote = useCallback(async (): Promise<{ data: InternalData; failed: (keyof InternalData)[] } | null> => {
     if (!supabase) return null;
     const results = await Promise.all(
       TABLES.map(({ table }) =>
@@ -101,13 +104,18 @@ export function useInternalData() {
           .limit(2000),
       ),
     );
-    const failed = results.find((r) => r.error);
-    if (failed?.error) throw new Error(failed.error.message);
     const out = emptyData();
+    const failed: (keyof InternalData)[] = [];
     TABLES.forEach(({ key }, i) => {
+      if (results[i].error) {
+        failed.push(key);
+        console.warn('[maksab] table load failed', key, results[i].error?.message);
+        return;
+      }
       // Supabase typings are generic here; rows are plain records.
       (out[key] as unknown[]) = (results[i].data ?? []) as unknown[];
     });
+    if (failed.length >= TABLES.length) throw new Error('remote load failed for all tables');
     try {
       const sRes = await supabase!.from('internal_app_settings').select('*');
       if (!sRes.error && sRes.data) {
@@ -116,7 +124,7 @@ export function useInternalData() {
         out.settings = rec;
       }
     } catch { /* settings are optional (demo / older DB) */ }
-    return out;
+    return { data: out, failed };
   }, []);
 
   useEffect(() => {
@@ -125,20 +133,33 @@ export function useInternalData() {
       const local = loadFromCacheOrSeed();
       if (!cancelled) { setData(local); setLoading(false); }
       if (supabase && navigator.onLine) {
-        try {
-          const remote = await loadFromRemote();
-          if (!cancelled && remote) {
-            // Merge: never lose locally-queued rows that are not on the server yet.
+        let loaded: { data: InternalData; failed: (keyof InternalData)[] } | null = null;
+        let lastError: unknown = null;
+        for (let attempt = 0; attempt < 3 && !cancelled; attempt++) {
+          try {
+            loaded = await loadFromRemote();
+            lastError = null;
+            if (loaded && !loaded.failed.some((k) => CRITICAL_KEYS.includes(k))) break;
+          } catch (e) {
+            lastError = e;
+            loaded = null;
+          }
+          if (attempt < 2) await new Promise((r) => setTimeout(r, 1200));
+        }
+        if (!cancelled) {
+          if (loaded) {
             const q = await loadQueue();
             if (!cancelled) setPending(q);
-            setData((prev) => mergeRemoteWithPending(remote, prev, q));
-          }
-        } catch (e) {
-          if (!cancelled) {
-            setLoadError(
-              'تعذّر الاتصال بـ Supabase أو أن جداول internal_* غير موجودة بعد. شغّل supabase/migration_internal.sql من SQL Editor ثم اضغط إعادة المحاولة. تعمل حالياً بالبيانات المحلية المحفوظة.',
-            );
-            console.warn('[maksab] remote load failed', e);
+            const { data: remote, failed } = loaded;
+            setData((prev) => {
+              const patched = { ...remote } as InternalData;
+              failed.forEach((k) => { (patched as unknown as Record<string, unknown>)[k as string] = prev[k]; });
+              return mergeRemoteWithPending(patched, prev, q);
+            });
+            if (failed.some((k) => CRITICAL_KEYS.includes(k))) setLoadError(LOAD_ERROR_TEXT);
+          } else if (lastError) {
+            setLoadError(LOAD_ERROR_TEXT);
+            console.warn('[maksab] remote load failed', lastError);
           }
         }
       }
@@ -213,8 +234,12 @@ export function useInternalData() {
     setSyncing(false);
     if (needReload && navigator.onLine) {
       try {
-        const remote = await loadFromRemote();
-        if (remote) setData((prev) => mergeRemoteWithPending(remote, prev, remaining));
+        const loaded = await loadFromRemote();
+        if (loaded) setData((prev) => {
+          const patched = { ...loaded.data } as InternalData;
+          loaded.failed.forEach((k) => { (patched as unknown as Record<string, unknown>)[k as string] = prev[k]; });
+          return mergeRemoteWithPending(patched, prev, remaining);
+        });
       } catch { /* keep local */ }
     }
   }, [loadFromRemote]);
@@ -461,13 +486,19 @@ export function useInternalData() {
     setLoadError('');
     if (!supabase) return;
     try {
-      const remote = await loadFromRemote();
-      if (remote) {
+      const loaded = await loadFromRemote();
+      if (loaded) {
         const q = await loadQueue();
-        setData((prev) => mergeRemoteWithPending(remote, prev, q));
+        const { data: remote, failed } = loaded;
+        setData((prev) => {
+          const patched = { ...remote } as InternalData;
+          failed.forEach((k) => { (patched as unknown as Record<string, unknown>)[k as string] = prev[k]; });
+          return mergeRemoteWithPending(patched, prev, q);
+        });
+        if (failed.some((k) => CRITICAL_KEYS.includes(k))) setLoadError(LOAD_ERROR_TEXT);
       }
     } catch (e) {
-      setLoadError('ما زال الاتصال بـ Supabase غير متاح. تحقق من ملف migration_internal.sql ومتغيرات البيئة.');
+      setLoadError(LOAD_ERROR_TEXT);
       console.warn('[maksab] reload failed', e);
     }
   }, [loadFromRemote]);

@@ -1,4 +1,4 @@
-import { useEffect, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { InboxIcon } from './icons';
 
@@ -139,5 +139,56 @@ export function Drawer({ title, onClose, children }: { title: string; onClose: (
       </aside>
     </div>,
     document.body,
+  );
+}
+
+/**
+ * Button that fires only on a deliberate long-press (~0.6s) — protects
+ * destructive actions (delete/archive) from accidental taps.
+ * Keyboard: Enter/Space while focused triggers it too.
+ */
+export function HoldButton({ children, className = '', onHold, title, ariaLabel }: {
+  children: ReactNode;
+  className?: string;
+  onHold: () => void;
+  title?: string;
+  ariaLabel?: string;
+}) {
+  const timer = useRef<number | null>(null);
+  const fired = useRef(false);
+  const [holding, setHolding] = useState(false);
+  const clear = () => {
+    if (timer.current) { window.clearTimeout(timer.current); timer.current = null; }
+    setHolding(false);
+  };
+  return (
+    <button
+      type="button"
+      className={`btn-hold${holding ? ' holding' : ''}${className ? ` ${className}` : ''}`}
+      title={title ?? 'اضغط مطولاً للتأكيد'}
+      aria-label={ariaLabel}
+      onPointerDown={(e) => {
+        if (e.pointerType === 'mouse' && e.button !== 0) return;
+        fired.current = false;
+        setHolding(true);
+        timer.current = window.setTimeout(() => {
+          timer.current = null;
+          setHolding(false);
+          fired.current = true;
+          try { navigator.vibrate?.(45); } catch { /* ignore */ }
+          onHold();
+        }, 620);
+      }}
+      onPointerUp={clear}
+      onPointerLeave={clear}
+      onPointerCancel={clear}
+      onContextMenu={(e) => e.preventDefault()}
+      onClick={(e) => { if (fired.current) { e.preventDefault(); fired.current = false; } }}
+      onKeyDown={(e) => {
+        if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onHold(); }
+      }}
+    >
+      {children}
+    </button>
   );
 }

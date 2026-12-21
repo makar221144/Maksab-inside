@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { Employer, FormAttachment, FormRecord, FormStatus, Job, OpportunityStatus, Profile } from '../lib/types';
 import { avatarClsOf, copyText, dayKeyOf, downloadCsv, fmtDate, fmtMoney, hasLocation, includesQ, inRange, isValidIqPhone, mapsUrl, nextFormCode, nowIso, phoneDigits, relAge, remainingOf, uid } from '../lib/utils';
-import { Badge, Drawer, EmptyState, Field, FilterBar, Modal, QuotaBar, formQuotaTone, jobStatusTone } from './ui';
+import { Badge, Drawer, EmptyState, Field, FilterBar, HoldButton, Modal, QuotaBar, formQuotaTone, jobStatusTone } from './ui';
 import type { useInternalData } from '../hooks/useInternalData';
 import type { QrPayload } from './QrModal';
 import { AlertIcon, CameraIcon, CheckIcon, FileTextIcon, PencilIcon, PhoneIcon } from './icons';
@@ -127,6 +127,7 @@ export function FormsView({ api, profile, openQr, printForm, onRegisterPayment, 
   }, [focusFormId]);
   const [assignFor, setAssignFor] = useState<FormRecord | null>(null);
   const [confirmDelete, setConfirmDelete] = useState<FormRecord | null>(null);
+  const [confirmArchive, setConfirmArchive] = useState<FormRecord | null>(null);
   const [camOpen, setCamOpen] = useState(false);
   const photoFileRef = useRef<HTMLInputElement>(null);
   const attachFileRef = useRef<HTMLInputElement>(null);
@@ -388,8 +389,8 @@ export function FormsView({ api, profile, openQr, printForm, onRegisterPayment, 
                   <button type="button" className="btn btn-lapis btn-sm" onClick={() => { setEditing(f); setPickJobId(''); }}><PencilIcon size={13} /> تعديل</button>
                   {f.archived_at
                     ? <button type="button" className="btn btn-sm" onClick={() => { api.saveForm({ ...f, archived_at: null, updated_at: nowIso() }, profile, false); notify('تمت استعادة الاستمارة'); }}>استعادة</button>
-                    : <button type="button" className="btn btn-sm" onClick={() => { api.saveForm({ ...f, archived_at: nowIso(), updated_at: nowIso() }, profile, false); notify('تمت أرشفة الاستمارة'); }}>أرشفة</button>}
-                  {isManager && <button type="button" className="btn btn-danger btn-sm" onClick={() => setConfirmDelete(f)}>حذف</button>}
+                    : <HoldButton className="btn btn-sm" ariaLabel="أرشفة الاستمارة — اضغط مطولاً" onHold={() => setConfirmArchive(f)}>أرشفة</HoldButton>}
+                  {isManager && <HoldButton className="btn btn-danger btn-sm" ariaLabel="حذف الاستمارة — اضغط مطولاً" onHold={() => setConfirmDelete(f)}>حذف</HoldButton>}
                 </div>
               </div>
             </article>
@@ -664,6 +665,22 @@ export function FormsView({ api, profile, openQr, printForm, onRegisterPayment, 
             </>
           )}>
           <p>حذف الاستمارة <strong>{confirmDelete.form_code} — {confirmDelete.applicant_name}</strong> نهائياً؟</p>
+        </Modal>
+      )}
+
+      {confirmArchive && (
+        <Modal title="تأكيد الأرشفة" onClose={() => setConfirmArchive(null)}
+          footer={(
+            <>
+              <button type="button" className="btn btn-outline" onClick={() => setConfirmArchive(null)}>إلغاء</button>
+              <button type="button" className="btn btn-gold" onClick={() => {
+                api.saveForm({ ...confirmArchive, archived_at: nowIso(), updated_at: nowIso() }, profile, false);
+                notify('تمت أرشفة الاستمارة');
+                setConfirmArchive(null);
+              }}>أرشفة الاستمارة</button>
+            </>
+          )}>
+          <p>أرشفة الاستمارة <strong>{confirmArchive.form_code} — {confirmArchive.applicant_name}</strong>؟ ستختفي من القائمة ويمكن استعادتها لاحقاً من فلتر «المؤرشفة».</p>
         </Modal>
       )}
     </div>

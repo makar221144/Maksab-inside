@@ -2,7 +2,7 @@ import { useState, type ComponentType } from 'react';
 import type { Profile } from '../lib/types';
 import type { SyncState } from '../hooks/useInternalData';
 import {
-  BellIcon, BriefcaseIcon, BuildingIcon, FileTextIcon, GridIcon, LogoutIcon, MenuIcon, MoonIcon,
+  BellIcon, BriefcaseIcon, BuildingIcon, CheckCircleIcon, ChevronLeftIcon, FileTextIcon, GridIcon, LogoutIcon, MenuIcon, MoonIcon,
   MegaphoneIcon, PhoneIcon, PlusIcon, RefreshIcon, ScrollTextIcon, SearchIcon, SlidersIcon, SunIcon, WalletIcon, XIcon,
   type IconProps,
 } from './icons';
@@ -89,14 +89,14 @@ export function Header({
 
   const renderAlertsPanel = (cls: string) => (alertsOpen ? (
     <div className={`alerts-panel ${cls}`} role="menu" aria-label="المهام المستحقة اليوم">
-      <div className="ap-head"><strong>مهام اليوم</strong><span className="sub">{alertCount} مستحقة</span></div>
+      <div className="ap-head"><strong>مهام اليوم</strong><span className="ap-count">{alertCount} مستحقة</span></div>
       {alerts.length === 0 ? (
-        <p className="sub ap-empty">لا مهام مستحقة اليوم — كل شي تمام.</p>
+        <div className="ap-empty"><span className="ap-empty-ico"><CheckCircleIcon size={22} /></span><span>لا مهام مستحقة اليوم — كل شي تمام.</span></div>
       ) : (<>
         {alerts.slice(0, 6).map((t) => (
           <button key={t.id} type="button" className="ap-item" onClick={() => { onOpenTask?.(t); closePops(); }}>
             <span className={`ap-dot tone-${t.tone}`} aria-hidden />
-            <span className="ap-txt"><strong>{t.title}</strong><span className="sub">{t.sub}</span></span>
+            <span className="ap-txt"><strong>{t.title}</strong><span className="sub">{t.sub}</span></span><ChevronLeftIcon size={15} className="ap-chev" />
           </button>
         ))}
         <button type="button" className="btn btn-sm ap-foot" onClick={() => { setView('dashboard'); closePops(); }}>عرض لوحة المهام كاملة</button>

@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import type { Employer, Job, Profile } from '../lib/types';
 import { callsThisMonthFor, copyText, dayKeyOf, downloadCsv, fmtDate, fmtMoney, hasLocation, includesQ, mapsUrl, nowIso, relAge, uid } from '../lib/utils';
-import { Badge, CallMonthBadge, EmptyState, Field, FilterBar, Modal, jobStatusTone } from './ui';
+import { Badge, CallMonthBadge, EmptyState, Field, FilterBar, HoldButton, Modal, jobStatusTone } from './ui';
 import type { useInternalData } from '../hooks/useInternalData';
 import type { CallTarget } from './CallModal';
 import { AlertIcon, BriefcaseIcon, ClockIcon, MapPinIcon, PencilIcon, PhoneIcon } from './icons';
@@ -229,7 +229,7 @@ export function EmployersView({ api, profile, openCall, onWhatsAppCall, onRegist
                     notify(ok ? 'تم النسخ' : 'تعذّر النسخ', ok);
                   }}>نسخ</button>
                   {isManager && (
-                    <button type="button" className="btn btn-danger btn-sm" onClick={() => setConfirmDelete(e)}>حذف</button>
+                    <HoldButton className="btn btn-danger btn-sm" ariaLabel="حذف صاحب العمل — اضغط مطولاً" onHold={() => setConfirmDelete(e)}>حذف</HoldButton>
                   )}
                 </div>
               </article>
