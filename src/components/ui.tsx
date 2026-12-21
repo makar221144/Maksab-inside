@@ -177,7 +177,7 @@ export function HoldButton({ children, className = '', onHold, title, ariaLabel 
           fired.current = true;
           try { navigator.vibrate?.(45); } catch { /* ignore */ }
           onHold();
-        }, 620);
+        }, 700);
       }}
       onPointerUp={clear}
       onPointerLeave={clear}
