@@ -1,11 +1,11 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { Employer, FormRecord, Job, JobStatus, Profile } from '../lib/types';
-import { callsThisMonthFor, copyText, downloadCsv, fmtDate, hasLocation, includesQ, inRange, isValidIqPhone, mapsUrl, nextFormCode, nextJobCode, nowIso, relAge, remainingOf, uid } from '../lib/utils';
+import { callsThisMonthFor, copyText, downloadCsv, fmtDate, fmtMoney, hasLocation, includesQ, inRange, isValidIqPhone, mapsUrl, nextFormCode, nextJobCode, nowIso, relAge, remainingOf, uid } from '../lib/utils';
 import { Badge, CallMonthBadge, EmptyState, Field, FilterBar, HoldButton, Modal, jobStatusTone } from './ui';
 import type { useInternalData } from '../hooks/useInternalData';
 import type { CallTarget } from './CallModal';
 import type { QrPayload } from './QrModal';
-import { BriefcaseIcon, BuildingIcon, ClockIcon, FileTextIcon, GridIcon, ImageIcon, ListIcon, MapPinIcon, MoneyIcon, PencilIcon, PhoneIcon, PinIcon, SendIcon, UsersIcon } from './icons';
+import { BriefcaseIcon, BuildingIcon, CheckCircleIcon, ClockIcon, FileTextIcon, GridIcon, ImageIcon, ListIcon, MapPinIcon, MoneyIcon, PencilIcon, PhoneIcon, PinIcon, PrinterIcon, SendIcon, UsersIcon } from './icons';
 
 type Api = ReturnType<typeof useInternalData>;
 
@@ -183,12 +183,13 @@ function waTemplatesFor(j: Job) {
   ];
 }
 
-export function JobsView({ api, profile, openCall, onWhatsAppCall, openQr, printStickers, focusJobId, onFocusConsumed, jobPresetEmployer, onJobPresetConsumed, createNonce, onCreateConsumed, notify }: {
+export function JobsView({ api, profile, openCall, onWhatsAppCall, openQr, printStickers, printForm, focusJobId, onFocusConsumed, jobPresetEmployer, onJobPresetConsumed, createNonce, onCreateConsumed, notify }: {
   api: Api; profile: Profile;
   openCall: (t: CallTarget) => void;
   onWhatsAppCall: (t: CallTarget, text?: string, note?: string) => void;
   openQr: (p: QrPayload) => void;
   printStickers: (jobs: Job[]) => void;
+  printForm: (f: FormRecord) => void;
   focusJobId: string | null;
   onFocusConsumed: () => void;
   jobPresetEmployer: Employer | null;
@@ -623,7 +624,7 @@ export function JobsView({ api, profile, openCall, onWhatsAppCall, openQr, print
       )}
 
       {applyJob && (
-        <ApplyModal api={api} profile={profile} job={applyJob} notify={notify} onClose={() => setApplyJob(null)} />
+        <ApplyModal api={api} profile={profile} job={applyJob} printForm={printForm} notify={notify} onClose={() => setApplyJob(null)} />
       )}
 
       {editing && (
@@ -907,8 +908,9 @@ export function JobsView({ api, profile, openCall, onWhatsAppCall, openQr, print
  * job in one step, or pick an existing form. Quota rules mirror the Forms
  * assign flow exactly (manager override with a mandatory reason).
  */
-function ApplyModal({ api, profile, job, notify, onClose }: {
+function ApplyModal({ api, profile, job, printForm, notify, onClose }: {
   api: Api; profile: Profile; job: Job;
+  printForm: (f: FormRecord) => void;
   notify: (m: string, ok?: boolean) => void; onClose: () => void;
 }) {
   const { data } = api;
@@ -925,6 +927,7 @@ function ApplyModal({ api, profile, job, notify, onClose }: {
   const [override, setOverride] = useState(false);
   const [reason, setReason] = useState('');
   const [notes, setNotes] = useState('');
+  const [doneForm, setDoneForm] = useState<FormRecord | null>(null);
 
   const candidates = data.forms.filter((f) => !f.archived_at && f.status !== 'ملغاة');
   const qq = q.trim().toLowerCase();
@@ -971,7 +974,7 @@ function ApplyModal({ api, profile, job, notify, onClose }: {
       api.saveForm(f, profile, true);
       createOpp(f.id, false, '');
       notify('تم إنشاء الاستمارة وتقديمها على الوظيفة');
-      onClose();
+      setDoneForm(f);
       return;
     }
     if (!selForm) { notify('اختر استمارة أولاً', false); return; }
@@ -981,12 +984,17 @@ function ApplyModal({ api, profile, job, notify, onClose }: {
     if (blocked && override && !reason.trim()) { notify('سبب التجاوز مطلوب', false); return; }
     createOpp(selForm.id, blocked && override, reason.trim());
     notify(blocked && override ? 'تم التقديم (تجاوز مدير مسجل)' : 'تم تقديم الاستمارة على الوظيفة');
-    onClose();
+    setDoneForm(selForm);
   };
 
   return (
     <Modal title={`تقديم على وظيفة — ${job.job_code} (${job.title})`} onClose={onClose}
-      footer={(
+      footer={doneForm ? (
+        <>
+          <button className="btn btn-outline" type="button" onClick={onClose}>إغلاق</button>
+          <button className="btn btn-gold" type="button" onClick={() => printForm(doneForm)}><PrinterIcon size={15} /> طباعة الاستمارة</button>
+        </>
+      ) : (
         <>
           <button className="btn btn-outline" type="button" onClick={onClose}>إلغاء</button>
           <button className="btn btn-primary" type="submit" form="apply-form"
@@ -995,6 +1003,20 @@ function ApplyModal({ api, profile, job, notify, onClose }: {
           </button>
         </>
       )}>
+      {doneForm ? (
+        <div className="apply-done">
+          <span className="apply-done-ico"><CheckCircleIcon size={26} /></span>
+          <h3 className="apply-done-title">تم التقديم بنجاح</h3>
+          <p className="sub apply-done-sub">الاستمارة معروضة بالأسفل — اطبعها الآن إذا احتجت، أو أغلق النافذة.</p>
+          <div className="apply-done-card">
+            <div className="apply-done-row"><span>الاسم</span><strong>{doneForm.applicant_name || '—'}</strong></div>
+            <div className="apply-done-row"><span>كود الاستمارة</span><strong className="mono">{doneForm.form_code}</strong></div>
+            <div className="apply-done-row"><span>الهاتف</span><strong className="mono">{doneForm.phone}</strong></div>
+            <div className="apply-done-row"><span>سعر الاستمارة</span><strong>{fmtMoney(doneForm.form_price ?? 0)}</strong></div>
+            <div className="apply-done-row"><span>الوظيفة</span><strong>{job.title}</strong></div>
+          </div>
+        </div>
+      ) : (
       <form id="apply-form" onSubmit={submit}>
         <p className="sub" style={{ marginTop: 0 }}>
           {job.employer_name || '—'}{job.area ? ` · ${job.area}` : ''} · الشواغر: {job.vacancies ?? 1}
@@ -1086,6 +1108,7 @@ function ApplyModal({ api, profile, job, notify, onClose }: {
           </>
         )}
       </form>
+      )}
     </Modal>
   );
 }

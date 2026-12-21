@@ -1790,3 +1790,15 @@ input, textarea, select, [contenteditable="true"], .selectable, [data-selectable
   -webkit-user-select: text; user-select: text; -webkit-touch-callout: default;
 }
 button, a, [role="button"] { touch-action: manipulation; }
+
+/* ---------- Apply success: show the form with print ---------- */
+.apply-done { text-align: center; padding: 6px 2px 2px; }
+.apply-done-ico { width: 56px; height: 56px; margin: 0 auto 10px; border-radius: 18px; background: var(--green-bg); color: #1E9E63; display: grid; place-items: center; }
+[data-theme='dark'] .apply-done-ico { color: #4CC38A; }
+.apply-done-title { margin: 0 0 4px; font-family: 'Cairo', sans-serif; font-size: 17px; color: var(--heading); }
+.apply-done-sub { margin: 0 0 14px; }
+.apply-done-card { background: var(--surface-2); border: 1px solid var(--line-soft); border-radius: 16px; padding: 10px 14px; text-align: start; }
+.apply-done-row { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 7px 0; border-bottom: 1px dashed var(--line-soft); font-size: 13px; }
+.apply-done-row:last-child { border-bottom: 0; }
+.apply-done-row > span { color: var(--muted); font-weight: 700; flex: none; }
+.apply-done-row > strong { color: var(--heading); text-align: end; overflow-wrap: anywhere; }

@@ -401,7 +401,7 @@ export default function App() {
             openQrForm={(id) => { const f = data.forms.find((x) => x.id === id); if (f) setQrPayload(formToQr(f)); }}
           />
         ) : view === 'jobs' ? (
-          <JobsView api={api} profile={profile} openCall={setCallTarget} onWhatsAppCall={whatsappCall} openQr={setQrPayload} printStickers={printStickers} focusJobId={focusJobId} onFocusConsumed={() => setFocusJobId(null)} jobPresetEmployer={jobPresetEmployer} onJobPresetConsumed={() => setJobPresetEmployer(null)} createNonce={jobCreateNonce} onCreateConsumed={() => setJobCreateNonce(0)} notify={notify} />
+          <JobsView api={api} profile={profile} openCall={setCallTarget} onWhatsAppCall={whatsappCall} openQr={setQrPayload} printStickers={printStickers} printForm={doPrintForm} focusJobId={focusJobId} onFocusConsumed={() => setFocusJobId(null)} jobPresetEmployer={jobPresetEmployer} onJobPresetConsumed={() => setJobPresetEmployer(null)} createNonce={jobCreateNonce} onCreateConsumed={() => setJobCreateNonce(0)} notify={notify} />
         ) : view === 'employers' ? (
           <EmployersView api={api} profile={profile} openCall={setCallTarget} onWhatsAppCall={whatsappCall} onRegisterPayment={payForEmployer} onAddCharge={chargeForEmployer} onOpenAccounts={() => setView('accounts')} onOpenJob={openJobFromEmployer} onAddJobFor={addJobForEmployer} onOpenStatement={openStatementForEmployer} focusEmployerId={focusEmployerId} onFocusConsumed={() => setFocusEmployerId(null)} createNonce={empCreateNonce} onCreateConsumed={() => setEmpCreateNonce(0)} notify={notify} />
         ) : view === 'forms' ? (
