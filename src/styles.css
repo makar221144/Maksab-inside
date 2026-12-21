@@ -1644,3 +1644,21 @@ body {
   radial-gradient(420px 210px at 85% -40%, rgba(227,196,121,.20), transparent 60%),
   linear-gradient(135deg, var(--night), var(--lapis-2) 60%, var(--lapis-3)); }
 .side-link.active { box-shadow: 0 6px 16px rgba(200,162,74,.28); }
+
+/* ===== Job apply (تقديم) ===== */
+.job-cta-row { display: flex; gap: 8px; }
+.job-cta-row .job-cta { flex: 1; width: auto; }
+.apply-modes { display: flex; gap: 8px; margin: 14px 0; }
+.apply-mode { flex: 1; display: inline-flex; align-items: center; justify-content: center; gap: 8px; padding: 11px; border-radius: 13px; border: 1px solid var(--line-soft); background: var(--surface); color: var(--muted); font-weight: 700; font-size: 13.5px; cursor: pointer; font-family: inherit; transition: .18s ease; }
+.apply-mode:hover { border-color: var(--line); }
+.apply-mode.on { background: linear-gradient(135deg, #1B3A8F, #2B5FCE); border-color: transparent; color: #fff; box-shadow: 0 8px 18px rgba(30,64,175,.25); }
+.apply-list { display: flex; flex-direction: column; gap: 8px; max-height: 300px; overflow-y: auto; margin: 10px 0; padding-inline-end: 2px; }
+.apply-row { display: flex; align-items: center; gap: 11px; text-align: right; width: 100%; padding: 10px 12px; border: 1px solid var(--line-soft); border-radius: 14px; background: var(--surface); cursor: pointer; font-family: inherit; color: var(--text); transition: .16s ease; }
+.apply-row:hover { border-color: var(--line); background: var(--surface-2); }
+.apply-row.on { border-color: #3B82F6; box-shadow: 0 0 0 3px rgba(59,130,246,.18); }
+.apply-row.dis { opacity: .65; }
+.apply-row:disabled { cursor: not-allowed; }
+.apply-row-main { flex: 1; min-width: 0; }
+.apply-row-main strong { display: block; font-size: 13.5px; overflow-wrap: anywhere; }
+.apply-blocked { background: var(--red-bg); border: 1px solid var(--red-line); border-radius: 14px; padding: 12px; margin-bottom: 12px; }
+.apply-check { display: flex; align-items: center; gap: 8px; font-weight: 700; font-size: 13.5px; margin-bottom: 8px; cursor: pointer; }

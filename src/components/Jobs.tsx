@@ -1,11 +1,11 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import type { Employer, Job, JobStatus, Profile } from '../lib/types';
-import { callsThisMonthFor, copyText, downloadCsv, fmtDate, hasLocation, includesQ, inRange, mapsUrl, nextJobCode, nowIso, relAge, uid } from '../lib/utils';
+import type { Employer, FormRecord, Job, JobStatus, Profile } from '../lib/types';
+import { callsThisMonthFor, copyText, downloadCsv, fmtDate, hasLocation, includesQ, inRange, isValidIqPhone, mapsUrl, nextFormCode, nextJobCode, nowIso, relAge, remainingOf, uid } from '../lib/utils';
 import { Badge, CallMonthBadge, EmptyState, Field, FilterBar, Modal, jobStatusTone } from './ui';
 import type { useInternalData } from '../hooks/useInternalData';
 import type { CallTarget } from './CallModal';
 import type { QrPayload } from './QrModal';
-import { BriefcaseIcon, BuildingIcon, ClockIcon, ImageIcon, MapPinIcon, MoneyIcon, PencilIcon, PhoneIcon, PinIcon, UsersIcon } from './icons';
+import { BriefcaseIcon, BuildingIcon, ClockIcon, FileTextIcon, ImageIcon, MapPinIcon, MoneyIcon, PencilIcon, PhoneIcon, PinIcon, SendIcon, UsersIcon } from './icons';
 
 type Api = ReturnType<typeof useInternalData>;
 
@@ -216,6 +216,7 @@ export function JobsView({ api, profile, openCall, onWhatsAppCall, openQr, print
   const [viewMode, setViewMode] = useState<'grid' | 'list'>('grid');
   const advancedActive = [categoryF, genderF, shiftF, area, from, to].filter(Boolean).length + (locFilter !== 'all' ? 1 : 0) + (callFilter !== 'all' ? 1 : 0) + (showArchived ? 1 : 0) + (quick !== 'all' ? 1 : 0);
   const [editing, setEditing] = useState<Job | null>(null);
+  const [applyJob, setApplyJob] = useState<Job | null>(null);
   const [jobImg, setJobImg] = useState<JobImgState | null>(null);
   const [salaryMin, setSalaryMin] = useState('');
   const [salaryMax, setSalaryMax] = useState('');
@@ -591,7 +592,10 @@ export function JobsView({ api, profile, openCall, onWhatsAppCall, openQr, print
                     <span>آخر اتصال: {fmtDate(j.last_contacted_at)}</span>
                     <CallMonthBadge count={c} />
                   </div>
-                  <button type="button" className="btn btn-whatsapp job-cta" onClick={() => onWhatsAppCall({ jobId: j.id, job: j, employerId: j.employer_id })}><PhoneIcon size={15} /> واتساب <span aria-hidden>↑</span></button>
+                  <div className="job-cta-row">
+                    <button type="button" className="btn btn-whatsapp job-cta" onClick={() => onWhatsAppCall({ jobId: j.id, job: j, employerId: j.employer_id })}><PhoneIcon size={15} /> واتساب <span aria-hidden>↑</span></button>
+                    <button type="button" className="btn btn-primary job-cta" onClick={() => setApplyJob(j)}><SendIcon size={15} /> تقديم</button>
+                  </div>
                   <div className="job-sub-actions">
                     <button type="button" className="btn btn-sm" onClick={() => setDetail(j)}>عرض</button>
                     <button type="button" className="btn btn-sm" onClick={() => openQr(jobToQr(j))}>QR</button>
@@ -615,6 +619,10 @@ export function JobsView({ api, profile, openCall, onWhatsAppCall, openQr, print
             );
           })}
         </div>
+      )}
+
+      {applyJob && (
+        <ApplyModal api={api} profile={profile} job={applyJob} notify={notify} onClose={() => setApplyJob(null)} />
       )}
 
       {editing && (
@@ -841,6 +849,7 @@ export function JobsView({ api, profile, openCall, onWhatsAppCall, openQr, print
           <div className="form-actions">
             <button type="button" className="btn btn-lapis" onClick={() => { setDetail(null); openEditJob(detail); }}><PencilIcon size={15} /> تعديل الوظيفة</button>
             <button type="button" className="btn btn-whatsapp" onClick={() => onWhatsAppCall({ jobId: detail.id, job: detail, employerId: detail.employer_id })}><PhoneIcon size={15} /> واتساب</button>
+            <button type="button" className="btn btn-primary" onClick={() => setApplyJob(detail)}><SendIcon size={15} /> تقديم</button>
             <button type="button" className="btn" onClick={() => { openCall({ jobId: detail.id, job: detail, employerId: detail.employer_id }); setDetail(null); }}>تسجيل نتيجة مكالمة</button>
             <button type="button" className="btn" onClick={() => openQr(jobToQr(detail))}>عرض QR</button>
             {detail.archived_at
@@ -869,5 +878,193 @@ export function JobsView({ api, profile, openCall, onWhatsAppCall, openQr, print
         </Modal>
       )}
     </div>
+  );
+}
+
+/**
+ * Apply to a job (تقديم): either create a brand-new form and assign it to this
+ * job in one step, or pick an existing form. Quota rules mirror the Forms
+ * assign flow exactly (manager override with a mandatory reason).
+ */
+function ApplyModal({ api, profile, job, notify, onClose }: {
+  api: Api; profile: Profile; job: Job;
+  notify: (m: string, ok?: boolean) => void; onClose: () => void;
+}) {
+  const { data } = api;
+  const isManager = profile.role === 'manager';
+  const [mode, setMode] = useState<'new' | 'existing'>('new');
+  const [name, setName] = useState('');
+  const [phone, setPhone] = useState('');
+  const [phone2, setPhone2] = useState('');
+  const [area, setArea] = useState('');
+  const [skills, setSkills] = useState('');
+  const [price, setPrice] = useState(String(data.settings.default_form_price ?? 10000));
+  const [q, setQ] = useState('');
+  const [selFormId, setSelFormId] = useState('');
+  const [override, setOverride] = useState(false);
+  const [reason, setReason] = useState('');
+  const [notes, setNotes] = useState('');
+
+  const candidates = data.forms.filter((f) => !f.archived_at && f.status !== 'ملغاة');
+  const qq = q.trim().toLowerCase();
+  const filtered = qq
+    ? candidates.filter((f) => [f.applicant_name, f.form_code, f.phone, f.phone2 ?? ''].join(' ').toLowerCase().includes(qq))
+    : candidates;
+  const selForm = candidates.find((f) => f.id === selFormId) ?? null;
+  const selRemaining = selForm ? remainingOf(selForm) : 0;
+  const blocked = !!selForm && selRemaining <= 0;
+  const dup = selForm
+    ? data.opportunities.some((o) => o.form_id === selForm.id && o.job_id === job.id && o.status === 'مُسندة')
+    : false;
+
+  const createOpp = (formId: string, ov: boolean, rs: string) => {
+    api.addOpportunity({
+      id: uid(), form_id: formId, job_id: job.id, employer_id: job.employer_id ?? null,
+      assigned_by: profile.id.startsWith('demo-') ? null : profile.id,
+      assigned_by_name: profile.full_name || profile.email,
+      status: 'مُسندة', counts_toward_quota: true,
+      is_quota_override: ov, override_reason: ov ? rs : '',
+      notes: notes.trim(), next_follow_up_at: null,
+      created_at: nowIso(), updated_at: nowIso(),
+    }, profile);
+  };
+
+  const submit = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (mode === 'new') {
+      if (!name.trim()) { notify('أدخل اسم المتقدم أولاً', false); return; }
+      if (!phone.trim()) { notify('أدخل رقم هاتف المتقدم', false); return; }
+      if (!isValidIqPhone(phone)) { notify('رقم الهاتف غير صحيح — تأكد منه', false); return; }
+      const f: FormRecord = {
+        id: uid(), form_code: nextFormCode(data.forms), applicant_name: name.trim(),
+        phone: phone.trim(), phone2: phone2.trim(), email: '', gender: '', age: null,
+        education: '', experience: '', skills: skills.trim(), address_text: '', area: area.trim(),
+        package_type: 'فرصتان', allowed_opportunities: 2, used_opportunities: 0, remaining_opportunities: 2,
+        assigned_employee_id: profile.id.startsWith('demo-') ? null : profile.id,
+        assigned_employee_name: profile.full_name || profile.email, status: 'جديدة', notes: '',
+        promoter_name: '', promoter_id: null, created_by_name: profile.full_name || profile.email,
+        photo_url: '', created_by: profile.id.startsWith('demo-') ? null : profile.id,
+        created_at: nowIso(), updated_at: nowIso(), attachments: [], archived_at: null,
+        form_price: Number(price) || 0,
+      };
+      api.saveForm(f, profile, true);
+      createOpp(f.id, false, '');
+      notify('تم إنشاء الاستمارة وتقديمها على الوظيفة');
+      onClose();
+      return;
+    }
+    if (!selForm) { notify('اختر استمارة أولاً', false); return; }
+    if (dup) { notify('هذه الاستمارة مقدّمة أصلاً على هذه الوظيفة', false); return; }
+    if (blocked && !isManager) { notify('لا توجد فرص متبقية بهذه الاستمارة — ممنوع التقديم', false); return; }
+    if (blocked && !override) { notify('رصيد الفرص مستنفد — فعّل تجاوز المدير بسبب', false); return; }
+    if (blocked && override && !reason.trim()) { notify('سبب التجاوز مطلوب', false); return; }
+    createOpp(selForm.id, blocked && override, reason.trim());
+    notify(blocked && override ? 'تم التقديم (تجاوز مدير مسجل)' : 'تم تقديم الاستمارة على الوظيفة');
+    onClose();
+  };
+
+  return (
+    <Modal title={`تقديم على وظيفة — ${job.job_code} (${job.title})`} onClose={onClose}
+      footer={(
+        <>
+          <button className="btn btn-outline" type="button" onClick={onClose}>إلغاء</button>
+          <button className="btn btn-primary" type="submit" form="apply-form"
+            disabled={mode === 'existing' && (!selForm || dup || (blocked && !isManager))}>
+            {mode === 'new' ? 'إنشاء الاستمارة والتقديم' : blocked ? 'تقديم بتجاوز المدير' : 'تقديم الاستمارة على الوظيفة'}
+          </button>
+        </>
+      )}>
+      <form id="apply-form" onSubmit={submit}>
+        <p className="sub" style={{ marginTop: 0 }}>
+          {job.employer_name || '—'}{job.area ? ` · ${job.area}` : ''} · الشواغر: {job.vacancies ?? 1}
+        </p>
+        <div className="apply-modes" role="tablist" aria-label="نوع التقديم">
+          <button type="button" role="tab" aria-selected={mode === 'new'} className={`apply-mode${mode === 'new' ? ' on' : ''}`} onClick={() => setMode('new')}>
+            <FileTextIcon size={16} /> استمارة جديدة
+          </button>
+          <button type="button" role="tab" aria-selected={mode === 'existing'} className={`apply-mode${mode === 'existing' ? ' on' : ''}`} onClick={() => setMode('existing')}>
+            <UsersIcon size={16} /> من استمارات سابقة
+          </button>
+        </div>
+        {mode === 'new' ? (
+          <div className="form-grid">
+            <Field label="اسم المتقدم الكامل *">
+              <input value={name} onChange={(e) => setName(e.target.value)} placeholder="مثال: محمد علي حسن" autoFocus />
+            </Field>
+            <Field label="رقم الهاتف *">
+              <input value={phone} dir="ltr" style={{ textAlign: 'left' }} inputMode="tel" onChange={(e) => setPhone(e.target.value)} placeholder="07xxxxxxxxx" />
+            </Field>
+            <Field label="هاتف ثانٍ (اختياري)">
+              <input value={phone2} dir="ltr" style={{ textAlign: 'left' }} inputMode="tel" onChange={(e) => setPhone2(e.target.value)} placeholder="07xxxxxxxxx" />
+            </Field>
+            <Field label="المنطقة">
+              <input value={area} onChange={(e) => setArea(e.target.value)} placeholder="مثال: بغداد - المنصور" />
+            </Field>
+            <Field label="سعر الاستمارة (د.ع)">
+              <input type="number" min={0} step="any" inputMode="numeric" value={price} onChange={(e) => setPrice(e.target.value)} />
+            </Field>
+            <Field label="المهارات أو الخبرة">
+              <input value={skills} onChange={(e) => setSkills(e.target.value)} placeholder="مثال: خبرة سنتين بمطعم" />
+            </Field>
+            <Field label="ملاحظات التقديم">
+              <input value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="أي تفاصيل إضافية..." />
+            </Field>
+          </div>
+        ) : (
+          <>
+            <Field label="ابحث عن استمارة">
+              <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="ابحث بالاسم أو الكود أو الرقم..." autoFocus />
+            </Field>
+            <div className="apply-list">
+              {filtered.slice(0, 30).map((f) => {
+                const rem = remainingOf(f);
+                const isDup = data.opportunities.some((o) => o.form_id === f.id && o.job_id === job.id && o.status === 'مُسندة');
+                return (
+                  <button key={f.id} type="button" disabled={isDup}
+                    className={`apply-row${selFormId === f.id ? ' on' : ''}${!isManager && rem <= 0 ? ' dis' : ''}`}
+                    onClick={() => setSelFormId(f.id)}>
+                    <span className="mono">{f.form_code}</span>
+                    <span className="apply-row-main">
+                      <strong>{f.applicant_name}</strong>
+                      <span className="sub">{f.phone}{f.area ? ` · ${f.area}` : ''}</span>
+                    </span>
+                    {isDup
+                      ? <span className="pd-pill amber">مقدّمة أصلاً</span>
+                      : rem <= 0
+                        ? <span className="pd-pill red">لا فرص متبقية</span>
+                        : <span className="pd-pill violet">متبقي {rem}</span>}
+                  </button>
+                );
+              })}
+              {filtered.length === 0 && <p className="sub">لا استمارات مطابقة لبحثك.</p>}
+            </div>
+            {filtered.length > 30 && <p className="sub">تظهر أول 30 نتيجة — ضيّق البحث لعرض الباقي.</p>}
+            {selForm && blocked && (
+              <div className="apply-blocked">
+                <p className="sub" style={{ margin: '0 0 8px' }}>
+                  رصيد فرص هذه الاستمارة مستنفد.{isManager ? ' يمكنك التقديم بتجاوز المدير بعد كتابة السبب.' : ' الإسناد العادي ممنوع.'}
+                </p>
+                {isManager && (
+                  <>
+                    <label className="apply-check">
+                      <input type="checkbox" checked={override} onChange={(e) => setOverride(e.target.checked)} />
+                      تجاوز المدير (يُسجَّل بسبب إلزامي)
+                    </label>
+                    {override && (
+                      <Field label="سبب التجاوز *">
+                        <input value={reason} onChange={(e) => setReason(e.target.value)} placeholder="مثال: توفر شواغر إضافية بنفس الوظيفة..." />
+                      </Field>
+                    )}
+                  </>
+                )}
+              </div>
+            )}
+            <Field label="ملاحظات التقديم">
+              <input value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="أي تفاصيل إضافية..." />
+            </Field>
+          </>
+        )}
+      </form>
+    </Modal>
   );
 }
