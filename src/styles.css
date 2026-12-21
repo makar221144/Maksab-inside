@@ -1684,3 +1684,62 @@ body {
   .job-card-code { font-size: 10.5px; padding: 4px 9px; }
   .job-status-pill { font-size: 11px; padding: 3px 11px; }
 }
+
+/* ---------- Jobs: grid/list polish + organized card actions ---------- */
+.job-view-toggle button { display: inline-flex; align-items: center; gap: 6px; }
+.job-view-toggle button svg { flex: none; }
+.job-grid.list-mode .job-cta-row { max-width: 460px; }
+.job-grid.list-mode .job-sub-actions { max-width: 680px; }
+.job-card-media, .job-card-title { cursor: pointer; }
+
+@media (max-width: 640px) {
+  /* compact grid: two tidy columns */
+  .job-grid:not(.list-mode) { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  .job-grid:not(.list-mode) .job-card-media { aspect-ratio: 16 / 10; }
+  .job-grid:not(.list-mode) .job-card-body { padding: 10px 11px 12px; gap: 4px; }
+  .job-grid:not(.list-mode) .job-card-title {
+    font-size: 13.5px; line-height: 1.45;
+    display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+  }
+  .job-grid:not(.list-mode) .job-line { font-size: 11px; gap: 5px; }
+  .job-grid:not(.list-mode) .job-salary { font-size: 13px; }
+  .job-grid:not(.list-mode) .job-line-hours,
+  .job-grid:not(.list-mode) .job-line-vac { display: none; }
+  .job-grid:not(.list-mode) .job-fill-head { font-size: 10px; }
+  .job-grid:not(.list-mode) .job-card-foot { font-size: 10px; justify-content: flex-start; }
+  .job-grid:not(.list-mode) .job-card-foot .badge { display: none; }
+  .job-grid:not(.list-mode) .job-cta-row { flex-direction: column; gap: 6px; margin-top: 6px; }
+  .job-grid:not(.list-mode) .job-cta { width: 100%; padding: 8px 10px; font-size: 12.5px; border-radius: 10px; margin-top: 0; }
+  .job-grid:not(.list-mode) .job-sub-actions { display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px; margin-top: 8px; }
+  .job-grid:not(.list-mode) .job-sub-actions .btn { font-size: 11.5px; padding: 6px 4px; min-height: 32px; }
+  .job-grid:not(.list-mode) .job-sub-actions .btn:nth-child(2),
+  .job-grid:not(.list-mode) .job-sub-actions .btn:nth-child(3),
+  .job-grid:not(.list-mode) .job-sub-actions .btn:nth-child(4),
+  .job-grid:not(.list-mode) .job-sub-actions .btn:nth-child(5) { display: none; }
+  .job-grid:not(.list-mode) .job-status-pill { font-size: 10px; padding: 2px 9px; }
+  .job-grid:not(.list-mode) .job-card-code { font-size: 9.5px; padding: 3px 7px; }
+  .job-grid:not(.list-mode) .job-age-badge { font-size: 10px; padding: 2px 8px; }
+  .job-grid:not(.list-mode) .job-wait-badge { font-size: 10px; padding: 3px 9px; }
+  .job-grid:not(.list-mode) .job-pin-btn { width: 26px; height: 26px; }
+
+  /* list: side-thumb rows */
+  .job-grid.list-mode .job-card { flex-direction: row; }
+  .job-grid.list-mode .job-card-media { width: 104px; flex: none; aspect-ratio: auto; }
+  .job-grid.list-mode .job-card-media-ph svg { width: 30px; height: 30px; }
+  .job-grid.list-mode .job-card-code { display: none; }
+  .job-grid.list-mode .job-status-pill { font-size: 10px; padding: 2px 8px; }
+  .job-grid.list-mode .job-age-badge { font-size: 9.5px; padding: 2px 7px; }
+  .job-grid.list-mode .job-wait-badge { font-size: 9.5px; padding: 3px 8px; }
+  .job-grid.list-mode .job-pin-btn { width: 24px; height: 24px; }
+  .job-grid.list-mode .job-card-body { padding: 10px 12px 12px; gap: 3px; }
+  .job-grid.list-mode .job-card-title { font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .job-grid.list-mode .job-line { font-size: 11px; gap: 5px; }
+  .job-grid.list-mode .job-salary { font-size: 13px; }
+  .job-grid.list-mode .job-line-hours,
+  .job-grid.list-mode .job-line-vac { display: none; }
+  .job-grid.list-mode .job-fill-head { font-size: 10px; }
+  .job-grid.list-mode .job-card-foot { font-size: 10px; }
+  .job-grid.list-mode .job-cta-row { gap: 8px; }
+  .job-grid.list-mode .job-cta { padding: 8px 6px; font-size: 12px; border-radius: 10px; margin-top: 6px; }
+  .job-grid.list-mode .job-sub-actions .btn { flex: 1 1 30%; font-size: 11px; padding: 6px; min-height: 32px; }
+}

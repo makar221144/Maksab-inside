@@ -5,7 +5,7 @@ import { Badge, CallMonthBadge, EmptyState, Field, FilterBar, Modal, jobStatusTo
 import type { useInternalData } from '../hooks/useInternalData';
 import type { CallTarget } from './CallModal';
 import type { QrPayload } from './QrModal';
-import { BriefcaseIcon, BuildingIcon, ClockIcon, FileTextIcon, ImageIcon, MapPinIcon, MoneyIcon, PencilIcon, PhoneIcon, PinIcon, SendIcon, UsersIcon } from './icons';
+import { BriefcaseIcon, BuildingIcon, ClockIcon, FileTextIcon, GridIcon, ImageIcon, ListIcon, MapPinIcon, MoneyIcon, PencilIcon, PhoneIcon, PinIcon, SendIcon, UsersIcon } from './icons';
 
 type Api = ReturnType<typeof useInternalData>;
 
@@ -213,7 +213,7 @@ export function JobsView({ api, profile, openCall, onWhatsAppCall, openQr, print
   const [showArchived, setShowArchived] = useState(false);
   const [quick, setQuick] = useState<'all' | 'available' | 'nocall' | 'noloc' | 'nearfull'>('all');
   const [sortBy, setSortBy] = useState<'new' | 'old' | 'fill'>('new');
-  const [viewMode, setViewMode] = useState<'grid' | 'list'>('grid');
+  const [viewMode, setViewMode] = useState<'grid' | 'list'>(() => (localStorage.getItem('maksab-jobs-view') === 'list' ? 'list' : 'grid'));
   const advancedActive = [categoryF, genderF, shiftF, area, from, to].filter(Boolean).length + (locFilter !== 'all' ? 1 : 0) + (callFilter !== 'all' ? 1 : 0) + (showArchived ? 1 : 0) + (quick !== 'all' ? 1 : 0);
   const [editing, setEditing] = useState<Job | null>(null);
   const [applyJob, setApplyJob] = useState<Job | null>(null);
@@ -501,8 +501,8 @@ export function JobsView({ api, profile, openCall, onWhatsAppCall, openQr, print
           <option value="fill">قرب الامتلاء</option>
         </select>
         <div className="job-view-toggle" role="group" aria-label="طريقة العرض">
-          <button type="button" className={viewMode === 'grid' ? 'active' : ''} onClick={() => setViewMode('grid')} aria-pressed={viewMode === 'grid'}>شبكة</button>
-          <button type="button" className={viewMode === 'list' ? 'active' : ''} onClick={() => setViewMode('list')} aria-pressed={viewMode === 'list'}>قائمة</button>
+          <button type="button" className={viewMode === 'grid' ? 'active' : ''} onClick={() => { setViewMode('grid'); localStorage.setItem('maksab-jobs-view', 'grid'); }} aria-pressed={viewMode === 'grid'}><GridIcon size={14} /> شبكة</button>
+          <button type="button" className={viewMode === 'list' ? 'active' : ''} onClick={() => { setViewMode('list'); localStorage.setItem('maksab-jobs-view', 'list'); }} aria-pressed={viewMode === 'list'}><ListIcon size={14} /> قائمة</button>
         </div>
       </div>
 
@@ -518,7 +518,7 @@ export function JobsView({ api, profile, openCall, onWhatsAppCall, openQr, print
             const act = activeOppsByJob.get(j.id) ?? 0;
             const vac = j.vacancies ?? 1;
             return (
-              <article key={j.id} className={`job-card${c === 0 && j.status === 'متاحة' ? ' job-card-warn' : ''}${j.archived_at ? ' is-archived' : ''}${j.pinned_at ? ' job-card-pinned' : ''}`}>
+              <article key={j.id} className={`job-card${c === 0 && j.status === 'متاحة' ? ' job-card-warn' : ''}${j.archived_at ? ' is-archived' : ''}${j.pinned_at ? ' job-card-pinned' : ''}`} onClick={(e) => { if ((e.target as HTMLElement).closest('button, a, select, input, textarea')) return; setDetail(j); }}>
                 <div className="job-card-media">
                   {j.image_url
                     ? <img src={j.image_url} alt="" loading="lazy" />
@@ -565,11 +565,11 @@ export function JobsView({ api, profile, openCall, onWhatsAppCall, openQr, print
                     <MoneyIcon size={14} />
                     <span>{j.salary_text || 'بدون راتب محدد'}</span>
                   </div>
-                  <div className="job-line">
+                  <div className="job-line job-line-hours">
                     <ClockIcon size={14} />
                     <span>{j.working_hours || '—'}</span>
                   </div>
-                  <div className="job-line">
+                  <div className="job-line job-line-vac">
                     <UsersIcon size={14} />
                     <span>الشواغر: {vac}</span>
                   </div>
@@ -822,6 +822,10 @@ export function JobsView({ api, profile, openCall, onWhatsAppCall, openQr, print
               const ok = await copyText(jobCopyText(detail));
               notify(ok ? 'تم نسخ الموقع والتفاصيل' : 'تعذّر النسخ', ok);
             }}>نسخ الموقع والتفاصيل</button>
+            <button type="button" className="btn btn-sm" onClick={async () => {
+              const ok = await copyText(jobAdText(detail));
+              notify(ok ? 'تم نسخ إعلان الوظيفة' : 'تعذّر النسخ', ok);
+            }}>نسخ إعلان الوظيفة</button>
           </div>
 
           {detail.interview_place && (
