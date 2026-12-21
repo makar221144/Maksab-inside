@@ -792,7 +792,6 @@ export default function App() {
               </div>
             );
           })()}
-          })()}
         </div>,
         document.body,
       )}
