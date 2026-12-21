@@ -687,22 +687,16 @@ export default function App() {
             const f = printState.form;
             const opps = data.opportunities.filter((o) => o.form_id === f.id);
             const jobOf = (id: string | null) => data.jobs.find((j) => j.id === id) ?? null;
-            const locJobs = opps
-              .map((o) => jobOf(o.job_id))
-              .filter((j): j is Job => !!j && hasLocation(j));
             const fullText = [
               `MAKSAB-FORM | ${f.form_code}`,
               `الاسم: ${f.applicant_name}`,
               `الهاتف: ${f.phone}${f.phone2 ? ` / ${f.phone2}` : ''}`,
-              f.email ? `البريد: ${f.email}` : '',
               `العمر/الجنس: ${f.age ?? '—'} · ${f.gender || '—'}`,
               `التحصيل: ${f.education || '—'}`,
               `المنطقة/العنوان: ${f.area} — ${f.address_text}`,
               `الخبرة: ${f.experience || '—'}`,
               `المهارات: ${f.skills || '—'}`,
-              `الباقة: ${f.package_type} | مسموحة: ${f.allowed_opportunities} | مستخدمة: ${f.used_opportunities} | متبقية: ${remainingOf(f)}`,
-              `المسؤول: ${f.assigned_employee_name || '—'} | المنشئ: ${f.created_by_name || '—'} | المروج: ${f.promoter_name || '—'}`,
-              `الحالة: ${f.status}`,
+              `سعر الاستمارة: ${fmtMoney(formBalance(f, data.payments).price)}`,
               f.notes ? `ملاحظات: ${f.notes}` : '',
               '— الفرص المسندة —',
               ...opps.map((o, i) => {
@@ -716,42 +710,34 @@ export default function App() {
               <div className="print-sheet">
                 <div className="print-head">
                   <div>
-                    <div className="print-brand">مكسب — استمارة متقدم</div>
+                    <div className="print-brand">مكسب — استمارة تقديم</div>
                     <div className="print-sub">شركة التوظيف · نظام الإدارة الداخلية</div>
                   </div>
                   <div className="print-code">{f.form_code}</div>
                 </div>
 
-                <h3 className="print-sec">بيانات الزبون</h3>
+                <h3 className="print-sec">بيانات المتقدم</h3>
                 <div className="print-cust">
                   <dl className="print-kv">
                     <div className="kv-item"><dt>الاسم</dt><dd>{f.applicant_name}</dd></div>
                     <div className="kv-item"><dt>الهاتف</dt><dd className="mono">{f.phone}{f.phone2 ? ` / ${f.phone2}` : ''}</dd></div>
                     <div className="kv-item"><dt>العمر / الجنس</dt><dd>{f.age ?? '—'} · {f.gender || '—'}</dd></div>
                     <div className="kv-item"><dt>التحصيل الدراسي</dt><dd>{f.education || '—'}</dd></div>
-                    <div className="kv-item"><dt>البريد الإلكتروني</dt><dd>{f.email || '—'}</dd></div>
                     <div className="kv-item"><dt>المنطقة</dt><dd>{f.area || '—'}</dd></div>
+                    {formBalance(f, data.payments).price > 0 && (
+                      <div className="kv-item"><dt>سعر الاستمارة</dt><dd>{fmtMoney(formBalance(f, data.payments).price)}</dd></div>
+                    )}
                     <div className="kv-item span2"><dt>العنوان</dt><dd>{f.address_text || '—'}</dd></div>
                     <div className="kv-item"><dt>الخبرة</dt><dd>{f.experience || '—'}</dd></div>
                     <div className="kv-item"><dt>المهارات</dt><dd>{f.skills || '—'}</dd></div>
-                    <div className="kv-item span2"><dt>الباقة</dt><dd>{f.package_type} — مسموحة: {f.allowed_opportunities} · مستخدمة: {f.used_opportunities} · متبقية: {remainingOf(f)}</dd></div>
-                    <div className="kv-item"><dt>الموظف المسؤول</dt><dd>{f.assigned_employee_name || '—'}</dd></div>
-                    <div className="kv-item"><dt>الحالة</dt><dd>{f.status}</dd></div>
-                    {formBalance(f, data.payments).price > 0 && (<>
-                      <div className="kv-item"><dt>سعر الاستمارة</dt><dd>{fmtMoney(formBalance(f, data.payments).price)}</dd></div>
-                      <div className="kv-item"><dt>المدفوع</dt><dd>{fmtMoney(formBalance(f, data.payments).paid)}</dd></div>
-                      <div className="kv-item"><dt>المتبقي</dt><dd>{fmtMoney(Math.max(0, formBalance(f, data.payments).remaining))}</dd></div>
-                    </>)}
                     {attachmentsOf(f).length > 0 && (
                       <div className="kv-item span2"><dt>المرفقات</dt><dd>{attachmentsOf(f).map((a) => a.name).join(' · ')}</dd></div>
                     )}
-                    <div className="kv-item"><dt>المنشئ</dt><dd>{f.created_by_name || '—'}</dd></div>
-                    <div className="kv-item"><dt>المروج</dt><dd>{f.promoter_name || '—'}</dd></div>
                     {f.notes && <div className="kv-item span2"><dt>ملاحظات</dt><dd>{f.notes}</dd></div>}
                   </dl>
                   <div className="print-photo-box">
                     {f.photo_url
-                      ? <img className="print-photo" src={f.photo_url} alt="صورة الزبون" />
+                      ? <img className="print-photo" src={f.photo_url} alt="صورة المتقدم" />
                       : <span className="print-photo-ph">{(f.applicant_name || '؟').trim().charAt(0)}</span>}
                     <div className="print-photo-cap">{f.applicant_name}</div>
                   </div>
@@ -759,47 +745,53 @@ export default function App() {
 
                 <h3 className="print-sec">الفرص المسندة ({opps.length})</h3>
                 {opps.length === 0 && <p style={{ margin: '2px 0' }}>لا فرص مسندة بعد.</p>}
-                {opps.map((o) => {
+                {opps.map((o, i) => {
                   const j = jobOf(o.job_id);
-                  if (!j) return <p key={o.id} style={{ margin: '2px 0' }}>وظيفة محذوفة ({o.status})</p>;
+                  if (!j) return <p key={o.id} style={{ margin: '2px 0' }}>وظيفة محذوفة</p>;
                   return (
                     <div key={o.id} className="print-opp">
-                      <div className="print-opp-head">{j.job_code} — {j.title} <span>({o.status})</span></div>
-                      <dl className="print-kv">
-                        <div className="kv-item"><dt>التصنيف</dt><dd>{j.category || '—'}</dd></div>
-                        <div className="kv-item"><dt>الراتب</dt><dd>{j.salary_text || '—'}</dd></div>
-                        <div className="kv-item"><dt>الدوام</dt><dd>{j.working_hours || '—'}</dd></div>
-                        <div className="kv-item"><dt>الجنس المطلوب</dt><dd>{j.gender_required || 'لا فرق'}</dd></div>
-                        <div className="kv-item span2"><dt>صاحب العمل</dt><dd>{j.employer_name || '—'}{j.employer_phone && <> · <span className="mono">{j.employer_phone}</span></>}</dd></div>
-                        <div className="kv-item span2"><dt>عنوان الشركة</dt><dd>{[j.area, j.address_text].filter(Boolean).join(' — ') || '—'}</dd></div>
-                        {hasLocation(j) && (
-                          <div className="kv-item span2"><dt>اللوكيشن</dt><dd className="mono loc-link" dir="ltr">{mapsUrl(j)}</dd></div>
-                        )}
-                      </dl>
+                      <div className="print-opp-info">
+                        <div className="print-opp-head">
+                          <span>{i + 1} — {j.title}</span>
+                          <span className="mono print-opp-code">{j.job_code}</span>
+                        </div>
+                        <dl className="print-kv">
+                          <div className="kv-item"><dt>صاحب العمل</dt><dd>{j.employer_name || '—'}{j.employer_phone && <> · <span className="mono">{j.employer_phone}</span></>}</dd></div>
+                          <div className="kv-item"><dt>التصنيف</dt><dd>{j.category || '—'}</dd></div>
+                          <div className="kv-item"><dt>الراتب</dt><dd>{j.salary_text || '—'}</dd></div>
+                          <div className="kv-item"><dt>الدوام</dt><dd>{j.working_hours || '—'}</dd></div>
+                          <div className="kv-item"><dt>الجنس المطلوب</dt><dd>{j.gender_required || 'لا فرق'}</dd></div>
+                          <div className="kv-item"><dt>المنطقة</dt><dd>{j.area || '—'}</dd></div>
+                          <div className="kv-item span2"><dt>عنوان الشركة</dt><dd>{j.address_text || '—'}</dd></div>
+                        </dl>
+                      </div>
+                      <div className="print-opp-qr">
+                        <QrImage value={mapsUrl(j)} size={96} />
+                        <div className="cap">موقع صاحب العمل</div>
+                        <div className="cap">{j.employer_name || j.job_code}</div>
+                      </div>
                     </div>
                   );
                 })}
 
-                <h3 className="print-sec">باركود الاستمارة والمواقع</h3>
-                <div className="print-qr-row">
+                <div className="print-signs">
+                  <div className="print-sign"><div className="line" /><div className="lbl">توقيع المتقدم</div></div>
+                  <div className="print-sign"><div className="line" /><div className="lbl">توقيع الإدارة</div></div>
+                </div>
+
+                <div className="print-formqr">
                   <div className="print-qr-item">
-                    <QrImage value={fullText} size={150} />
-                    <div className="cap">باركود الاستمارة — كل التفاصيل</div>
+                    <QrImage value={fullText} size={110} />
+                    <div className="cap">باركود الاستمارة</div>
                     <div className="cap mono">{f.form_code}</div>
                   </div>
-                  {locJobs.map((j) => (
-                    <div key={j.id} className="print-qr-item">
-                      <QrImage value={mapsUrl(j)} size={118} />
-                      <div className="cap">لوكيشن: {j.employer_name || j.job_code}</div>
-                      <div className="cap mono loc-link" dir="ltr">{mapsUrl(j)}</div>
-                    </div>
-                  ))}
                 </div>
                 <p className="print-foot">
-                  امسح باركود الاستمارة لعرض كل التفاصيل · امسح باركود اللوكيشن لفتح موقع صاحب العمل في الخرائط · تاريخ الطباعة: {fmtDate(new Date().toISOString())}
+                  امسح باركود موقع صاحب العمل لفتح الموقع في الخرائط · امسح باركود الاستمارة لعرض كل التفاصيل · تاريخ الطباعة: {fmtDate(new Date().toISOString())}
                 </p>
               </div>
             );
+          })()}
           })()}
         </div>,
         document.body,
