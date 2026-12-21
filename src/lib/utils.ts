@@ -164,7 +164,7 @@ export const dayKeyOf = (iso?: string | null): string => (iso ?? '').slice(0, 10
 export const relAge = (iso?: string | null): string => {
   if (!iso) return '';
   const days = Math.floor((Date.now() - new Date(iso).getTime()) / 86400000);
-  if (days <= 0) return 'جديدة اليوم';
+  if (days <= 0) return 'اليوم';
   if (days === 1) return 'قبل يوم';
   if (days === 2) return 'قبل يومين';
   if (days < 30) return `قبل ${days} أيام`;

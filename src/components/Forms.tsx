@@ -52,7 +52,7 @@ function waTemplatesForForm(f: FormRecord, firstJob: Job | null, missing: string
     t.push({ label: 'طلب مستمسكات ناقصة', text: `السلام عليكم ${f.applicant_name}، لإكمال ملف استمارتك (${f.form_code}) نحتاج منك: ${missing.join('، ')}. يمكنك إرسالها عبر واتساب أو الحضور إلى المكتب. شكراً لتعاونك.` });
   }
   if (remainingMoney > 0) {
-    t.push({ label: 'تذكير بالمستحق', text: `السلام عليكم ${f.applicant_name}، تذكير ودي من فريق مكسب: المبلغ المتبقي على استمارتك (${f.form_code}) هو ${fmtMoney(remainingMoney)} د.ع. يمكنك التسديد في المكتب أو التواصل معنا للاستفسار. شكراً لك.` });
+    t.push({ label: 'تذكير بالمستحق', text: `السلام عليكم ${f.applicant_name}، تذكير ودي من فريق مكسب: المبلغ المتبقي على استمارتك (${f.form_code}) هو ${fmtMoney(remainingMoney)}. يمكنك التسديد في المكتب أو التواصل معنا للاستفسار. شكراً لك.` });
   }
   return t;
 }
@@ -245,7 +245,7 @@ export function FormsView({ api, profile, openQr, printForm, onRegisterPayment, 
   const exportCsv = () => downloadCsv(`forms-${new Date().toISOString().slice(0, 10)}.csv`, rows.map((f) => ({
     'كود الاستمارة': f.form_code, 'الاسم': f.applicant_name, 'الهاتف': f.phone, 'المنطقة': f.area,
     'الباقة': f.package_type, 'الفرص المسموحة': f.allowed_opportunities, 'المستخدم': f.used_opportunities,
-    'المتبقي': remainingOf(f), 'سعر الاستمارة': formBalance(f, data.payments).price, 'المدفوع': formBalance(f, data.payments).paid, 'المتبقي مالياً': formBalance(f, data.payments).remaining, 'الموظف المسؤول': f.assigned_employee_name, 'المجهّز': creatorName(f), 'المروّج': f.promoter_name, 'صورة الزبون': f.photo_url ? 'نعم' : 'لا', 'الحالة': f.status,
+    'المتبقي': remainingOf(f), 'سعر الاستمارة': formBalance(f, data.payments).price, 'المدفوع': formBalance(f, data.payments).paid, 'المتبقي مالياً': formBalance(f, data.payments).remaining, 'الموظف المسؤول': f.assigned_employee_name, 'المنشئ': creatorName(f), 'المروج': f.promoter_name, 'صورة الزبون': f.photo_url ? 'نعم' : 'لا', 'الحالة': f.status,
     'التاريخ': fmtDate(f.created_at),
   })));
 
@@ -364,7 +364,7 @@ export function FormsView({ api, profile, openQr, printForm, onRegisterPayment, 
                 <div className="hm"><span className="hm-l">الهاتف</span><button type="button" className="code-pill mono emp-phone-btn" dir="ltr" title="اضغط لنسخ الرقم" onClick={async () => { const ok = await copyText(f.phone); notify(ok ? 'تم نسخ الرقم' : 'تعذّر النسخ', ok); }}>{f.phone}</button></div>
                 <div className="hm"><span className="hm-l">الباقة والرصيد</span><Badge tone="blue">{f.package_type}</Badge><QuotaBar used={f.used_opportunities} allowed={f.allowed_opportunities} /></div>
                 <div className="hm"><span className="hm-l">الموظف المسؤول</span><span>{f.assigned_employee_name || '—'}</span></div>
-                <div className="hm"><span className="hm-l">المجهّز / المروّج</span><span>{creatorName(f)}{f.promoter_name && <span className="sub">المروّج: {f.promoter_name}</span>}</span></div>
+                <div className="hm"><span className="hm-l">المنشئ / المروج</span><span>{creatorName(f)}{f.promoter_name && <span className="sub">المروج: {f.promoter_name}</span>}</span></div>
                 <div className="hm"><span className="hm-l">الحالة</span><Badge tone={formQuotaTone(remainingOf(f))}>{f.status}</Badge></div>
                 {(() => { const fc = formCompleteness(f); const tone = fc.pct >= 80 ? 'fc-ok' : fc.pct >= 50 ? 'fc-mid' : 'fc-low'; return (
                   <div className="hm"><span className="hm-l">اكتمال الملف</span><span className="fc-wrap" title={fc.missing.length ? `الناقص: ${fc.missing.join('، ')}` : 'الملف مكتمل'}>
@@ -539,7 +539,7 @@ export function FormsView({ api, profile, openQr, printForm, onRegisterPayment, 
                   {data.profiles.map((p) => <option key={p.id} value={p.id}>{p.full_name || p.email}</option>)}
                 </select>
               </Field>
-              <Field label="المروّج" hint="اختر مروجاً مسجلاً لتُضاف عمولته لمحفظته تلقائياً عند الحفظ">
+              <Field label="المروج" hint="اختر مروجاً مسجلاً لتُضاف عمولته لمحفظته تلقائياً عند الحفظ">
                 <select value={editing.promoter_id ?? ''} onChange={(e) => {
                   const pr = data.promoters.find((x) => x.id === e.target.value);
                   setEditing({ ...editing, promoter_id: pr?.id ?? null, promoter_name: pr ? pr.name : editing.promoter_name });
@@ -556,10 +556,10 @@ export function FormsView({ api, profile, openQr, printForm, onRegisterPayment, 
                     const pr = data.promoters.find((x) => x.name === nm);
                     setEditing({ ...editing, promoter_name: nm, promoter_id: pr?.id ?? null });
                   }}
-                  placeholder="أو اكتب اسم المروّج يدوياً"
+                  placeholder="أو اكتب اسم المروج يدوياً"
                 />
               </Field>
-              <Field label="المجهّز (منشئ الاستمارة)">
+              <Field label="المنشئ (منشئ الاستمارة)">
                 <input value={editing.created_by_name || profile.full_name || profile.email} disabled />
               </Field>
               <Field label="الحالة">
@@ -730,8 +730,8 @@ function FormDetail({ api, profile, form, onClose, onAssign, onPay, onPrint, onQ
         <dt>الخبرة</dt><dd>{form.experience || '—'}</dd>
         <dt>المهارات</dt><dd>{form.skills || '—'}</dd>
         <dt>المسؤول</dt><dd>{form.assigned_employee_name || '—'}</dd>
-        <dt>المجهّز</dt><dd>{creator}</dd>
-        <dt>المروّج</dt><dd>{form.promoter_name || '—'}{form.promoter_id ? ` (${data.promoters.find((pr) => pr.id === form.promoter_id)?.code ?? ''})` : ''}</dd>
+        <dt>المنشئ</dt><dd>{creator}</dd>
+        <dt>المروج</dt><dd>{form.promoter_name || '—'}{form.promoter_id ? ` (${data.promoters.find((pr) => pr.id === form.promoter_id)?.code ?? ''})` : ''}</dd>
         <dt>أنشئت</dt><dd>{fmtDate(form.created_at)}</dd>
         <dt>ملاحظات</dt><dd>{form.notes || '—'}</dd>
         {fb.price > 0 && (<>
@@ -841,7 +841,7 @@ function FormDetail({ api, profile, form, onClose, onAssign, onPay, onPrint, onQ
           + إسناد فرصة جديدة
         </button>
         {fb.price > 0 && <button type="button" className="btn btn-gold" onClick={onPay}>تسجيل دفعة</button>}
-        <button type="button" className="btn btn-whatsapp" onClick={() => onWhatsAppForm(form)}><PhoneIcon size={15} /> واتساب الزبون</button>
+        <button type="button" className="btn btn-whatsapp" onClick={() => onWhatsAppForm(form)}><PhoneIcon size={15} /> واتساب</button>
         <button type="button" className="btn" onClick={onQr}>QR</button>
         <button type="button" className="btn" onClick={onPrint}>طباعة الاستمارة</button>
         <button type="button" className="btn" onClick={onClose}>إغلاق</button>

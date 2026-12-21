@@ -698,7 +698,7 @@ export default function App() {
               `الخبرة: ${f.experience || '—'}`,
               `المهارات: ${f.skills || '—'}`,
               `الباقة: ${f.package_type} | مسموحة: ${f.allowed_opportunities} | مستخدمة: ${f.used_opportunities} | متبقية: ${remainingOf(f)}`,
-              `المسؤول: ${f.assigned_employee_name || '—'} | المجهّز: ${f.created_by_name || '—'} | المروّج: ${f.promoter_name || '—'}`,
+              `المسؤول: ${f.assigned_employee_name || '—'} | المنشئ: ${f.created_by_name || '—'} | المروج: ${f.promoter_name || '—'}`,
               `الحالة: ${f.status}`,
               f.notes ? `ملاحظات: ${f.notes}` : '',
               '— الفرص المسندة —',
@@ -742,8 +742,8 @@ export default function App() {
                     {attachmentsOf(f).length > 0 && (
                       <div className="kv-item span2"><dt>المرفقات</dt><dd>{attachmentsOf(f).map((a) => a.name).join(' · ')}</dd></div>
                     )}
-                    <div className="kv-item"><dt>المجهّز</dt><dd>{f.created_by_name || '—'}</dd></div>
-                    <div className="kv-item"><dt>المروّج</dt><dd>{f.promoter_name || '—'}</dd></div>
+                    <div className="kv-item"><dt>المنشئ</dt><dd>{f.created_by_name || '—'}</dd></div>
+                    <div className="kv-item"><dt>المروج</dt><dd>{f.promoter_name || '—'}</dd></div>
                     {f.notes && <div className="kv-item span2"><dt>ملاحظات</dt><dd>{f.notes}</dd></div>}
                   </dl>
                   <div className="print-photo-box">

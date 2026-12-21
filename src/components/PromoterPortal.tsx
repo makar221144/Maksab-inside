@@ -182,7 +182,7 @@ export function PromoterPortal({ data }: { data: InternalData }) {
             />
           </label>
           <button type="submit" className="btn btn-gold portal-submit" disabled={loading}>
-            {loading ? 'جاري البحث…' : 'عرض حسابي'}
+            {loading ? 'جارٍ البحث...' : 'عرض حسابي'}
           </button>
         </form>
 
@@ -214,7 +214,7 @@ export function PromoterPortal({ data }: { data: InternalData }) {
             <div className="portal-stats">
               <div className="portal-stat"><strong>{result.forms_count}</strong><span className="sub">استمارة جلبتها</span></div>
               <div className="portal-stat"><strong>{result.commissions_count}</strong><span className="sub">عمولة مستلمة</span></div>
-              <div className="portal-stat"><strong>{fmtMoney(result.paid_out)}</strong><span className="sub">مجموع ما استلمته نقداً</span></div>
+              <div className="portal-stat"><strong>{fmtMoney(result.paid_out)}</strong><span className="sub">مجموع ما صُرف لك</span></div>
             </div>
 
             <h4 className="section-title"><WalletIcon size={16} /> آخر حركات المحفظة</h4>

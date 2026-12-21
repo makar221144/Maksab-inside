@@ -145,7 +145,7 @@ export function EmployersView({ api, profile, openCall, onWhatsAppCall, onRegist
         activeCount={advancedActive}
         search={(
           <Field label="بحث (اسم / هاتف / شركة / عنوان)">
-            <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="اكتب للبحث..." />
+            <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="ابحث بالاسم أو الرقم..." />
           </Field>
         )}
       >
@@ -217,7 +217,7 @@ export function EmployersView({ api, profile, openCall, onWhatsAppCall, onRegist
                   <div className="emp-line"><ClockIcon size={15} /><span>آخر اتصال: {e.last_contacted_at ? (dayKeyOf(e.last_contacted_at) === dayKeyOf(nowIso()) ? 'اليوم' : relAge(e.last_contacted_at)) : 'لا يوجد اتصال'}</span></div>
                   <div className="emp-line"><PhoneIcon size={15} /><span><CallMonthBadge count={c} /></span></div>
                 </div>
-                <button type="button" className="btn btn-whatsapp emp-cta" onClick={() => onWhatsAppCall({ employerId: e.id, employer: e })}><PhoneIcon size={16} /> تواصل واتساب</button>
+                <button type="button" className="btn btn-whatsapp emp-cta" onClick={() => onWhatsAppCall({ employerId: e.id, employer: e })}><PhoneIcon size={16} /> واتساب</button>
                 <div className="emp-actions">
                   <button type="button" className="btn btn-sm grow" onClick={() => setDetail(e)}>عرض</button>
                   <button type="button" className="btn btn-lapis btn-sm" onClick={() => setEditing(e)}><PencilIcon size={13} /> تعديل</button>
@@ -225,7 +225,7 @@ export function EmployersView({ api, profile, openCall, onWhatsAppCall, onRegist
                     <a className="btn btn-sm" href={mapsUrl(e)} target="_blank" rel="noreferrer">الموقع</a>
                   )}
                   <button type="button" className="btn btn-sm" onClick={async () => {
-                    const ok = await copyText(`${e.name}\nالهاتف: ${e.phone}\nالعنوان: ${e.address_text}\nاللوكيشن: ${mapsUrl(e)}`);
+                    const ok = await copyText(`${e.name}\nالهاتف: ${e.phone}\nالعنوان: ${e.address_text}\nالموقع: ${mapsUrl(e)}`);
                     notify(ok ? 'تم النسخ' : 'تعذّر النسخ', ok);
                   }}>نسخ</button>
                   {isManager && (
@@ -320,19 +320,19 @@ export function EmployersView({ api, profile, openCall, onWhatsAppCall, onRegist
               <iframe title="لوكيشن صاحب العمل" src={empMapUrl(detail)} loading="lazy" />
             </div>
           ) : (
-            <div className="map-preview map-empty">لا يوجد موقع محدد بعد — أضف رابط اللوكيشن أو الإحداثيات من زر «تعديل».</div>
+            <div className="map-preview map-empty">لا يوجد موقع محدد بعد — أضف رابط الموقع أو الإحداثيات من زر «تعديل».</div>
           )}
           <div className="form-actions" style={{ marginTop: 10 }}>
             <a className="btn btn-gold btn-sm" href={mapsUrl(detail)} target="_blank" rel="noreferrer">فتح في خرائط جوجل</a>
             <button type="button" className="btn btn-sm" onClick={async () => {
-              const ok = await copyText(`${detail.name}\nالهاتف: ${detail.phone}\nالعنوان: ${detail.address_text}\nاللوكيشن: ${mapsUrl(detail)}`);
+              const ok = await copyText(`${detail.name}\nالهاتف: ${detail.phone}\nالعنوان: ${detail.address_text}\nالموقع: ${mapsUrl(detail)}`);
               notify(ok ? 'تم النسخ' : 'تعذّر النسخ', ok);
-            }}>نسخ البيانات واللوكيشن</button>
+            }}>نسخ البيانات والموقع</button>
           </div>
 
           <h4 className="section-title">وظائفه ({data.jobs.filter((j) => j.employer_id === detail.id).length})</h4>
           <div className="list-stack">
-            {data.jobs.filter((j) => j.employer_id === detail.id).length === 0 && <p className="sub">لا وظائف مرتبطة بعد — أضف وظيفة واختر هذا صاحب العمل من نموذج الوظيفة.</p>}
+            {data.jobs.filter((j) => j.employer_id === detail.id).length === 0 && <p className="sub">لا وظائف مرتبطة بعد — أضِف وظيفة واختر صاحب العمل هذا من نموذج الوظيفة.</p>}
             {data.jobs.filter((j) => j.employer_id === detail.id).map((j) => (
               <button key={j.id} type="button" className="mini-card row-between emp-job-row" title="فتح تفاصيل الوظيفة" onClick={() => { setDetail(null); onOpenJob(j); }}>
                 <span className="emp-job-meta">
@@ -357,7 +357,7 @@ export function EmployersView({ api, profile, openCall, onWhatsAppCall, onRegist
           </div>
 
           {data.callLogs.filter((c) => c.employer_id === detail.id).length > 10 && (
-            <p className="sub">يوجد {data.callLogs.filter((c) => c.employer_id === detail.id).length - 10} مكالمة أقدم — راجعها من قسم السجلات.</p>
+            <p className="sub">وهناك مكالمات أقدم — راجعها من قسم السجلات.</p>
           )}
 
           <h4 className="section-title">رسائل واتساب جاهزة</h4>
@@ -369,7 +369,7 @@ export function EmployersView({ api, profile, openCall, onWhatsAppCall, onRegist
 
           <div className="form-actions">
             <button type="button" className="btn btn-lapis" onClick={() => { setDetail(null); setEditing(detail); }}><PencilIcon size={15} /> تعديل</button>
-            <button type="button" className="btn btn-whatsapp" onClick={() => onWhatsAppCall({ employerId: detail.id, employer: detail })}><PhoneIcon size={15} /> اتصال واتساب</button>
+            <button type="button" className="btn btn-whatsapp" onClick={() => onWhatsAppCall({ employerId: detail.id, employer: detail })}><PhoneIcon size={15} /> واتساب</button>
             <button type="button" className="btn" onClick={() => { openCall({ employerId: detail.id, employer: detail }); setDetail(null); }}>تسجيل نتيجة مكالمة</button>
             <button type="button" className="btn btn-gold" onClick={() => onRegisterPayment(detail)}>تسجيل دفعة</button>
             <button type="button" className="btn" onClick={() => onAddCharge(detail)}>+ إضافة رسم</button>
@@ -397,7 +397,7 @@ export function EmployersView({ api, profile, openCall, onWhatsAppCall, onRegist
             {data.charges.filter((c) => c.employer_id === confirmDelete.id).length} رسم ·{' '}
             {data.payments.filter((p) => p.employer_id === confirmDelete.id).length} دفعة
           </p>
-          <p className="sub">لا يمكن التراجع عن هذا الإجراء. الوظائف والقيود المرتبطة قد تبقى ببياناتها النصية أو تُحذف حسب قيود قاعدة البيانات — تأكد قبل التأكيد.</p>
+          <p className="sub">لا يمكن التراجع عن هذا الإجراء. الوظائف والقيود المرتبطة قد تبقى ببياناتها النصية أو تُحذف حسب قيود قاعدة البيانات — يُرجى التحقق قبل الحذف.</p>
         </Modal>
       )}
     </div>

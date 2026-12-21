@@ -103,7 +103,7 @@ export function CallModal({ api, profile, target, onClose, notify }: {
           <Field label="وقت الاتصال">
             <input type="datetime-local" value={contactedAt} onChange={(ev) => setContactedAt(ev.target.value)} required />
           </Field>
-          <Field label="مدة المكالمة (دقائق)" hint="اختياري — تُحتسب بمتوسط مدة المكالمات بالسجلات">
+          <Field label="مدة المكالمة (دقائق)" hint="اختياري — تُحتسب ضمن متوسط مدة المكالمات في السجلات">
             <input type="number" min={0} step={1} inputMode="numeric" value={duration} onChange={(ev) => setDuration(ev.target.value)} placeholder="مثال: 5" />
           </Field>
           <div className="full">
@@ -115,7 +115,7 @@ export function CallModal({ api, profile, target, onClose, notify }: {
         {employer && (
           <p style={{ marginTop: 10 }}>
             <Badge tone={employerCalls > 0 ? 'amber' : 'red'}>
-              {employerCalls > 0 ? `تم الاتصال به هذا الشهر - ${employerCalls} مرات` : 'لم يُتصل بصاحب العمل هذا الشهر بعد'}
+              {employerCalls > 0 ? `تم الاتصال به ${employerCalls} مرات هذا الشهر` : 'لم يُتصل بصاحب العمل هذا الشهر بعد'}
             </Badge>
           </p>
         )}

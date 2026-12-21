@@ -87,7 +87,7 @@ export function SettingsView({ api, profile, go, notify }: {
     a.click();
     a.remove();
     URL.revokeObjectURL(url);
-    notify('تم تنزيل النسخة الاحتياطية — احفظها بمكان آمن');
+    notify('تم تنزيل النسخة الاحتياطية — احفظها في مكان آمن');
   };
 
   const onFile = async (f: File | undefined) => {

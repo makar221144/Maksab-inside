@@ -42,7 +42,7 @@ export function jobCopyText(j: Job): string {
     j.working_hours ? `ساعات العمل: ${j.working_hours}` : '',
     j.requirements ? `المتطلبات: ${j.requirements}` : '',
     `العنوان: ${[j.area, j.address_text].filter(Boolean).join(' — ')}`,
-    `اللوكيشن: ${mapsUrl(j)}`,
+    `الموقع: ${mapsUrl(j)}`,
   ].filter(Boolean).join('\n');
 }
 
@@ -598,7 +598,7 @@ export function JobsView({ api, profile, openCall, onWhatsAppCall, openQr, print
                     <a type="button" className="btn btn-sm" href={mapsUrl(j)} target="_blank" rel="noreferrer">الموقع</a>
                     <button type="button" className="btn btn-sm" onClick={async () => {
                       const ok = await copyText(jobCopyText(j));
-                      notify(ok ? 'تم نسخ اللوكيشن والتفاصيل' : 'تعذّر النسخ', ok);
+                      notify(ok ? 'تم نسخ الموقع والتفاصيل' : 'تعذّر النسخ', ok);
                     }}>نسخ التفاصيل</button>
                     <button type="button" className="btn btn-sm" onClick={async () => {
                       const ok = await copyText(jobAdText(j));
@@ -702,7 +702,7 @@ export function JobsView({ api, profile, openCall, onWhatsAppCall, openQr, print
 
               <div className="full form-group-title">صاحب العمل (داخلي)</div>
               <div className="full">
-                <Field label="اختيار صاحب عمل مسجل" hint="اختياره يعبّي الاسم والهاتف والعنوان واللوكيشن تلقائياً — وتقدر تعدّلهم بعدها">
+                <Field label="اختيار صاحب عمل مسجل" hint="اختياره يعبّي الاسم والهاتف والعنوان والموقع تلقائياً — وتقدر تعدّلهم بعدها">
                   <select value={editing.employer_id ?? ''} onChange={(e) => setEditing(applyEmployer(editing, e.target.value))}>
                     <option value="">— بدون اختيار (اكتب البيانات يدوياً) —</option>
                     {data.employers.map((e) => (
@@ -733,7 +733,7 @@ export function JobsView({ api, profile, openCall, onWhatsAppCall, openQr, print
               </Field>
 
               <div className="full">
-                <p className="internal-note">الحقول الداخلية (اسم/هاتف/عنوان صاحب العمل) لا تظهر في الموقع العام</p>
+                <p className="internal-note">الحقول الداخلية (اسم/هاتف/عنوان صاحب العمل) لا تُعرض في الموقع العام</p>
               </div>
 
               {formError ? (
@@ -789,7 +789,7 @@ export function JobsView({ api, profile, openCall, onWhatsAppCall, openQr, print
             <div className="detail-cell"><span className="dc-lbl">الهاتف</span><span className="dc-val mono">{detail.employer_phone || '—'}</span></div>
             <div className="detail-cell"><span className="dc-lbl">العنوان</span><span className="dc-val">{detail.address_text || '—'}</span></div>
           </div>
-          <p className="internal-note">الحقول الداخلية (اسم/هاتف/عنوان صاحب العمل) لا تظهر في الموقع العام</p>
+          <p className="internal-note">الحقول الداخلية (اسم/هاتف/عنوان صاحب العمل) لا تُعرض في الموقع العام</p>
 
           <h4 className="section-title">لوكيشن الشركة</h4>
           <p className="sub" style={{ fontSize: 13.5, display: 'block' }}>
@@ -800,7 +800,7 @@ export function JobsView({ api, profile, openCall, onWhatsAppCall, openQr, print
               <iframe title="موقع الشركة على الخريطة" src={mapEmbedFor(detail)} loading="lazy" referrerPolicy="no-referrer-when-downgrade" />
             </div>
           ) : (
-            <div className="map-preview map-empty">لا يوجد موقع محدد بعد — أضف رابط اللوكيشن أو الإحداثيات من زر «تعديل».</div>
+            <div className="map-preview map-empty">لا يوجد موقع محدد بعد — أضف رابط الموقع أو الإحداثيات من زر «تعديل».</div>
           )}
           <div className="form-actions" style={{ marginTop: 10 }}>
             <a className="btn btn-gold btn-sm" href={mapsUrl(detail)} target="_blank" rel="noreferrer"><MapPinIcon size={15} /> فتح في خرائط جوجل</a>
@@ -812,8 +812,8 @@ export function JobsView({ api, profile, openCall, onWhatsAppCall, openQr, print
             )}
             <button type="button" className="btn btn-sm" onClick={async () => {
               const ok = await copyText(jobCopyText(detail));
-              notify(ok ? 'تم نسخ اللوكيشن والتفاصيل' : 'تعذّر النسخ', ok);
-            }}>نسخ اللوكيشن والتفاصيل</button>
+              notify(ok ? 'تم نسخ الموقع والتفاصيل' : 'تعذّر النسخ', ok);
+            }}>نسخ الموقع والتفاصيل</button>
           </div>
 
           {detail.interview_place && (
@@ -840,7 +840,7 @@ export function JobsView({ api, profile, openCall, onWhatsAppCall, openQr, print
 
           <div className="form-actions">
             <button type="button" className="btn btn-lapis" onClick={() => { setDetail(null); openEditJob(detail); }}><PencilIcon size={15} /> تعديل الوظيفة</button>
-            <button type="button" className="btn btn-whatsapp" onClick={() => onWhatsAppCall({ jobId: detail.id, job: detail, employerId: detail.employer_id })}><PhoneIcon size={15} /> اتصال واتساب</button>
+            <button type="button" className="btn btn-whatsapp" onClick={() => onWhatsAppCall({ jobId: detail.id, job: detail, employerId: detail.employer_id })}><PhoneIcon size={15} /> واتساب</button>
             <button type="button" className="btn" onClick={() => { openCall({ jobId: detail.id, job: detail, employerId: detail.employer_id }); setDetail(null); }}>تسجيل نتيجة مكالمة</button>
             <button type="button" className="btn" onClick={() => openQr(jobToQr(detail))}>عرض QR</button>
             {detail.archived_at

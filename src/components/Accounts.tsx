@@ -236,7 +236,7 @@ export function AccountsView({ api, profile, preset, onPresetConsumed, onPrintRe
               <button type="button" className="btn btn-danger" onClick={doDelete}>حذف نهائي</button>
             </>
           )}>
-          <p>سيتم حذف السجل نهائياً وتسجيل الحذف بالتدقيق:</p>
+          <p>سيُحذف هذا السجل نهائياً، وسيُوثَّق الحذف في سجل التدقيق:</p>
           <p><strong>{confirmDel.label}</strong></p>
         </Modal>
       )}
@@ -288,7 +288,7 @@ function OverviewTab({ api, profile, isManager, notify, onOpenPayments, buildRec
           <h3>النظرة المالية للمدير</h3>
         </div>
         <p className="sub">المجاميع والأرصدة الكاملة تظهر لحساب المدير فقط — حرصاً على سرية الحسابات.</p>
-        <p className="sub">تقدر تسجّل المدفوعات والمصروفات والرسوم من التبويبات أعلاه، وتتابع المستحقات وتذكّر الزبائن بالدفع.</p>
+        <p className="sub">يمكنك تسجيل المدفوعات والمصروفات والرسوم من التبويبات أعلاه، ومتابعة المستحقات وتذكير الزبائن بالدفع.</p>
         <div className="form-actions">
           <button type="button" className="btn btn-gold btn-sm" onClick={onOpenPayments}>فتح المدفوعات</button>
         </div>

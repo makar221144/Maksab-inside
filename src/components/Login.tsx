@@ -45,7 +45,7 @@ export function LoginScreen({ demoMode, onSupabaseLogin, onDemoLogin, busy }: {
               </button>
             </div>
             <p className="sub" style={{ textAlign: 'center', marginTop: 12 }}>
-              للربط الحقيقي: اضبط متغيرات Supabase في .env.local
+              للربط الحقيقي: أضِف متغيرات Supabase في .env.local
             </p>
           </div>
         ) : (
@@ -58,7 +58,7 @@ export function LoginScreen({ demoMode, onSupabaseLogin, onDemoLogin, busy }: {
               <Field label="كلمة المرور">
                 <input type="password" required value={password} onChange={(e) => setPassword(e.target.value)} dir="ltr" style={{ textAlign: 'left' }} autoComplete="current-password" />
               </Field>
-              <button className="btn btn-primary" type="submit" disabled={busy}>{busy ? 'جاري الدخول...' : 'تسجيل الدخول'}</button>
+              <button className="btn btn-primary" type="submit" disabled={busy}>{busy ? 'جارٍ الدخول...' : 'تسجيل الدخول'}</button>
             </div>
             <p className="sub" style={{ textAlign: 'center', marginTop: 12 }}>
               تُنشأ حسابات الفريق من Supabase ← Authentication ← Users

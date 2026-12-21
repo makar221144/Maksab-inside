@@ -36,8 +36,8 @@ const VIEW_ICONS: Record<ViewKey, ComponentType<IconProps>> = {
 
 const SYNC_LABEL: Record<SyncState, string> = {
   synced: 'متصل ومتزامن',
-  offline: 'أوفلاين - محفوظ محلياً',
-  syncing: 'جاري المزامنة...',
+  offline: 'غير متصل — يُحفظ محلياً',
+  syncing: 'جارٍ المزامنة...',
   demo: 'وضع تجريبي محلي',
 };
 
@@ -78,7 +78,7 @@ export function Header({
     >
       <input
         value={lookup} onChange={(e) => setLookup(e.target.value)}
-        placeholder="بحث برقم / اسم / كود…" aria-label="بحث شامل"
+        placeholder="ابحث بالاسم أو الرقم أو الكود..." aria-label="بحث شامل"
         dir="ltr" style={{ textAlign: 'left' }}
       />
       <button className="btn btn-gold btn-sm" type="submit" aria-label="بحث بالرمز">
