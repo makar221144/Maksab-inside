@@ -1776,3 +1776,17 @@ body {
 .btn-hold::after { content: ''; position: absolute; bottom: 0; inset-inline-start: 0; height: 3px; width: 0; background: currentColor; opacity: .65; border-radius: 99px; pointer-events: none; }
 .btn-hold.holding::after { width: 100%; transition: width .7s linear; }
 .btn-hold.holding { transform: scale(.97); filter: brightness(.98); box-shadow: inset 0 0 0 2px color-mix(in srgb, currentColor 35%, transparent); }
+
+/* ---------- Global mobile touch hygiene ---------- */
+/* No blue tap highlight, no accidental text selection / long-press copy
+   menus anywhere (Android Chrome/WebView). Typing fields and explicitly
+   marked elements (.selectable / [data-selectable="true"]) stay selectable;
+   codes (.mono / .code-pill) also stay selectable so they can still be
+   copied, and the app's dedicated copy buttons use navigator.clipboard. */
+*, *::before, *::after { -webkit-tap-highlight-color: transparent; }
+* { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
+input, textarea, select, [contenteditable="true"], .selectable, [data-selectable="true"],
+.mono, .code-pill {
+  -webkit-user-select: text; user-select: text; -webkit-touch-callout: default;
+}
+button, a, [role="button"] { touch-action: manipulation; }
